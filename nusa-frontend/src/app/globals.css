@@ -46,17 +46,23 @@ code, pre, .font-mono {
   font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* Clean Clinical Liquid Glass (Hijau-Putih) */
+/* True Liquid Glass (Specular Rim + Saturate Blur — Hijau/Putih) */
 .liquid-glass {
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  background: rgba(255, 255, 255, 0.90);
+  backdrop-filter: blur(16px) saturate(165%);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(246, 250, 247, 0.78));
   border: 1px solid rgba(21, 128, 61, 0.16);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.9),
+    0 10px 30px -10px rgba(15, 36, 25, 0.08);
 }
 
 .dark .liquid-glass {
-  background: rgba(12, 31, 21, 0.85);
-  border: 1px solid rgba(34, 197, 94, 0.22);
+  background: linear-gradient(135deg, rgba(12, 31, 21, 0.86), rgba(7, 19, 13, 0.72));
+  border: 1px solid rgba(34, 197, 94, 0.24);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.08),
+    0 12px 32px -10px rgba(0, 0, 0, 0.45);
 }
 
 ::-webkit-scrollbar {

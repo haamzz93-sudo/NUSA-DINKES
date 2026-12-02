@@ -96,7 +96,7 @@ export default function JiwanMap() {
 
   return (
     <div className="space-y-4">
-      <div className="relative w-full rounded-2xl overflow-hidden border-2 border-green-700/20 dark:border-green-500/30 shadow-xl bg-slate-900">
+      <div className="relative isolate w-full rounded-2xl overflow-hidden border-2 border-green-700/20 dark:border-green-500/30 shadow-xl bg-slate-900">
         {/* Top-Left Scope & Indicator Controls */}
         <div className="absolute top-3 left-3 right-3 md:right-auto z-[1000] flex flex-col gap-2">
           {/* Level Selector: Kab. Madiun (15 Kec) vs Kec. Jiwan (14 Desa) */}

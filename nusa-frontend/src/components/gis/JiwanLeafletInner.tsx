@@ -186,6 +186,11 @@ export default function JiwanLeafletInner({
         });
       },
     }).addTo(map);
+
+    const bounds = geoLayerRef.current.getBounds();
+    if (bounds.isValid()) {
+      map.fitBounds(bounds, { padding: [24, 24], animate: false });
+    }
   }, [features, mapScope, selectedMetric, selectedRegion]);
 
   return <div ref={containerRef} className="w-full h-full z-0" />;

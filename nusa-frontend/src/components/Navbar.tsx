@@ -43,7 +43,7 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full liquid-glass border-b border-green-700/20 dark:border-green-500/25">
+    <header className="sticky top-0 z-[2000] w-full liquid-glass border-b border-green-700/20 dark:border-green-500/25">
       <div className="h-1 w-full bg-gradient-to-r from-green-700 via-yellow-400 to-green-600" />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
@@ -116,6 +116,12 @@ export function Navbar() {
                   <Home className="w-3.5 h-3.5" />
                   <span>Beranda Pasien</span>
                 </Link>
+                <a
+                  href="#cek-tbc"
+                  className="whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-green-50 dark:hover:bg-green-950/40"
+                >
+                  Cek Mandiri TBC
+                </a>
                 <a
                   href="#jadwal"
                   className="whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-green-50 dark:hover:bg-green-950/40"
