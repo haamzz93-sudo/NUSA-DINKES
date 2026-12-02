@@ -51,6 +51,9 @@ def scan_folder(folder_id: str, dest_dir: str, visited: set, downloaded: list, e
         out_name = re.sub(r'[\\/:*?"<>|]+', "_", out_name)
         out_path = os.path.join(dest_dir, out_name)
 
+        if os.path.exists(out_path) and os.path.getsize(out_path) > 0:
+            continue
+
         dl_url = (
             f"https://drive.google.com/uc?export=download&id={entry_id}"
             if is_xlsx

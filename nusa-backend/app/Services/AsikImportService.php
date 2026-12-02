@@ -137,20 +137,27 @@ class AsikImportService
         if ($gdriveUrl !== '') {
             $script = base_path('scripts/fetch_gdrive_folder.py');
             $proc = new Process(['python', $script, $gdriveUrl, $inbox]);
-            $proc->setTimeout(45);
-            $proc->run();
-            if ($proc->isSuccessful()) {
-                $gdriveSync = json_decode($proc->getOutput(), true);
-                foreach ($gdriveSync['errors'] ?? [] as $gErr) {
+            $proc->setTimeout(120);
+            try {
+                $proc->run();
+                if ($proc->isSuccessful()) {
+                    $gdriveSync = json_decode($proc->getOutput(), true);
+                    foreach ($gdriveSync['errors'] ?? [] as $gErr) {
+                        $errors[] = [
+                            'filename' => $gErr['file'] ?? 'gdrive',
+                            'error' => $gErr['error'] ?? 'Google Drive fetch error',
+                        ];
+                    }
+                } else {
                     $errors[] = [
-                        'filename' => $gErr['file'] ?? 'gdrive',
-                        'error' => $gErr['error'] ?? 'Google Drive fetch error',
+                        'filename' => 'Google Drive Folder',
+                        'error' => trim($proc->getErrorOutput() ?: $proc->getOutput() ?: 'Gagal membaca Google Drive'),
                     ];
                 }
-            } else {
+            } catch (\Throwable $e) {
                 $errors[] = [
                     'filename' => 'Google Drive Folder',
-                    'error' => trim($proc->getErrorOutput() ?: $proc->getOutput() ?: 'Gagal membaca Google Drive'),
+                    'error' => $e->getMessage(),
                 ];
             }
         }
@@ -179,6 +186,8 @@ class AsikImportService
             if ($res['ok'] ?? false) {
                 $imported[] = $res['entry'];
                 $knownHashes[] = $hash;
+            } elseif (str_contains((string) ($res['error'] ?? ''), 'Format kolom Excel ASIK tidak dikenali')) {
+                $skipped[] = basename($filePath) . ' (format non-desa DM/HT)';
             } else {
                 $errors[] = [
                     'filename' => basename($filePath),
