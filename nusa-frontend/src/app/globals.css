@@ -1,0 +1,66 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+:root {
+  --background: #f6faf7;
+  --foreground: #0f2419;
+  --card: #ffffff;
+  --card-foreground: #0f2419;
+  --border: #d9e8de;
+  --primary: #15803d;
+  --primary-foreground: #ffffff;
+  --secondary: #eab308;
+  --secondary-foreground: #422006;
+  --muted: #eef6f0;
+  --muted-foreground: #4b6355;
+  --accent: #fef9c3;
+  --accent-foreground: #854d0e;
+}
+
+.dark {
+  --background: #07130d;
+  --foreground: #f4faf6;
+  --card: #0c1f15;
+  --card-foreground: #f4faf6;
+  --border: #193827;
+  --primary: #22c55e;
+  --primary-foreground: #052e16;
+  --secondary: #facc15;
+  --secondary-foreground: #422006;
+  --muted: #132c1f;
+  --muted-foreground: #9cb8a7;
+  --accent: #422006;
+  --accent-foreground: #fef08a;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  min-height: 100vh;
+}
+
+/* Clean Clinical Liquid Glass (Hijau-Putih) */
+.liquid-glass {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  background: rgba(255, 255, 255, 0.90);
+  border: 1px solid rgba(21, 128, 61, 0.16);
+}
+
+.dark .liquid-glass {
+  background: rgba(12, 31, 21, 0.85);
+  border: 1px solid rgba(34, 197, 94, 0.22);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(21, 128, 61, 0.35);
+  border-radius: 4px;
+}

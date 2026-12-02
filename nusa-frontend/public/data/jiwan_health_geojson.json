@@ -1,0 +1,682 @@
+{
+  "type": "FeatureCollection",
+  "metadata": {
+    "faskes": "Puskesmas Jiwan",
+    "regency": "Kab. Madiun",
+    "updated_at": "2026-11-20"
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Jiwan",
+        "lat": -7.6042,
+        "lng": 111.4883,
+        "dewasa_screened_dm": 770,
+        "dewasa_dm_cases": 0,
+        "dewasa_dm_history": 13,
+        "dewasa_screened_ht": 1854,
+        "dewasa_ht_cases": 13,
+        "lansia_screened_dm": 400,
+        "lansia_dm_cases": 2,
+        "lansia_dm_history": 11,
+        "lansia_screened_ht": 429,
+        "lansia_ht_cases": 0,
+        "total_dm_cases": 26,
+        "total_ht_cases": 13,
+        "total_screened": 2283
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              111.4808,
+              -7.6117
+            ],
+            [
+              111.49579999999999,
+              -7.6117
+            ],
+            [
+              111.49579999999999,
+              -7.596699999999999
+            ],
+            [
+              111.4808,
+              -7.596699999999999
+            ],
+            [
+              111.4808,
+              -7.6117
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bukur",
+        "lat": -7.6015,
+        "lng": 111.5012,
+        "dewasa_screened_dm": 346,
+        "dewasa_dm_cases": 3,
+        "dewasa_dm_history": 9,
+        "dewasa_screened_ht": 1010,
+        "dewasa_ht_cases": 8,
+        "lansia_screened_dm": 238,
+        "lansia_dm_cases": 1,
+        "lansia_dm_history": 4,
+        "lansia_screened_ht": 382,
+        "lansia_ht_cases": 1,
+        "total_dm_cases": 17,
+        "total_ht_cases": 9,
+        "total_screened": 1392
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              111.4937,
+              -7.609
+            ],
+            [
+              111.50869999999999,
+              -7.609
+            ],
+            [
+              111.50869999999999,
+              -7.593999999999999
+            ],
+            [
+              111.4937,
+              -7.593999999999999
+            ],
+            [
+              111.4937,
+              -7.609
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Sambirejo",
+        "lat": -7.5921,
+        "lng": 111.4925,
+        "dewasa_screened_dm": 229,
+        "dewasa_dm_cases": 10,
+        "dewasa_dm_history": 8,
+        "dewasa_screened_ht": 551,
+        "dewasa_ht_cases": 5,
+        "lansia_screened_dm": 416,
+        "lansia_dm_cases": 2,
+        "lansia_dm_history": 4,
+        "lansia_screened_ht": 316,
+        "lansia_ht_cases": 2,
+        "total_dm_cases": 24,
+        "total_ht_cases": 7,
+        "total_screened": 867
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              111.48500000000001,
+              -7.599600000000001
+            ],
+            [
+              111.5,
+              -7.599600000000001
+            ],
+            [
+              111.5,
+              -7.5846
+            ],
+            [
+              111.48500000000001,
+              -7.5846
+            ],
+            [
+              111.48500000000001,
+              -7.599600000000001
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Sukolilo",
+        "lat": -7.611,
+        "lng": 111.475,
+        "dewasa_screened_dm": 436,
+        "dewasa_dm_cases": 1,
+        "dewasa_dm_history": 7,
+        "dewasa_screened_ht": 956,
+        "dewasa_ht_cases": 9,
+        "lansia_screened_dm": 284,
+        "lansia_dm_cases": 0,
+        "lansia_dm_history": 5,
+        "lansia_screened_ht": 440,
+        "lansia_ht_cases": 0,
+        "total_dm_cases": 13,
+        "total_ht_cases": 9,
+        "total_screened": 1396
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              111.4675,
+              -7.6185
+            ],
+            [
+              111.48249999999999,
+              -7.6185
+            ],
+            [
+              111.48249999999999,
+              -7.6034999999999995
+            ],
+            [
+              111.4675,
+              -7.6034999999999995
+            ],
+            [
+              111.4675,
+              -7.6185
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Kincang Wetan",
+        "lat": -7.6185,
+        "lng": 111.4855,
+        "dewasa_screened_dm": 320,
+        "dewasa_dm_cases": 2,
+        "dewasa_dm_history": 13,
+        "dewasa_screened_ht": 1452,
+        "dewasa_ht_cases": 11,
+        "lansia_screened_dm": 348,
+        "lansia_dm_cases": 1,
+        "lansia_dm_history": 8,
+        "lansia_screened_ht": 669,
+        "lansia_ht_cases": 0,
+        "total_dm_cases": 24,
+        "total_ht_cases": 11,
+        "total_screened": 2121
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              111.47800000000001,
+              -7.626
+            ],
+            [
+              111.493,
+              -7.626
+            ],
+            [
+              111.493,
+              -7.611
+            ],
+            [
+              111.47800000000001,
+              -7.611
+            ],
+            [
+              111.47800000000001,
+              -7.626
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Kwangsen",
+        "lat": -7.598,
+        "lng": 111.472,
+        "dewasa_screened_dm": 77,
+        "dewasa_dm_cases": 1,
+        "dewasa_dm_history": 9,
+        "dewasa_screened_ht": 443,
+        "dewasa_ht_cases": 11,
+        "lansia_screened_dm": 188,
+        "lansia_dm_cases": 0,
+        "lansia_dm_history": 2,
+        "lansia_screened_ht": 202,
+        "lansia_ht_cases": 0,
+        "total_dm_cases": 12,
+        "total_ht_cases": 11,
+        "total_screened": 645
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              111.4645,
+              -7.6055
+            ],
+            [
+              111.47949999999999,
+              -7.6055
+            ],
+            [
+              111.47949999999999,
+              -7.5905
+            ],
+            [
+              111.4645,
+              -7.5905
+            ],
+            [
+              111.4645,
+              -7.6055
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Metesih",
+        "lat": -7.625,
+        "lng": 111.491,
+        "dewasa_screened_dm": 126,
+        "dewasa_dm_cases": 0,
+        "dewasa_dm_history": 8,
+        "dewasa_screened_ht": 721,
+        "dewasa_ht_cases": 7,
+        "lansia_screened_dm": 226,
+        "lansia_dm_cases": 1,
+        "lansia_dm_history": 9,
+        "lansia_screened_ht": 310,
+        "lansia_ht_cases": 0,
+        "total_dm_cases": 18,
+        "total_ht_cases": 7,
+        "total_screened": 1031
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              111.4835,
+              -7.6325
+            ],
+            [
+              111.49849999999999,
+              -7.6325
+            ],
+            [
+              111.49849999999999,
+              -7.6175
+            ],
+            [
+              111.4835,
+              -7.6175
+            ],
+            [
+              111.4835,
+              -7.6325
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Grobogan",
+        "lat": -7.609,
+        "lng": 111.512,
+        "dewasa_screened_dm": 18,
+        "dewasa_dm_cases": 0,
+        "dewasa_dm_history": 0,
+        "dewasa_screened_ht": 39,
+        "dewasa_ht_cases": 4,
+        "lansia_screened_dm": 8,
+        "lansia_dm_cases": 0,
+        "lansia_dm_history": 0,
+        "lansia_screened_ht": 8,
+        "lansia_ht_cases": 0,
+        "total_dm_cases": 0,
+        "total_ht_cases": 4,
+        "total_screened": 47
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              111.50450000000001,
+              -7.6165
+            ],
+            [
+              111.5195,
+              -7.6165
+            ],
+            [
+              111.5195,
+              -7.6015
+            ],
+            [
+              111.50450000000001,
+              -7.6015
+            ],
+            [
+              111.50450000000001,
+              -7.6165
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bedoho",
+        "lat": -7.585,
+        "lng": 111.483,
+        "dewasa_screened_dm": 5,
+        "dewasa_dm_cases": 0,
+        "dewasa_dm_history": 0,
+        "dewasa_screened_ht": 7,
+        "dewasa_ht_cases": 2,
+        "lansia_screened_dm": 4,
+        "lansia_dm_cases": 0,
+        "lansia_dm_history": 0,
+        "lansia_screened_ht": 3,
+        "lansia_ht_cases": 0,
+        "total_dm_cases": 0,
+        "total_ht_cases": 2,
+        "total_screened": 10
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              111.47550000000001,
+              -7.5925
+            ],
+            [
+              111.4905,
+              -7.5925
+            ],
+            [
+              111.4905,
+              -7.5775
+            ],
+            [
+              111.47550000000001,
+              -7.5775
+            ],
+            [
+              111.47550000000001,
+              -7.5925
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bibrik",
+        "lat": -7.582,
+        "lng": 111.495,
+        "dewasa_screened_dm": 2,
+        "dewasa_dm_cases": 0,
+        "dewasa_dm_history": 0,
+        "dewasa_screened_ht": 2,
+        "dewasa_ht_cases": 0,
+        "lansia_screened_dm": 8,
+        "lansia_dm_cases": 0,
+        "lansia_dm_history": 1,
+        "lansia_screened_ht": 4,
+        "lansia_ht_cases": 0,
+        "total_dm_cases": 1,
+        "total_ht_cases": 0,
+        "total_screened": 6
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              111.48750000000001,
+              -7.5895
+            ],
+            [
+              111.5025,
+              -7.5895
+            ],
+            [
+              111.5025,
+              -7.5745
+            ],
+            [
+              111.48750000000001,
+              -7.5745
+            ],
+            [
+              111.48750000000001,
+              -7.5895
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Klagenserut",
+        "lat": -7.631,
+        "lng": 111.479,
+        "dewasa_screened_dm": 3,
+        "dewasa_dm_cases": 0,
+        "dewasa_dm_history": 0,
+        "dewasa_screened_ht": 6,
+        "dewasa_ht_cases": 0,
+        "lansia_screened_dm": 0,
+        "lansia_dm_cases": 0,
+        "lansia_dm_history": 0,
+        "lansia_screened_ht": 0,
+        "lansia_ht_cases": 0,
+        "total_dm_cases": 0,
+        "total_ht_cases": 0,
+        "total_screened": 6
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              111.4715,
+              -7.6385000000000005
+            ],
+            [
+              111.48649999999999,
+              -7.6385000000000005
+            ],
+            [
+              111.48649999999999,
+              -7.6235
+            ],
+            [
+              111.4715,
+              -7.6235
+            ],
+            [
+              111.4715,
+              -7.6385000000000005
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Ngetrep",
+        "lat": -7.622,
+        "lng": 111.468,
+        "dewasa_screened_dm": 6,
+        "dewasa_dm_cases": 0,
+        "dewasa_dm_history": 1,
+        "dewasa_screened_ht": 15,
+        "dewasa_ht_cases": 0,
+        "lansia_screened_dm": 0,
+        "lansia_dm_cases": 0,
+        "lansia_dm_history": 0,
+        "lansia_screened_ht": 1,
+        "lansia_ht_cases": 0,
+        "total_dm_cases": 1,
+        "total_ht_cases": 0,
+        "total_screened": 16
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              111.46050000000001,
+              -7.6295
+            ],
+            [
+              111.4755,
+              -7.6295
+            ],
+            [
+              111.4755,
+              -7.6145
+            ],
+            [
+              111.46050000000001,
+              -7.6145
+            ],
+            [
+              111.46050000000001,
+              -7.6295
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Teguhan",
+        "lat": -7.593,
+        "lng": 111.461,
+        "dewasa_screened_dm": 8,
+        "dewasa_dm_cases": 0,
+        "dewasa_dm_history": 0,
+        "dewasa_screened_ht": 19,
+        "dewasa_ht_cases": 2,
+        "lansia_screened_dm": 18,
+        "lansia_dm_cases": 0,
+        "lansia_dm_history": 0,
+        "lansia_screened_ht": 11,
+        "lansia_ht_cases": 0,
+        "total_dm_cases": 0,
+        "total_ht_cases": 2,
+        "total_screened": 30
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              111.4535,
+              -7.6005
+            ],
+            [
+              111.46849999999999,
+              -7.6005
+            ],
+            [
+              111.46849999999999,
+              -7.5855
+            ],
+            [
+              111.4535,
+              -7.5855
+            ],
+            [
+              111.4535,
+              -7.6005
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Wayut",
+        "lat": -7.615,
+        "lng": 111.52,
+        "dewasa_screened_dm": 0,
+        "dewasa_dm_cases": 0,
+        "dewasa_dm_history": 0,
+        "dewasa_screened_ht": 2,
+        "dewasa_ht_cases": 0,
+        "lansia_screened_dm": 6,
+        "lansia_dm_cases": 0,
+        "lansia_dm_history": 1,
+        "lansia_screened_ht": 4,
+        "lansia_ht_cases": 0,
+        "total_dm_cases": 1,
+        "total_ht_cases": 0,
+        "total_screened": 6
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              111.5125,
+              -7.6225000000000005
+            ],
+            [
+              111.52749999999999,
+              -7.6225000000000005
+            ],
+            [
+              111.52749999999999,
+              -7.6075
+            ],
+            [
+              111.5125,
+              -7.6075
+            ],
+            [
+              111.5125,
+              -7.6225000000000005
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

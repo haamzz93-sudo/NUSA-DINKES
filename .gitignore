@@ -1,0 +1,26 @@
+# Dependencies & Build Artifacts
+node_modules/
+nusa-frontend/.next/
+nusa-frontend/out/
+nusa-backend/vendor/
+nusa-backend/public/hot
+nusa-backend/public/storage
+nusa-backend/storage/*.key
+
+# Environment & Local Database
+.env
+.env.*
+!.env.example
+nusa-backend/database/database.sqlite
+*.log
+
+# Large Raw Archives & Local Raw Exports
+*.zip
+Data CKG SEKOLAH/
+Data CKG UMUM/
+IMUNISASI/
+TATA LAKASANA/
+
+# OS & IDE
+.DS_Store
+Thumbs.db
