@@ -1,5 +1,6 @@
 "use client";
 
+import { AuthGuard } from '@/components/AuthGuard';
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -116,6 +117,7 @@ export default function TbcScanToraksPage() {
   };
 
   return (
+    <AuthGuard>
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 p-6 rounded-2xl liquid-glass border-l-4 border-l-green-700 shadow-sm">
@@ -442,5 +444,6 @@ export default function TbcScanToraksPage() {
         </div>
       </div>
     </div>
+    </AuthGuard>
   );
 }

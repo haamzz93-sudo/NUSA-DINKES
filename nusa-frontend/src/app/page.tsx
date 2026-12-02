@@ -1,298 +1,218 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import {
-  Users,
-  MapPin,
-  Scan,
-  ArrowRight,
-  TrendingUp,
-  AlertCircle,
-  Database,
-  Stethoscope,
+  Activity,
+  Calendar,
   CheckCircle2,
+  Clock,
+  LogIn,
+  MapPin,
+  ShieldCheck,
+  Stethoscope,
+  ArrowRight,
+  IdCard,
 } from "lucide-react";
-import { fetchApi } from "@/lib/api";
 import JiwanMap from "@/components/gis/JiwanMap";
+import { useAuth } from "@/lib/auth";
 
-interface RegionData {
-  name: string;
-  screened?: number;
-  dm_cases?: number;
-  ht_cases?: number;
-  tbc_cases?: number;
-}
+const JADWAL_LAYANAN = [
+  { hari: "Senin - Kamis", jam: "08.00 - 15.00 WIB", kuota: "500 Peserta/Hari" },
+  { hari: "Jumat - Sabtu", jam: "08.00 - 15.00 WIB", kuota: "500 Peserta/Hari" },
+  { hari: "Minggu", jam: "08.00 - 16.00 WIB", kuota: "500 Peserta/Hari" },
+];
 
-const CKG_FLOW_STEPS = [
+const ALUR_PASIEN = [
   {
-    step: "1",
-    title: "Pendaftaran (e-KTP OCR)",
-    desc: "Scan KTP otomatis & cocokan NIK ke antrean ASIK tanpa input ganda.",
-    href: "/ocr",
-    cta: "Buka Pendaftaran",
+    step: "01",
+    title: "Bawa e-KTP Asli",
+    desc: "Datang ke Puskesmas Jiwan atau Posyandu membawa e-KTP. Pendaftaran dilakukan 2 detik tanpa isi formulir berulang.",
+    icon: IdCard,
   },
   {
-    step: "2",
-    title: "Pemeriksaan & Skrining",
-    desc: "Input Tensi, Gula Darah (GDS), serta Skrining TBC Scan Toraks.",
-    href: "/tbc",
-    cta: "Scan Toraks TBC",
+    step: "02",
+    title: "Cek Kesehatan Gratis (CKG)",
+    desc: "Pemeriksaan tekanan darah, gula darah, indeks massa tubuh, serta skrining faktor risiko sesuai kelompok usia.",
+    icon: Activity,
   },
   {
-    step: "3",
-    title: "Tatalaksana & SATUSEHAT",
-    desc: "Catat diagnosis ICD-10 & kirim otomatis ke server SATUSEHAT.",
-    href: "/tatalaksana",
-    cta: "Lihat Antrean",
+    step: "03",
+    title: "Skrining TBC & Foto Toraks",
+    desc: "Pemeriksaan gejala batuk dan rontgen toraks berbantuan AI untuk deteksi dini TB Paru serta tindak lanjut cepat.",
+    icon: Stethoscope,
   },
   {
-    step: "4",
-    title: "Pemetaan Hasil (GIS)",
-    desc: "Visualisasi sebaran kasus per Kecamatan Kab. Madiun & Desa Jiwan.",
-    href: "/gis",
-    cta: "Buka Peta GIS",
+    step: "04",
+    title: "Terhubung ke SATUSEHAT",
+    desc: "Hasil pemeriksaan tercatat otomatis pada rekam medis nasional SATUSEHAT dan dipetakan untuk program pencegahan daerah.",
+    icon: ShieldCheck,
   },
 ];
 
-export default function DashboardPage() {
-  const [regions, setRegions] = useState<RegionData[]>([]);
-  const [searchTerm, setSearchTerm] = useState("");
-
-  useEffect(() => {
-    const loadDashboard = () => {
-      fetch("/data/madiun_kecamatan_geojson.json")
-        .then((res) => res.json())
-        .then((data) => {
-          if (data?.features) {
-            const list: RegionData[] = data.features.map((f: { properties: RegionData }) => f.properties);
-            list.sort((a, b) => (b.screened ?? 0) - (a.screened ?? 0));
-            setRegions(list);
-          }
-        })
-        .catch(() => {
-          fetchApi<{ features: Array<{ properties: RegionData }> }>("/gis/jiwan-choropleth").then((res) => {
-            if (res?.features) setRegions(res.features.map((f) => f.properties));
-          });
-        });
-    };
-
-    loadDashboard();
-  }, []);
-
-  const filteredRegions = regions.filter((r) =>
-    r.name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+export default function PublicLandingPage() {
+  const { user } = useAuth();
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      {/* Executive Banner (Hijau - Putih - Kuning) */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 p-6 rounded-2xl liquid-glass border-l-4 border-l-green-700 shadow-sm">
-        <div>
-          <div className="flex flex-wrap items-center gap-2 mb-1.5">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-yellow-400 text-green-950">
-              <span className="w-1.5 h-1.5 rounded-full bg-green-700 animate-pulse" />
-              Dinas Kesehatan Kab. Madiun • NUSA / Sehati
-            </span>
-            <span className="text-xs text-slate-600 dark:text-slate-300 font-medium">
-              Periode: Jan - Des 2026
-            </span>
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Alur Terpadu CKG, Skrining TBC &amp; Pemetaan Geospasial
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 max-w-2xl">
-            Platform terintegrasi mulai dari pendaftaran e-KTP OCR, pemeriksaan CKG &amp; Scan Toraks TBC, hingga pemetaan hasil di 15 Kecamatan Kabupaten Madiun.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Link
-            href="/ocr"
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-green-700 hover:bg-green-800 text-white font-semibold text-xs transition-colors shadow-md border-b-2 border-yellow-400"
-          >
-            <Scan className="w-4 h-4 text-yellow-300" />
-            <span>Mulai Alur CKG (KTP)</span>
-          </Link>
-          <Link
-            href="/tbc"
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-500 text-green-950 font-bold text-xs transition-colors shadow-sm"
-          >
-            <Stethoscope className="w-4 h-4" />
-            <span>TBC Scan Toraks</span>
-          </Link>
-        </div>
-      </div>
-
-      {/* 4-Step Alur CKG Pendaftaran -> Pemetaan Hasil */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {CKG_FLOW_STEPS.map((item) => (
-          <Link
-            key={item.step}
-            href={item.href}
-            className="group p-4 rounded-2xl liquid-glass border border-green-200 dark:border-green-900 hover:border-green-600 dark:hover:border-yellow-400 transition-all shadow-sm flex flex-col justify-between"
-          >
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <span className="w-7 h-7 rounded-lg bg-green-700 text-yellow-300 font-bold text-xs flex items-center justify-center">
-                  {item.step}
-                </span>
-                <CheckCircle2 className="w-4 h-4 text-green-600/40 group-hover:text-green-600 transition-colors" />
-              </div>
-              <h2 className="font-bold text-sm text-slate-900 dark:text-white">{item.title}</h2>
-              <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">{item.desc}</p>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-12">
+      {/* Hero Section for Citizens / Patients */}
+      <section className="rounded-3xl bg-gradient-to-br from-green-800 via-green-700 to-green-900 text-white p-6 sm:p-10 shadow-xl border-b-4 border-yellow-400">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-7 space-y-5">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-yellow-400 text-green-950 text-xs font-bold">
+              <span>Layanan Resmi Masyarakat • Dinas Kesehatan Kab. Madiun</span>
             </div>
-            <span className="mt-3 text-[11px] font-bold text-green-700 dark:text-yellow-300 flex items-center gap-1 group-hover:underline">
-              {item.cta} <ArrowRight className="w-3 h-3" />
-            </span>
-          </Link>
-        ))}
-      </div>
-
-      {/* 4 Core KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 rounded-2xl liquid-glass border border-green-200 dark:border-green-900 shadow-sm">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-400">Peserta Skrining CKG</span>
-            <div className="p-2 rounded-lg bg-green-100 dark:bg-green-950 text-green-700 dark:text-green-400">
-              <Users className="w-4 h-4" />
-            </div>
-          </div>
-          <p className="text-2xl font-extrabold text-slate-900 dark:text-white font-mono">449.035</p>
-          <p className="text-[11px] text-green-700 dark:text-green-400 flex items-center gap-1 mt-1 font-semibold">
-            <TrendingUp className="w-3 h-3" />
-            Kumulatif Kab. Madiun
-          </p>
-        </div>
-
-        <div className="p-5 rounded-2xl liquid-glass border border-green-200 dark:border-green-900 shadow-sm">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-400">Perlu Tatalaksana</span>
-            <div className="p-2 rounded-lg bg-yellow-100 dark:bg-yellow-950/60 text-yellow-700 dark:text-yellow-400">
-              <AlertCircle className="w-4 h-4" />
-            </div>
-          </div>
-          <p className="text-2xl font-extrabold text-yellow-700 dark:text-yellow-400 font-mono">308.252</p>
-          <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1">
-            Prioritas Tindak Lanjut &amp; Rujukan
-          </p>
-        </div>
-
-        <div className="p-5 rounded-2xl liquid-glass border border-green-200 dark:border-green-900 shadow-sm">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-400">Cakupan Wilayah GIS</span>
-            <div className="p-2 rounded-lg bg-green-100 dark:bg-green-950 text-green-700 dark:text-green-400">
-              <MapPin className="w-4 h-4" />
-            </div>
-          </div>
-          <p className="text-2xl font-extrabold text-slate-900 dark:text-white font-mono">15 Kec.</p>
-          <p className="text-[11px] text-green-700 dark:text-green-400 mt-1 font-semibold">
-            Poligon Resmi Kab. Madiun + 14 Desa Jiwan
-          </p>
-        </div>
-
-        <div className="p-5 rounded-2xl liquid-glass border border-green-200 dark:border-green-900 shadow-sm">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-400">SATUSEHAT HL7 FHIR</span>
-            <div className="p-2 rounded-lg bg-green-100 dark:bg-green-950 text-green-700 dark:text-green-400">
-              <Database className="w-4 h-4" />
-            </div>
-          </div>
-          <p className="text-2xl font-extrabold text-green-700 dark:text-green-400 font-mono">2-Way Sync</p>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 font-mono">
-            IHS: 1000122846
-          </p>
-        </div>
-      </div>
-
-      {/* GIS Map Section */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <MapPin className="w-5 h-5 text-green-700 dark:text-yellow-400" />
-              Peta Sebaran Kesehatan Kab. Madiun (15 Kecamatan &amp; 14 Desa Jiwan)
-            </h2>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-              Menggunakan poligon batas administratif resmi dari <code>kecamatan.zip</code> untuk pemetaan Diabetes, Hipertensi, dan TBC Paru.
+            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight leading-tight">
+              Cek Kesehatan Gratis (CKG) &amp; Skrining TBC Terpadu Kab. Madiun
+            </h1>
+            <p className="text-sm sm:text-base text-green-50/90 leading-relaxed max-w-2xl">
+              Portal informasi kesehatan masyarakat <strong>NUSA Sehati</strong>. Cek jadwal layanan Puskesmas Jiwan, alur pemeriksaan cukup membawa e-KTP, serta pantau peta kesehatan masyarakat di 15 Kecamatan Kabupaten Madiun.
             </p>
+
+            <div className="flex flex-wrap gap-3 pt-2">
+              <a
+                href="#jadwal"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-green-950 font-bold text-xs sm:text-sm transition-colors shadow-md"
+              >
+                <Calendar className="w-4 h-4" />
+                <span>Lihat Jadwal Layanan</span>
+              </a>
+              <Link
+                href={user ? "/dashboard" : "/login"}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-xs sm:text-sm border border-white/30 transition-colors"
+              >
+                <LogIn className="w-4 h-4 text-yellow-300" />
+                <span>{user ? "Masuk Panel Petugas" : "Login Pegawai Kesehatan / Admin"}</span>
+              </Link>
+            </div>
           </div>
-          <Link
-            href="/gis"
-            className="text-xs font-bold text-green-700 dark:text-yellow-300 hover:underline flex items-center gap-1"
-          >
-            Full Map <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
+
+          {/* Public Info Highlights */}
+          <div className="lg:col-span-5 grid grid-cols-2 gap-3 text-slate-900">
+            <div className="p-4 rounded-2xl bg-white shadow-md border-l-4 border-yellow-400">
+              <span className="text-[11px] font-semibold text-slate-500 block">Sasaran Terlayani</span>
+              <span className="text-2xl font-bold font-mono text-green-800 mt-1 block">449.035</span>
+              <span className="text-[11px] text-green-700 font-medium">Warga Kab. Madiun</span>
+            </div>
+            <div className="p-4 rounded-2xl bg-white shadow-md border-l-4 border-green-600">
+              <span className="text-[11px] font-semibold text-slate-500 block">Cakupan Wilayah</span>
+              <span className="text-2xl font-bold font-mono text-green-800 mt-1 block">15 Kec.</span>
+              <span className="text-[11px] text-green-700 font-medium">Terintegrasi SATUSEHAT</span>
+            </div>
+            <div className="col-span-2 p-4 rounded-2xl bg-green-950/60 text-white border border-green-500/40">
+              <div className="flex items-center gap-2 text-xs font-bold text-yellow-300 mb-1">
+                <CheckCircle2 className="w-4 h-4" />
+                <span>Syarat Pemeriksaan untuk Pasien</span>
+              </div>
+              <p className="text-xs text-green-100 leading-relaxed">
+                Cukup bawa <strong>e-KTP / KIA</strong> saat berkunjung ke Puskesmas atau Posyandu. Data riwayat kesehatan langsung tersambung otomatis.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4-Step Patient Flow */}
+      <section className="space-y-5">
+        <div>
+          <span className="text-xs font-bold uppercase tracking-wider text-green-700 dark:text-yellow-400">
+            Panduan Masyarakat
+          </span>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white mt-0.5">
+            Alur Layanan Pasien di Puskesmas
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {ALUR_PASIEN.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.step}
+                className="p-5 rounded-2xl liquid-glass border border-green-200 dark:border-green-900 shadow-sm space-y-3"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="px-2.5 py-1 rounded-lg bg-green-700 text-yellow-300 font-mono font-bold text-xs">
+                    {item.step}
+                  </span>
+                  <Icon className="w-5 h-5 text-green-700 dark:text-green-400" />
+                </div>
+                <h3 className="font-bold text-sm text-slate-900 dark:text-white">{item.title}</h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{item.desc}</p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Schedule Section */}
+      <section id="jadwal" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-5 p-6 rounded-2xl liquid-glass border border-green-200 dark:border-green-900 shadow-sm space-y-4">
+          <div className="flex items-center gap-2 text-green-700 dark:text-yellow-400 font-bold text-xs uppercase">
+            <Clock className="w-4 h-4" />
+            <span>Jadwal Layanan CKG</span>
+          </div>
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+            Puskesmas Jiwan (Kab. Madiun)
+          </h2>
+          <p className="text-xs text-slate-600 dark:text-slate-300">
+            Layanan Cek Kesehatan Gratis dan Skrining TBC tersedia setiap hari kerja hingga akhir pekan dengan kuota 500 peserta per hari.
+          </p>
+
+          <div className="space-y-2.5 pt-2">
+            {JADWAL_LAYANAN.map((j) => (
+              <div
+                key={j.hari}
+                className="p-3 rounded-xl bg-green-50/70 dark:bg-green-950/30 border border-green-200 dark:border-green-800 flex items-center justify-between text-xs"
+              >
+                <div>
+                  <p className="font-bold text-slate-900 dark:text-white">{j.hari}</p>
+                  <p className="text-green-700 dark:text-green-400 font-mono">{j.jam}</p>
+                </div>
+                <span className="px-2.5 py-1 rounded-lg bg-yellow-400 text-green-950 font-bold text-[11px]">
+                  {j.kuota}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Staff / Admin Portal Callout */}
+        <div className="lg:col-span-7 p-6 rounded-2xl liquid-glass border-l-4 border-l-yellow-400 border border-green-200 dark:border-green-900 shadow-sm space-y-4">
+          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300">
+            Akses Khusus Tenaga Kesehatan &amp; Admin
+          </span>
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+            Portal Operasional Pegawai Kesehatan &amp; Administrator
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            Tenaga kesehatan Puskesmas dan Admin Dinas Kesehatan wajib masuk terlebih dahulu untuk mengakses modul <strong>Pendaftaran e-KTP OCR</strong>, <strong>Scan Foto Toraks TBC</strong>, <strong>Tatalaksana Pasien</strong>, <strong>Sinkronisasi SATUSEHAT</strong>, dan <strong>Manajemen Konfigurasi (.env)</strong>.
+          </p>
+          <div className="pt-2">
+            <Link
+              href={user ? "/dashboard" : "/login"}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-green-700 hover:bg-green-800 text-white font-bold text-xs transition-colors shadow-sm border-b-2 border-yellow-400"
+            >
+              <span>{user ? "Buka Panel Pegawai" : "Masuk ke Portal Pegawai / Admin"}</span>
+              <ArrowRight className="w-4 h-4 text-yellow-300" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Public GIS Map Section */}
+      <section id="peta" className="space-y-4">
+        <div>
+          <span className="text-xs font-bold uppercase tracking-wider text-green-700 dark:text-yellow-400">
+            Transparansi Kesehatan Daerah
+          </span>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2 mt-0.5">
+            <MapPin className="w-5 h-5 text-green-700 dark:text-yellow-400" />
+            Peta Sebaran Program Kesehatan Kabupaten Madiun
+          </h2>
         </div>
 
         <JiwanMap />
-      </div>
-
-      {/* Kecamatan Table */}
-      <div className="p-6 rounded-2xl liquid-glass border border-green-200 dark:border-green-900 shadow-sm space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h3 className="font-bold text-base text-slate-900 dark:text-white">
-              Rekapitulasi 15 Kecamatan Kabupaten Madiun
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Data skrining CKG &amp; indikasi TBC per kecamatan
-            </p>
-          </div>
-
-          <div className="w-full sm:w-64">
-            <input
-              type="text"
-              placeholder="Cari kecamatan..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full px-3 py-1.5 text-xs rounded-xl border border-green-200 dark:border-green-800 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-green-600 text-slate-800 dark:text-slate-200"
-            />
-          </div>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-green-50 dark:bg-green-950/60 text-green-900 dark:text-green-200 font-semibold border-b border-green-200 dark:border-green-800">
-              <tr>
-                <th className="py-3 px-4">Kecamatan</th>
-                <th className="py-3 px-4">Total Skrining CKG</th>
-                <th className="py-3 px-4">Diabetes (DM)</th>
-                <th className="py-3 px-4">Hipertensi (HT)</th>
-                <th className="py-3 px-4">Indikasi TBC/PPOK</th>
-                <th className="py-3 px-4 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-green-100 dark:divide-green-900/50">
-              {filteredRegions.map((r) => (
-                <tr key={r.name} className="hover:bg-green-50/40 dark:hover:bg-green-950/20">
-                  <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">Kec. {r.name}</td>
-                  <td className="py-3 px-4 font-mono text-slate-700 dark:text-slate-300">
-                    {(r.screened ?? 0).toLocaleString("id-ID")} jiwa
-                  </td>
-                  <td className="py-3 px-4 font-mono font-bold text-green-700 dark:text-green-400">
-                    {r.dm_cases ?? 0}
-                  </td>
-                  <td className="py-3 px-4 font-mono font-bold text-yellow-700 dark:text-yellow-400">
-                    {r.ht_cases ?? 0}
-                  </td>
-                  <td className="py-3 px-4 font-mono font-bold text-rose-600 dark:text-rose-400">
-                    {r.tbc_cases ?? 0}
-                  </td>
-                  <td className="py-3 px-4 text-right">
-                    <Link
-                      href="/ocr"
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-green-700 dark:text-yellow-300 hover:underline"
-                    >
-                      Input CKG <ArrowRight className="w-3 h-3" />
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      </section>
     </div>
   );
 }

@@ -6,8 +6,10 @@ use App\Models\AggregateDiseaseStat;
 use App\Models\SatuSehatSyncLog;
 use App\Models\TatalaksanaQueue;
 use App\Models\TbcScreening;
+use App\Models\User;
 use App\Models\Village;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class NusaDataSeeder extends Seeder
 {
@@ -192,5 +194,30 @@ class NusaDataSeeder extends Seeder
                 TbcScreening::create($t);
             }
         }
+
+        // Seed Admin & Nakes Accounts
+        User::updateOrCreate(
+            ['email' => 'admin@dinkes.madiun.go.id'],
+            [
+                'name' => 'Administrator Dinas Kesehatan',
+                'password' => Hash::make('password123'),
+                'role' => 'admin',
+                'nik' => '3519000000000001',
+                'jabatan' => 'Admin Sistem & Integrasi',
+                'faskes' => 'Dinas Kesehatan Kab. Madiun',
+            ]
+        );
+
+        User::updateOrCreate(
+            ['email' => 'novirosi1989@gmail.com'],
+            [
+                'name' => 'Novi Rosiana Dewi, Amd.Kep',
+                'password' => Hash::make('password123'),
+                'role' => 'nakes',
+                'nik' => '3577024511890001',
+                'jabatan' => 'Perawat Mahir',
+                'faskes' => 'Puskesmas Jiwan',
+            ]
+        );
     }
 }

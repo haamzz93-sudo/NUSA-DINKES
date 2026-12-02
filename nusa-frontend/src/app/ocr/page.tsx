@@ -1,5 +1,6 @@
 "use client";
 
+import { AuthGuard } from '@/components/AuthGuard';
 import { useState, useRef } from "react";
 import {
   Scan,
@@ -232,6 +233,7 @@ export default function OcrScannerPage() {
   };
 
   return (
+    <AuthGuard>
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* Title + 4-Step Alur CKG */}
       <div className="space-y-4">
@@ -575,5 +577,6 @@ export default function OcrScannerPage() {
         </div>
       </div>
     </div>
+    </AuthGuard>
   );
 }

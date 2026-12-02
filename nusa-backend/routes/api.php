@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AdminController;
+use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\GisController;
 use App\Http\Controllers\Api\V1\PatientController;
 use App\Http\Controllers\Api\V1\SatuSehatController;
@@ -8,6 +10,14 @@ use App\Http\Controllers\Api\V1\TbcController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
+    Route::post('/auth/login', [AuthController::class, 'login']);
+    Route::get('/auth/me', [AuthController::class, 'me']);
+    Route::post('/auth/logout', [AuthController::class, 'logout']);
+
+    Route::get('/admin/settings', [AdminController::class, 'getSettings']);
+    Route::post('/admin/settings', [AdminController::class, 'updateSettings']);
+    Route::post('/admin/users', [AdminController::class, 'createUser']);
+
     Route::get('/gis/jiwan-choropleth', [GisController::class, 'jiwanChoropleth']);
 
     Route::post('/patients/scan-match', [PatientController::class, 'scanMatch']);

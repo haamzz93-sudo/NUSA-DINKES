@@ -1,0 +1,156 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Hash;
+
+class AdminController extends Controller
+{
+    private const ALLOWED_ENV_KEYS = [
+        'APP_NAME',
+        'APP_ENV',
+        'APP_DEBUG',
+        'SATUSEHAT_ENV',
+        'SATUSEHAT_ORG_ID',
+        'SATUSEHAT_AUTH_URL',
+        'SATUSEHAT_FHIR_URL',
+        'SATUSEHAT_CLIENT_ID',
+        'SATUSEHAT_CLIENT_SECRET',
+    ];
+
+    private function authorizeAdmin(Request $request): ?User
+    {
+        $user = AuthController::resolveTokenUser($request);
+        if (!$user || $user->role !== 'admin') {
+            return null;
+        }
+        return $user;
+    }
+
+    public function getSettings(Request $request): JsonResponse
+    {
+        if (!$this->authorizeAdmin($request)) {
+            return response()->json(['message' => 'Akses ditolak. Khusus Admin Dinas Kesehatan.'], 403);
+        }
+
+        $envValues = $this->readEnvFile();
+        $settings = [];
+        foreach (self::ALLOWED_ENV_KEYS as $key) {
+            $val = $envValues[$key] ?? '';
+            if ($key === 'SATUSEHAT_CLIENT_SECRET' && !empty($val)) {
+                $settings[$key] = str_repeat('*', max(0, strlen($val) - 4)) . substr($val, -4);
+            } else {
+                $settings[$key] = $val;
+            }
+        }
+
+        return response()->json([
+            'env' => $settings,
+            'has_client_secret' => !empty($envValues['SATUSEHAT_CLIENT_SECRET']),
+            'users' => User::select('id', 'name', 'email', 'role', 'nik', 'jabatan', 'faskes', 'created_at')
+                ->orderBy('id')
+                ->get(),
+        ]);
+    }
+
+    public function updateSettings(Request $request): JsonResponse
+    {
+        if (!$this->authorizeAdmin($request)) {
+            return response()->json(['message' => 'Akses ditolak. Khusus Admin Dinas Kesehatan.'], 403);
+        }
+
+        $payload = $request->validate([
+            'APP_NAME' => 'nullable|string|max:100',
+            'APP_ENV' => 'nullable|in:local,staging,production',
+            'APP_DEBUG' => 'nullable|in:true,false',
+            'SATUSEHAT_ENV' => 'nullable|in:staging,production',
+            'SATUSEHAT_ORG_ID' => 'nullable|string|max:50',
+            'SATUSEHAT_AUTH_URL' => 'nullable|url|max:255',
+            'SATUSEHAT_FHIR_URL' => 'nullable|url|max:255',
+            'SATUSEHAT_CLIENT_ID' => 'nullable|string|max:255',
+            'SATUSEHAT_CLIENT_SECRET' => 'nullable|string|max:255',
+        ]);
+
+        $envPath = base_path('.env');
+        $content = file_exists($envPath) ? file_get_contents($envPath) : '';
+
+        foreach ($payload as $key => $value) {
+            if (!in_array($key, self::ALLOWED_ENV_KEYS, true)) {
+                continue;
+            }
+            if ($key === 'SATUSEHAT_CLIENT_SECRET' && str_starts_with((string) $value, '***')) {
+                continue; // Keep existing secret if masked
+            }
+
+            $formatted = preg_match('/\s/', (string) $value) ? '"' . trim((string) $value, '"') . '"' : (string) $value;
+
+            if (preg_match("/^{$key}=.*/m", $content)) {
+                $content = preg_replace("/^{$key}=.*/m", "{$key}={$formatted}", $content);
+            } else {
+                $content .= "\n{$key}={$formatted}";
+            }
+        }
+
+        file_put_contents($envPath, rtrim($content) . "\n");
+        Artisan::call('config:clear');
+
+        return response()->json([
+            'message' => 'Konfigurasi .env berhasil diperbarui & config cache dibersihkan.',
+        ]);
+    }
+
+    public function createUser(Request $request): JsonResponse
+    {
+        if (!$this->authorizeAdmin($request)) {
+            return response()->json(['message' => 'Akses ditolak. Khusus Admin Dinas Kesehatan.'], 403);
+        }
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:150',
+            'email' => 'required|email|unique:users,email',
+            'password' => 'required|string|min:6',
+            'role' => 'required|in:admin,nakes',
+            'nik' => 'nullable|string|max:20',
+            'jabatan' => 'nullable|string|max:100',
+            'faskes' => 'required|string|max:150',
+        ]);
+
+        $user = User::create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => Hash::make($validated['password']),
+            'role' => $validated['role'],
+            'nik' => $validated['nik'] ?? null,
+            'jabatan' => $validated['jabatan'] ?? 'Petugas Kesehatan',
+            'faskes' => $validated['faskes'],
+        ]);
+
+        return response()->json([
+            'message' => 'Akun pegawai berhasil ditambahkan.',
+            'user' => $user->only('id', 'name', 'email', 'role', 'nik', 'jabatan', 'faskes'),
+        ], 201);
+    }
+
+    private function readEnvFile(): array
+    {
+        $envPath = base_path('.env');
+        if (!file_exists($envPath)) {
+            return [];
+        }
+
+        $result = [];
+        foreach (file($envPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+            if (str_starts_with(trim($line), '#') || !str_contains($line, '=')) {
+                continue;
+            }
+            [$k, $v] = explode('=', $line, 2);
+            $result[trim($k)] = trim(trim($v), '"\'');
+        }
+        return $result;
+    }
+}
