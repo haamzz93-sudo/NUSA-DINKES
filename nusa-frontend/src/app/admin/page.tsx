@@ -43,7 +43,7 @@ export default function AdminPanelPage() {
   const [newName, setNewName] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [newPassword, setNewPassword] = useState("");
-  const [newRole, setNewRole] = useState<"nakes" | "admin">("nakes");
+  const [newRole, setNewRole] = useState<"nakes" | "admin" | "kemenkes">("nakes");
   const [newJabatan, setNewJabatan] = useState("Perawat / Bidan");
   const [newFaskes, setNewFaskes] = useState("Puskesmas Jiwan");
   const [userNotice, setUserNotice] = useState("");
@@ -291,11 +291,12 @@ export default function AdminPanelPage() {
                 <label className="block font-semibold mb-1">Peran</label>
                 <select
                   value={newRole}
-                  onChange={(e) => setNewRole(e.target.value as "nakes" | "admin")}
+                  onChange={(e) => setNewRole(e.target.value as "nakes" | "admin" | "kemenkes")}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                 >
                   <option value="nakes">Pegawai Nakes</option>
                   <option value="admin">Admin Dinkes</option>
+                  <option value="kemenkes">Kemenkes RI</option>
                 </select>
               </div>
               <div>

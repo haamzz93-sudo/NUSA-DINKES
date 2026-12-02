@@ -114,7 +114,7 @@ class AdminController extends Controller
             'name' => 'required|string|max:150',
             'email' => 'required|email|unique:users,email',
             'password' => 'required|string|min:6',
-            'role' => 'required|in:admin,nakes',
+            'role' => 'required|in:admin,nakes,kemenkes',
             'nik' => 'nullable|string|max:20',
             'jabatan' => 'nullable|string|max:100',
             'faskes' => 'required|string|max:150',

@@ -73,6 +73,27 @@ class AuthController extends Controller
         return response()->json(['message' => 'Berhasil keluar.']);
     }
 
+    public function changePassword(Request $request): JsonResponse
+    {
+        $user = $this->resolveTokenUser($request);
+        if (!$user) {
+            return response()->json(['message' => 'Unauthenticated.'], 401);
+        }
+
+        $validated = $request->validate([
+            'current_password' => 'required|string',
+            'new_password' => 'required|string|min:6',
+        ]);
+
+        if (!Hash::check($validated['current_password'], $user->password)) {
+            return response()->json(['message' => 'Kata sandi saat ini tidak sesuai.'], 422);
+        }
+
+        $user->update(['password' => Hash::make($validated['new_password'])]);
+
+        return response()->json(['message' => 'Kata sandi berhasil diperbarui.']);
+    }
+
     public static function resolveTokenUser(Request $request): ?User
     {
         $token = $request->bearerToken();

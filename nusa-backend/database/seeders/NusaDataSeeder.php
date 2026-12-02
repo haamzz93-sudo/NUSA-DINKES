@@ -219,5 +219,17 @@ class NusaDataSeeder extends Seeder
                 'faskes' => 'Puskesmas Jiwan',
             ]
         );
+
+        User::updateOrCreate(
+            ['email' => 'kemenkes@kemkes.go.id'],
+            [
+                'name' => 'Tim Monev Kemenkes RI',
+                'password' => Hash::make('password123'),
+                'role' => 'kemenkes',
+                'nik' => '3171000000000001',
+                'jabatan' => 'Verifikator Program Nasional',
+                'faskes' => 'Kementerian Kesehatan RI',
+            ]
+        );
     }
 }

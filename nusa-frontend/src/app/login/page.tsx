@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShieldCheck, LogIn, UserCog, Stethoscope, AlertCircle } from "lucide-react";
+import { ShieldCheck, LogIn, UserCog, Stethoscope, AlertCircle, Building2 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 
 export default function LoginPage() {
@@ -22,16 +22,25 @@ export default function LoginPage() {
     setLoading(false);
 
     if (res.ok && res.user) {
-      router.push(res.user.role === "admin" ? "/admin" : "/dashboard");
+      if (res.user.role === "admin") {
+        router.push("/admin");
+      } else if (res.user.role === "kemenkes") {
+        router.push("/kemenkes");
+      } else {
+        router.push("/dashboard");
+      }
     } else {
       setError(res.message || "Gagal login.");
     }
   };
 
-  const fillDemo = (role: "nakes" | "admin") => {
+  const fillDemo = (role: "nakes" | "admin" | "kemenkes") => {
     setError("");
     if (role === "admin") {
       setEmail("admin@dinkes.madiun.go.id");
+      setPassword("password123");
+    } else if (role === "kemenkes") {
+      setEmail("kemenkes@kemkes.go.id");
       setPassword("password123");
     } else {
       setEmail("novirosi1989@gmail.com");
@@ -103,15 +112,15 @@ export default function LoginPage() {
           <p className="text-[11px] font-bold text-slate-600 dark:text-slate-400">
             Akun Uji Cepat (Klik untuk mengisi form):
           </p>
-          <div className="grid grid-cols-2 gap-2 text-[11px]">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
             <button
               type="button"
               onClick={() => fillDemo("nakes")}
               className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-sky-50 dark:hover:bg-sky-950/40 text-left transition-colors"
             >
-              <div className="flex items-center gap-1.5 font-bold text-sky-800 dark:text-green-300">
+              <div className="flex items-center gap-1.5 font-bold text-sky-700 dark:text-sky-300">
                 <Stethoscope className="w-3.5 h-3.5" />
-                <span>Pegawai Nakes</span>
+                <span>Nakes</span>
               </div>
               <span className="text-[10px] text-slate-500 block mt-0.5">Puskesmas Jiwan</span>
             </button>
@@ -119,13 +128,25 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={() => fillDemo("admin")}
-              className="p-2.5 rounded-xl border border-yellow-300 dark:border-yellow-700/60 hover:bg-yellow-50 dark:hover:bg-yellow-950/30 text-left transition-colors"
+              className="p-2.5 rounded-xl border border-amber-200 dark:border-amber-700/60 hover:bg-amber-50 dark:hover:bg-amber-950/30 text-left transition-colors"
             >
-              <div className="flex items-center gap-1.5 font-bold text-amber-800 dark:text-sky-200">
+              <div className="flex items-center gap-1.5 font-bold text-amber-700 dark:text-amber-300">
                 <UserCog className="w-3.5 h-3.5" />
-                <span>Admin Dinkes</span>
+                <span>Admin</span>
               </div>
-              <span className="text-[10px] text-slate-500 block mt-0.5">Kelola .env &amp; User</span>
+              <span className="text-[10px] text-slate-500 block mt-0.5">Dinkes (.env)</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => fillDemo("kemenkes")}
+              className="p-2.5 rounded-xl border border-emerald-200 dark:border-emerald-700/60 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 text-left transition-colors"
+            >
+              <div className="flex items-center gap-1.5 font-bold text-emerald-700 dark:text-emerald-300">
+                <Building2 className="w-3.5 h-3.5" />
+                <span>Kemenkes</span>
+              </div>
+              <span className="text-[10px] text-slate-500 block mt-0.5">Monev Pusat</span>
             </button>
           </div>
         </div>

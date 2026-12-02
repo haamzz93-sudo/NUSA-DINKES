@@ -7,7 +7,7 @@ export interface AuthUser {
   id: number;
   name: string;
   email: string;
-  role: "admin" | "nakes";
+  role: "admin" | "nakes" | "kemenkes";
   nik: string | null;
   jabatan: string | null;
   faskes: string;
