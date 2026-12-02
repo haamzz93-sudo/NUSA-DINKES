@@ -13,7 +13,7 @@ export function ThemeToggle() {
   }, []);
 
   if (!mounted) {
-    return <div className="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-800" />;
+    return <div className="w-8 h-8 rounded-full border border-slate-200 dark:border-slate-800" />;
   }
 
   const isDark = theme === "dark";
@@ -21,7 +21,7 @@ export function ThemeToggle() {
   return (
     <button
       onClick={() => setTheme(isDark ? "light" : "dark")}
-      className="relative p-2 rounded-xl liquid-glass text-slate-700 dark:text-slate-300 hover:text-teal-600 dark:hover:text-teal-400 transition-colors shadow-sm"
+      className="relative p-2 rounded-full liquid-glass text-slate-700 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-400 active:scale-95 transition-all shadow-sm"
       title={`Beralih ke mode ${isDark ? "Terang" : "Gelap"}`}
       aria-label="Toggle theme"
     >

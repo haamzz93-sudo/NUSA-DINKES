@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Activity,
   MapPin,
@@ -55,27 +56,40 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen flex bg-[#f4f8fc] dark:bg-[#08101c]">
-      {/* Mobile Sidebar Overlay */}
-      {mobileOpen && (
-        <div
-          className="fixed inset-0 bg-slate-950/50 z-40 lg:hidden"
-          onClick={() => setMobileOpen(false)}
-        />
-      )}
+      {/* Animated Mobile Sidebar Backdrop */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-40 lg:hidden"
+            onClick={() => setMobileOpen(false)}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Fixed / Sticky Height-Locked Sidebar (Never stretches on scroll) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 lg:sticky lg:top-0 lg:h-screen bg-slate-900 text-slate-200 flex flex-col transition-all duration-200 shrink-0 overflow-hidden ${
+        className={`fixed inset-y-0 left-0 z-50 lg:sticky lg:top-0 lg:h-screen bg-slate-900 text-slate-200 flex flex-col transition-[width,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] shrink-0 overflow-hidden ${
           mobileOpen ? "translate-x-0 w-64" : "-translate-x-full lg:translate-x-0"
         } ${desktopCollapsed ? "lg:w-0 lg:border-none" : "lg:w-64"}`}
       >
         {/* Top Brand Box */}
         <div className="h-14 px-4 bg-sky-700 flex items-center justify-between text-white shrink-0">
-          <Link href="/dashboard" className="font-bold text-base tracking-tight flex items-center gap-2 whitespace-nowrap">
-            <Activity className="w-5 h-5 text-sky-200 shrink-0" />
+          <Link
+            href="/dashboard"
+            className="font-bold text-base tracking-tight flex items-center gap-2 whitespace-nowrap group"
+          >
+            <Activity className="w-5 h-5 text-sky-200 shrink-0 group-hover:scale-105 transition-transform" />
             <span>NUSA Sehati</span>
           </Link>
-          <button onClick={() => setMobileOpen(false)} className="lg:hidden p-1 text-white">
+          <button
+            onClick={() => setMobileOpen(false)}
+            className="lg:hidden p-1.5 rounded-full text-white hover:bg-sky-600 active:scale-95 transition-all"
+            aria-label="Tutup Sidebar"
+          >
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -88,7 +102,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
           <div className="min-w-0">
             <p className="text-xs font-bold text-white truncate">{user?.name || "Memuat..."}</p>
             <div className="flex items-center gap-1.5 mt-1">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
               <span className="text-[11px] text-slate-400 truncate">Online • {roleBadge}</span>
             </div>
           </div>
@@ -100,7 +114,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* Scrollable Menu Items */}
-        <nav className="flex-1 py-2 space-y-0.5 overflow-y-auto">
+        <nav className="flex-1 py-2 px-2 space-y-1 overflow-y-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href;
@@ -109,45 +123,56 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className={`flex items-center gap-3 px-4 py-2.5 text-xs font-medium transition-colors border-l-4 whitespace-nowrap ${
+                className={`relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-colors whitespace-nowrap active:scale-[0.98] ${
                   isActive
-                    ? "bg-slate-800 text-white border-sky-500 font-semibold"
-                    : "text-slate-300 border-transparent hover:bg-slate-800/60 hover:text-white"
+                    ? "text-white font-semibold"
+                    : "text-slate-300 hover:bg-slate-800/70 hover:text-white"
                 }`}
               >
-                <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-sky-400" : "text-slate-400"}`} />
-                <span className="truncate">{item.label}</span>
+                {isActive && (
+                  <motion.span
+                    layoutId="sidebar-active-pill"
+                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                    className="absolute inset-0 rounded-xl bg-sky-600/90 border-l-4 border-sky-300 shadow-sm z-0"
+                  />
+                )}
+                <span className="relative z-10 flex items-center gap-3 min-w-0">
+                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-white" : "text-slate-400"}`} />
+                  <span className="truncate">{item.label}</span>
+                </span>
               </Link>
             );
           })}
 
-          <Link
-            href="/"
-            className="flex items-center gap-3 px-4 py-2.5 text-xs font-medium text-slate-400 hover:bg-slate-800/60 hover:text-white border-l-4 border-transparent whitespace-nowrap"
-          >
-            <Home className="w-4 h-4 shrink-0" />
-            <span>Landing Page Publik</span>
-          </Link>
+          <div className="pt-2 mt-2 border-t border-slate-800/80 space-y-1">
+            <Link
+              href="/"
+              className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white active:scale-[0.98] transition-all whitespace-nowrap"
+            >
+              <Home className="w-4 h-4 shrink-0" />
+              <span>Landing Page Publik</span>
+            </Link>
 
-          <button
-            onClick={handleLogout}
-            className="w-full flex items-center gap-3 px-4 py-2.5 text-xs font-medium text-rose-400 hover:bg-rose-950/30 border-l-4 border-transparent whitespace-nowrap"
-          >
-            <LogOut className="w-4 h-4 shrink-0" />
-            <span>Logout</span>
-          </button>
+            <button
+              onClick={handleLogout}
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-rose-400 hover:bg-rose-950/40 hover:text-rose-300 active:scale-[0.98] transition-all whitespace-nowrap"
+            >
+              <LogOut className="w-4 h-4 shrink-0" />
+              <span>Logout</span>
+            </button>
+          </div>
         </nav>
       </aside>
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Sticky Top Clinical Blue Header */}
-        <header className="sticky top-0 z-30 h-14 bg-sky-600 text-white px-4 sm:px-6 flex items-center justify-between shadow-sm shrink-0">
+        <header className="sticky top-0 z-30 h-14 bg-sky-600/95 backdrop-blur-md text-white px-4 sm:px-6 flex items-center justify-between shadow-sm shrink-0">
           <div className="flex items-center gap-3">
             {/* Mobile drawer button */}
             <button
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-1.5 rounded-lg hover:bg-sky-700"
+              className="lg:hidden p-2 rounded-full hover:bg-sky-700 active:scale-95 transition-all"
               aria-label="Buka Sidebar"
             >
               <Menu className="w-5 h-5" />
@@ -155,7 +180,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
             {/* Desktop collapse toggle */}
             <button
               onClick={() => setDesktopCollapsed((prev) => !prev)}
-              className="hidden lg:inline-flex p-1.5 rounded-lg hover:bg-sky-700 transition-colors"
+              className="hidden lg:inline-flex p-2 rounded-full hover:bg-sky-700 active:scale-95 transition-all"
               title={desktopCollapsed ? "Tampilkan Sidebar" : "Sembunyikan Sidebar"}
               aria-label="Toggle Sidebar"
             >
@@ -175,7 +200,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
             <ThemeToggle />
             <button
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-xs font-bold transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-sky-700 hover:bg-sky-800 active:scale-95 text-xs font-bold transition-all shadow-sm"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">LOGOUT</span>

@@ -58,9 +58,10 @@ export default function PublicLandingPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-14">
       {/* Interactive Medical Hero (BioDigital / BodyInteract / BukuSaku inspired) */}
       <motion.section
+        id="hero"
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45 }}
+        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
       >
         <div className="lg:col-span-6 space-y-5">
@@ -80,14 +81,14 @@ export default function PublicLandingPage() {
           <div className="flex flex-wrap gap-3 pt-1">
             <a
               href="#cek-tbc"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm transition-all shadow-md shadow-sky-600/20"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-sky-600 hover:bg-sky-700 hover:-translate-y-0.5 active:scale-[0.98] text-white font-bold text-xs sm:text-sm transition-all shadow-md shadow-sky-600/20"
             >
               <Stethoscope className="w-4 h-4" />
               <span>Cek Mandiri TBC Sekarang</span>
             </a>
             <Link
               href={user ? "/dashboard" : "/login"}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-full liquid-glass hover:bg-sky-50 dark:hover:bg-sky-950/50 text-slate-800 dark:text-white font-bold text-xs sm:text-sm transition-all"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-full liquid-glass hover:bg-sky-50 dark:hover:bg-sky-950/50 hover:-translate-y-0.5 active:scale-[0.98] text-slate-800 dark:text-white font-bold text-xs sm:text-sm transition-all"
             >
               <LogIn className="w-4 h-4 text-sky-600 dark:text-sky-400" />
               <span>{user ? "Masuk Panel Petugas" : "Login Petugas / Admin"}</span>
@@ -122,12 +123,12 @@ export default function PublicLandingPage() {
       <motion.section
         initial={{ opacity: 0, y: 16 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.2 }}
-        transition={{ duration: 0.4 }}
+        viewport={{ once: true, amount: 0.15 }}
+        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         className="space-y-5"
       >
         <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-500">
+          <span className="text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">
             Panduan Masyarakat
           </span>
           <h2 className="text-2xl font-bold text-slate-900 dark:text-white mt-0.5">
@@ -141,13 +142,13 @@ export default function PublicLandingPage() {
             return (
               <div
                 key={item.step}
-                className="p-5 rounded-2xl liquid-glass hover:-translate-y-0.5 transition-transform space-y-3"
+                className="p-5 rounded-2xl liquid-glass hover:-translate-y-0.5 transition-all space-y-3"
               >
                 <div className="flex items-center justify-between">
-                  <span className="px-2.5 py-1 rounded-lg bg-sky-600 text-sky-200 font-mono font-bold text-xs">
+                  <span className="px-2.5 py-1 rounded-lg bg-sky-600 text-white font-mono font-bold text-xs">
                     {item.step}
                   </span>
-                  <Icon className="w-5 h-5 text-sky-600 dark:text-green-400" />
+                  <Icon className="w-5 h-5 text-sky-600 dark:text-sky-400" />
                 </div>
                 <h3 className="font-bold text-sm text-slate-900 dark:text-white">{item.title}</h3>
                 <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{item.desc}</p>
@@ -158,9 +159,16 @@ export default function PublicLandingPage() {
       </motion.section>
 
       {/* Schedule & Staff Portal */}
-      <section id="jadwal" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <motion.section
+        id="jadwal"
+        initial={{ opacity: 0, y: 16 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.15 }}
+        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+      >
         <div className="lg:col-span-5 p-6 rounded-2xl liquid-glass space-y-4">
-          <div className="flex items-center gap-2 text-sky-600 dark:text-sky-500 font-bold text-xs uppercase">
+          <div className="flex items-center gap-2 text-sky-600 dark:text-sky-400 font-bold text-xs uppercase">
             <Clock className="w-4 h-4" />
             <span>Jadwal Layanan CKG</span>
           </div>
@@ -175,9 +183,9 @@ export default function PublicLandingPage() {
               >
                 <div>
                   <p className="font-bold text-slate-900 dark:text-white">{j.hari}</p>
-                  <p className="text-sky-600 dark:text-green-400 font-mono">{j.jam}</p>
+                  <p className="text-sky-600 dark:text-sky-400 font-mono">{j.jam}</p>
                 </div>
-                <span className="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200 font-bold text-[11px]">
+                <span className="px-2.5 py-1 rounded-full bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200 font-bold text-[11px]">
                   {j.kuota}
                 </span>
               </div>
@@ -185,8 +193,8 @@ export default function PublicLandingPage() {
           </div>
         </div>
 
-        <div className="lg:col-span-7 p-6 rounded-2xl liquid-glass border-l-4 border-l-yellow-400 space-y-4">
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-green-300">
+        <div className="lg:col-span-7 p-6 rounded-2xl liquid-glass border-l-4 border-l-sky-600 space-y-4">
+          <span className="inline-block px-3 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300">
             Khusus Pegawai Kesehatan &amp; Admin
           </span>
           <h2 className="text-xl font-bold text-slate-900 dark:text-white">
@@ -198,29 +206,36 @@ export default function PublicLandingPage() {
           <div className="pt-1">
             <Link
               href={user ? "/dashboard" : "/login"}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs transition-colors shadow-sm "
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-sky-600 hover:bg-sky-700 hover:-translate-y-0.5 active:scale-[0.98] text-white font-bold text-xs transition-all shadow-md shadow-sky-600/20"
             >
               <span>{user ? "Buka Panel Petugas" : "Login Pegawai Kesehatan / Admin"}</span>
               <ArrowRight className="w-4 h-4 text-sky-200" />
             </Link>
           </div>
         </div>
-      </section>
+      </motion.section>
 
       {/* Public GIS Map Section */}
-      <section id="peta" className="space-y-4">
+      <motion.section
+        id="peta"
+        initial={{ opacity: 0, y: 16 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.1 }}
+        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        className="space-y-4"
+      >
         <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-500">
+          <span className="text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">
             Transparansi Kesehatan Daerah
           </span>
           <h2 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2 mt-0.5">
-            <MapPin className="w-5 h-5 text-sky-600 dark:text-sky-500" />
+            <MapPin className="w-5 h-5 text-sky-600 dark:text-sky-400" />
             Peta Sebaran Program Kesehatan Kabupaten Madiun
           </h2>
         </div>
 
         <JiwanMap />
-      </section>
+      </motion.section>
     </div>
   );
 }
