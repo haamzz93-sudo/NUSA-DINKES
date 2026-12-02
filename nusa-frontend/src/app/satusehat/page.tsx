@@ -8,10 +8,13 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   CheckCircle2,
+  XCircle,
+  AlertTriangle,
   Server,
   KeyRound,
   RefreshCw,
 } from "lucide-react";
+import Link from "next/link";
 import { fetchApi } from "@/lib/api";
 
 interface SyncLog {
@@ -29,71 +32,70 @@ interface SatuSehatStatusResponse {
   connection: {
     faskes: string;
     ihs_org_id: string;
+    configured?: boolean;
     mode: string;
     fhir_base_url: string;
   };
   metrics: {
     total_synced: number;
+    failed_count?: number;
     pull_count: number;
     push_count: number;
   };
   logs: SyncLog[];
 }
 
-const FALLBACK_STATUS: SatuSehatStatusResponse = {
+const INITIAL_STATUS: SatuSehatStatusResponse = {
   connection: {
     faskes: "Puskesmas Jiwan",
     ihs_org_id: "1000122846",
-    mode: "BRIDGE_SANDBOX",
+    configured: false,
+    mode: "UNCONFIGURED",
     fhir_base_url: "https://api-satusehat.kemkes.go.id/fhir-r4/v1",
   },
   metrics: {
-    total_synced: 12,
-    pull_count: 5,
-    push_count: 7,
+    total_synced: 0,
+    failed_count: 0,
+    pull_count: 0,
+    push_count: 0,
   },
-  logs: [
-    {
-      id: 1,
-      patient_name: "SUMARNO",
-      resource_type: "Observation",
-      resource_id: "obs-jiwan-initial-001",
-      sync_direction: "PUSH",
-      status: "SUCCESS",
-      payload_summary: { org_id: "1000122846", systolic: 135, diastolic: 85, gds: 118 },
-      synced_at: "2026-11-26 21:30:00",
-    },
-    {
-      id: 2,
-      patient_name: "IVAN PANDU RAHARJO",
-      resource_type: "Patient",
-      resource_id: "P10920002",
-      sync_direction: "PULL",
-      status: "SUCCESS",
-      payload_summary: { nik: "3519081110920002", mode: "BRIDGE_SANDBOX" },
-      synced_at: "2026-11-26 21:45:00",
-    },
-  ],
+  logs: [],
 };
 
 export default function SatuSehatPage() {
-  const [data, setData] = useState<SatuSehatStatusResponse>(FALLBACK_STATUS);
+  const [data, setData] = useState<SatuSehatStatusResponse>(INITIAL_STATUS);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSyncingNow, setIsSyncingNow] = useState(false);
+  const [syncNotice, setSyncNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const loadStatus = () => {
+  const loadStatus = async () => {
     setIsRefreshing(true);
-    fetchApi<SatuSehatStatusResponse>("/satusehat/status").then((res) => {
-      if (res) {
-        setData(res);
-      }
-      setIsRefreshing(false);
-    });
+    const res = await fetchApi<SatuSehatStatusResponse>("/satusehat/status");
+    if (res) {
+      setData(res);
+    }
+    setIsRefreshing(false);
   };
 
   const handleSyncNow = async () => {
     setIsSyncingNow(true);
-    await fetchApi("/satusehat/sync-now", { method: "POST" });
+    setSyncNotice(null);
+    const res = await fetchApi<{
+      message?: string;
+      result?: { ok?: boolean; mode?: string; http_status?: number | null; fetched_count?: number; error?: string };
+    }>("/satusehat/sync-now", { method: "POST" });
+
+    if (res?.result?.ok) {
+      setSyncNotice({
+        ok: true,
+        text: `LIVE_FHIR HTTP ${res.result.http_status}: Berhasil menarik ${res.result.fetched_count ?? 0} Observation dari SATUSEHAT.`,
+      });
+    } else {
+      setSyncNotice({
+        ok: false,
+        text: res?.result?.error || res?.message || "Gagal menghubungi SATUSEHAT. Pastikan CLIENT_ID & CLIENT_SECRET terisi di /admin.",
+      });
+    }
     await loadStatus();
     setIsSyncingNow(false);
   };
@@ -126,21 +128,45 @@ export default function SatuSehatPage() {
           <button
             onClick={handleSyncNow}
             disabled={isSyncingNow}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition-colors shadow-sm"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-sky-600 hover:bg-sky-700 active:scale-95 text-white text-xs font-semibold transition-all shadow-sm"
           >
             <Database className={`w-4 h-4 ${isSyncingNow ? "animate-pulse" : ""}`} />
-            <span>{isSyncingNow ? "Menarik Data..." : "Tarik Data Baru (Delta Sync)"}</span>
+            <span>{isSyncingNow ? "Menghubungi SATUSEHAT..." : "Tarik Data Baru (Delta Sync)"}</span>
           </button>
           <button
             onClick={loadStatus}
             disabled={isRefreshing}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl liquid-glass text-xs font-semibold text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full liquid-glass text-xs font-semibold text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all"
           >
-            <RefreshCw className={`w-4 h-4 text-teal-500 ${isRefreshing ? "animate-spin" : ""}`} />
+            <RefreshCw className={`w-4 h-4 text-sky-600 ${isRefreshing ? "animate-spin" : ""}`} />
             <span>Muat Ulang Log</span>
           </button>
         </div>
       </div>
+
+      {syncNotice && (
+        <div
+          className={`p-4 rounded-2xl border text-xs flex items-start justify-between gap-3 ${
+            syncNotice.ok
+              ? "bg-emerald-50 border-emerald-200 text-emerald-900 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-200"
+              : "bg-rose-50 border-rose-200 text-rose-900 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-200"
+          }`}
+        >
+          <div className="flex items-start gap-2">
+            {syncNotice.ok ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+            ) : (
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            )}
+            <span>{syncNotice.text}</span>
+          </div>
+          {!syncNotice.ok && (
+            <Link href="/admin" className="shrink-0 font-bold underline">
+              Isi di Admin .env
+            </Link>
+          )}
+        </div>
+      )}
 
       {/* Connection Overview Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -158,11 +184,19 @@ export default function SatuSehatPage() {
             <KeyRound className="w-4 h-4 text-emerald-500" />
             <span>Mode Koneksi OAuth 2.0</span>
           </div>
-          <p className="text-lg font-extrabold font-mono text-emerald-600 dark:text-emerald-400">
+          <p
+            className={`text-lg font-extrabold font-mono ${
+              data.connection.mode === "LIVE_FHIR"
+                ? "text-emerald-600 dark:text-emerald-400"
+                : "text-amber-600 dark:text-amber-400"
+            }`}
+          >
             {data.connection.mode}
           </p>
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            Siap menerima <code>CLIENT_ID</code> &amp; <code>CLIENT_SECRET</code> di <code>.env</code> Laravel.
+            {data.connection.mode === "LIVE_FHIR"
+              ? "Terhubung langsung dengan OAuth 2.0 SATUSEHAT Kemenkes."
+              : "Wajib isi SATUSEHAT_CLIENT_ID & SATUSEHAT_CLIENT_SECRET di .env / Admin."}
           </p>
         </div>
 
@@ -222,9 +256,15 @@ export default function SatuSehatPage() {
                     {JSON.stringify(log.payload_summary)}
                   </td>
                   <td className="py-3 px-4">
-                    <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
-                      <CheckCircle2 className="w-3.5 h-3.5" /> {log.status}
-                    </span>
+                    {log.status === "SUCCESS" ? (
+                      <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
+                        <CheckCircle2 className="w-3.5 h-3.5" /> {log.status}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400 font-semibold">
+                        <XCircle className="w-3.5 h-3.5" /> {log.status}
+                      </span>
+                    )}
                   </td>
                 </tr>
               ))}

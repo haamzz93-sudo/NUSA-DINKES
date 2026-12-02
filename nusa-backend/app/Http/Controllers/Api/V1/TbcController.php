@@ -3,11 +3,10 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Models\SatuSehatSyncLog;
 use App\Models\TbcScreening;
+use App\Services\SatuSehatService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 class TbcController extends Controller
 {
@@ -29,7 +28,7 @@ class TbcController extends Controller
         ]);
     }
 
-    public function scanToraks(Request $request): JsonResponse
+    public function scanToraks(Request $request, SatuSehatService $satuSehat): JsonResponse
     {
         $validated = $request->validate([
             'nik' => 'nullable|string|max:20',
@@ -91,26 +90,15 @@ class TbcController extends Controller
             'ai_confidence' => $confidence,
             'findings_json' => $findings,
             'recommendation' => $recommendation,
-            'satusehat_status' => 'SYNCED',
+            'satusehat_status' => 'PENDING',
         ]);
 
-        SatuSehatSyncLog::create([
-            'patient_name' => $record->patient_name,
-            'resource_type' => 'DiagnosticReport',
-            'resource_id' => 'xray-tb-' . Str::random(8),
-            'sync_direction' => 'PUSH',
-            'status' => 'SUCCESS',
-            'payload_summary' => [
-                'org_id' => config('services.satusehat.org_id', '1000122846'),
-                'kecamatan' => $record->kecamatan,
-                'result' => $record->toraks_result,
-                'confidence' => $record->ai_confidence,
-            ],
-        ]);
+        $syncResult = $satuSehat->pushTbcDiagnosticReport($record);
 
         return response()->json([
             'message' => 'Analisis foto toraks TBC selesai & tersimpan ke sistem Dinas Kesehatan.',
-            'data' => $record,
+            'satusehat' => $syncResult,
+            'data' => $record->fresh(),
         ], 201);
     }
 }
