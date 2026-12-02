@@ -77,6 +77,7 @@ export default function JiwanMap() {
   }, []);
 
   const activeFeatures = mapScope === "madiun" ? madiunFeatures : jiwanFeatures;
+  const jiwanBoundary = madiunFeatures.find((f) => f.properties.name.toLowerCase() === "jiwan") ?? null;
 
   const handleSwitchScope = (scope: "madiun" | "jiwan") => {
     setMapScope(scope);
@@ -206,6 +207,7 @@ export default function JiwanMap() {
           <JiwanLeafletInner
             mapScope={mapScope}
             features={activeFeatures}
+            jiwanBoundary={jiwanBoundary}
             selectedMetric={selectedMetric}
             selectedRegion={selectedRegion}
             onSelectRegion={setSelectedRegion}

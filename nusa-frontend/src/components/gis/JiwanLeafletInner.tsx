@@ -34,6 +34,7 @@ export interface GeoFeature {
 interface JiwanLeafletInnerProps {
   mapScope: "madiun" | "jiwan";
   features: GeoFeature[];
+  jiwanBoundary?: GeoFeature | null;
   selectedMetric: "dm" | "ht" | "tbc" | "screened";
   selectedRegion: RegionProperties | null;
   onSelectRegion: (p: RegionProperties) => void;
@@ -43,6 +44,7 @@ interface JiwanLeafletInnerProps {
 export default function JiwanLeafletInner({
   mapScope,
   features,
+  jiwanBoundary,
   selectedMetric,
   selectedRegion,
   onSelectRegion,
@@ -154,7 +156,23 @@ export default function JiwanLeafletInner({
 
     if (mapScope === "jiwan") {
       const layerGroup = L.layerGroup();
+      let boundaryLayer: L.GeoJSON | null = null;
 
+      // 1. Draw official Kecamatan Jiwan boundary line from kecamatan.zip
+      if (jiwanBoundary) {
+        boundaryLayer = L.geoJSON(jiwanBoundary as GeoJsonObject, {
+          style: {
+            color: "#0284c7",
+            weight: 3,
+            dashArray: "6 4",
+            fillColor: "#38bdf8",
+            fillOpacity: 0.12,
+          },
+        });
+        boundaryLayer.addTo(layerGroup);
+      }
+
+      // 2. Draw 14 village proportional markers with permanent readable labels
       features.forEach((feat) => {
         const props = feat.properties;
         const val = getMetricValue(props);
@@ -162,29 +180,22 @@ export default function JiwanLeafletInner({
         const isSelected = selectedRegion?.name === props.name;
         const lat = props.lat ?? -7.6042;
         const lng = props.lng ?? 111.4925;
-        const radius = Math.min(26, Math.max(10, 10 + Math.sqrt(val) * 2.2));
+        const radius = Math.min(24, Math.max(9, 9 + Math.sqrt(val) * 2));
 
         const circle = L.circleMarker([lat, lng], {
           radius,
           fillColor,
-          fillOpacity: isSelected ? 0.92 : 0.78,
+          fillOpacity: isSelected ? 0.92 : 0.82,
           color: isSelected ? "#0f172a" : "#ffffff",
           weight: isSelected ? 3 : 2,
         });
 
-        const dm = props.dm_cases ?? props.total_dm_cases ?? 0;
-        const ht = props.ht_cases ?? props.total_ht_cases ?? 0;
-        const tbc = props.tbc_cases ?? 0;
-        const scr = props.screened ?? props.total_screened ?? 0;
-
-        circle.bindTooltip(
-          `<div style="font-size:11px;line-height:1.4">
-            <strong>Desa ${props.name}</strong><br/>
-            DM: ${dm} | HT: ${ht} | TBC: ${tbc}<br/>
-            Skrining: ${scr.toLocaleString("id-ID")}
-          </div>`,
-          { direction: "top", offset: [0, -6] }
-        );
+        circle.bindTooltip(`${props.name} (${val})`, {
+          permanent: true,
+          direction: "bottom",
+          offset: [0, 6],
+          className: "village-label",
+        });
 
         circle.on("click", () => {
           onSelectRef.current(props);
@@ -194,11 +205,8 @@ export default function JiwanLeafletInner({
       });
 
       geoLayerRef.current = layerGroup.addTo(map) as unknown as L.GeoJSON;
-      const bounds = L.latLngBounds(
-        features.map((f) => [f.properties.lat ?? -7.6042, f.properties.lng ?? 111.4925] as [number, number])
-      );
-      if (bounds.isValid()) {
-        map.fitBounds(bounds, { padding: [48, 48], animate: false });
+      if (boundaryLayer && boundaryLayer.getBounds().isValid()) {
+        map.fitBounds(boundaryLayer.getBounds(), { padding: [30, 30], animate: false });
       }
       return;
     }
@@ -241,7 +249,7 @@ export default function JiwanLeafletInner({
     if (bounds.isValid()) {
       map.fitBounds(bounds, { padding: [24, 24], animate: false });
     }
-  }, [features, mapScope, selectedMetric, selectedRegion]);
+  }, [features, jiwanBoundary, mapScope, selectedMetric, selectedRegion]);
 
   return <div ref={containerRef} className="w-full h-full z-0" />;
 }
