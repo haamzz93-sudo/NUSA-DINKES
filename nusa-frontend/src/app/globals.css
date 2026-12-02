@@ -65,3 +65,7 @@ body {
   background: rgba(21, 128, 61, 0.35);
   border-radius: 4px;
 }
+
+.dark .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+}

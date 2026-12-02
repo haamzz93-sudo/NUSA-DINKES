@@ -70,7 +70,9 @@ export default function JiwanLeafletInner({
       center: [-7.605, 111.615],
       zoom: 11,
       scrollWheelZoom: true,
+      zoomControl: false,
     });
+    L.control.zoom({ position: "bottomright" }).addTo(map);
     mapRef.current = map;
 
     return () => {
@@ -90,12 +92,8 @@ export default function JiwanLeafletInner({
       map.removeLayer(tileLayerRef.current);
     }
 
-    const url = isDark
-      ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-      : "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png";
-
-    tileLayerRef.current = L.tileLayer(url, {
-      attribution: '&copy; <a href="https://carto.com/">CARTO</a>',
+    tileLayerRef.current = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(map);
   }, [isDark]);
 
