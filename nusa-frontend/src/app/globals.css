@@ -3,35 +3,35 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #f6faf7;
-  --foreground: #0f2419;
+  --background: #f4f8fc;
+  --foreground: #0f172a;
   --card: #ffffff;
-  --card-foreground: #0f2419;
-  --border: #d9e8de;
-  --primary: #15803d;
+  --card-foreground: #0f172a;
+  --border: #e2e8f0;
+  --primary: #0284c7;
   --primary-foreground: #ffffff;
-  --secondary: #eab308;
-  --secondary-foreground: #422006;
-  --muted: #eef6f0;
-  --muted-foreground: #4b6355;
-  --accent: #fef9c3;
-  --accent-foreground: #854d0e;
+  --secondary: #0ea5e9;
+  --secondary-foreground: #ffffff;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --accent: #e0f2fe;
+  --accent-foreground: #0369a1;
 }
 
 .dark {
-  --background: #07130d;
-  --foreground: #f4faf6;
-  --card: #0c1f15;
-  --card-foreground: #f4faf6;
-  --border: #193827;
-  --primary: #22c55e;
-  --primary-foreground: #052e16;
-  --secondary: #facc15;
-  --secondary-foreground: #422006;
-  --muted: #132c1f;
-  --muted-foreground: #9cb8a7;
-  --accent: #422006;
-  --accent-foreground: #fef08a;
+  --background: #08101c;
+  --foreground: #f1f5f9;
+  --card: #0f172a;
+  --card-foreground: #f1f5f9;
+  --border: #1e293b;
+  --primary: #38bdf8;
+  --primary-foreground: #08101c;
+  --secondary: #0ea5e9;
+  --secondary-foreground: #08101c;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --accent: #0c4a6e;
+  --accent-foreground: #bae6fd;
 }
 
 body {
@@ -46,23 +46,23 @@ code, pre, .font-mono {
   font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* True Liquid Glass (Specular Rim + Saturate Blur — Hijau/Putih) */
+/* Smooth Clinical Liquid Glass */
 .liquid-glass {
-  backdrop-filter: blur(16px) saturate(165%);
-  -webkit-backdrop-filter: blur(16px) saturate(165%);
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(246, 250, 247, 0.78));
-  border: 1px solid rgba(21, 128, 61, 0.16);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.88), rgba(248, 250, 252, 0.74));
+  border: 1px solid rgba(148, 163, 184, 0.25);
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.9),
-    0 10px 30px -10px rgba(15, 36, 25, 0.08);
+    inset 0 1px 1px rgba(255, 255, 255, 0.95),
+    0 12px 32px -12px rgba(15, 23, 42, 0.08);
 }
 
 .dark .liquid-glass {
-  background: linear-gradient(135deg, rgba(12, 31, 21, 0.86), rgba(7, 19, 13, 0.72));
-  border: 1px solid rgba(34, 197, 94, 0.24);
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.85), rgba(8, 16, 28, 0.75));
+  border: 1px solid rgba(56, 189, 248, 0.18);
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.08),
-    0 12px 32px -10px rgba(0, 0, 0, 0.45);
+    inset 0 1px 1px rgba(255, 255, 255, 0.06),
+    0 14px 36px -12px rgba(0, 0, 0, 0.55);
 }
 
 ::-webkit-scrollbar {
@@ -73,7 +73,7 @@ code, pre, .font-mono {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(21, 128, 61, 0.35);
+  background: rgba(2, 132, 199, 0.3);
   border-radius: 4px;
 }
 

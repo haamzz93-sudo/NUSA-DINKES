@@ -64,13 +64,13 @@ export default function PublicLandingPage() {
         className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
       >
         <div className="lg:col-span-6 space-y-5">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-yellow-400 text-green-950 text-xs font-bold shadow-sm">
-            <span className="w-2 h-2 rounded-full bg-green-800 animate-pulse" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200 text-xs font-bold border border-sky-200 dark:border-sky-800">
+            <span className="w-2 h-2 rounded-full bg-sky-600 animate-pulse" />
             <span>Dinas Kesehatan Kab. Madiun • NUSA Sehati</span>
           </div>
 
           <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-slate-900 dark:text-white leading-[1.15]">
-            Cek Kesehatan Gratis &amp; Deteksi Dini TBC <span className="text-green-700 dark:text-green-400">Kabupaten Madiun</span>
+            Cek Kesehatan Gratis &amp; Deteksi Dini TBC <span className="text-sky-600 dark:text-sky-400">Kabupaten Madiun</span>
           </h1>
 
           <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
@@ -80,16 +80,16 @@ export default function PublicLandingPage() {
           <div className="flex flex-wrap gap-3 pt-1">
             <a
               href="#cek-tbc"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-green-700 hover:bg-green-800 text-white font-bold text-xs sm:text-sm transition-all shadow-md border-b-2 border-yellow-400"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm transition-all shadow-md shadow-sky-600/20"
             >
-              <Stethoscope className="w-4 h-4 text-yellow-300" />
+              <Stethoscope className="w-4 h-4" />
               <span>Cek Mandiri TBC Sekarang</span>
             </a>
             <Link
               href={user ? "/dashboard" : "/login"}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl liquid-glass hover:bg-green-50 dark:hover:bg-green-950/50 text-green-900 dark:text-white font-bold text-xs sm:text-sm transition-all"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-full liquid-glass hover:bg-sky-50 dark:hover:bg-sky-950/50 text-slate-800 dark:text-white font-bold text-xs sm:text-sm transition-all"
             >
-              <LogIn className="w-4 h-4 text-green-700 dark:text-yellow-400" />
+              <LogIn className="w-4 h-4 text-sky-600 dark:text-sky-400" />
               <span>{user ? "Masuk Panel Petugas" : "Login Petugas / Admin"}</span>
             </Link>
           </div>
@@ -97,15 +97,15 @@ export default function PublicLandingPage() {
           <div className="grid grid-cols-3 gap-3 pt-3">
             <div className="p-3 rounded-2xl liquid-glass">
               <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Sasaran CKG</span>
-              <span className="text-lg sm:text-xl font-bold font-mono text-green-800 dark:text-green-300">449.035</span>
+              <span className="text-lg sm:text-xl font-bold font-mono text-sky-700 dark:text-sky-300">449.035</span>
             </div>
             <div className="p-3 rounded-2xl liquid-glass">
               <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Wilayah GIS</span>
-              <span className="text-lg sm:text-xl font-bold font-mono text-green-800 dark:text-green-300">15 Kec.</span>
+              <span className="text-lg sm:text-xl font-bold font-mono text-sky-700 dark:text-sky-300">15 Kec.</span>
             </div>
             <div className="p-3 rounded-2xl liquid-glass">
               <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Kuota Harian</span>
-              <span className="text-lg sm:text-xl font-bold font-mono text-yellow-700 dark:text-yellow-400">500/hr</span>
+              <span className="text-lg sm:text-xl font-bold font-mono text-slate-800 dark:text-slate-200">500/hr</span>
             </div>
           </div>
         </div>
@@ -127,7 +127,7 @@ export default function PublicLandingPage() {
         className="space-y-5"
       >
         <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-green-700 dark:text-yellow-400">
+          <span className="text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-500">
             Panduan Masyarakat
           </span>
           <h2 className="text-2xl font-bold text-slate-900 dark:text-white mt-0.5">
@@ -144,10 +144,10 @@ export default function PublicLandingPage() {
                 className="p-5 rounded-2xl liquid-glass hover:-translate-y-0.5 transition-transform space-y-3"
               >
                 <div className="flex items-center justify-between">
-                  <span className="px-2.5 py-1 rounded-lg bg-green-700 text-yellow-300 font-mono font-bold text-xs">
+                  <span className="px-2.5 py-1 rounded-lg bg-sky-600 text-sky-200 font-mono font-bold text-xs">
                     {item.step}
                   </span>
-                  <Icon className="w-5 h-5 text-green-700 dark:text-green-400" />
+                  <Icon className="w-5 h-5 text-sky-600 dark:text-green-400" />
                 </div>
                 <h3 className="font-bold text-sm text-slate-900 dark:text-white">{item.title}</h3>
                 <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{item.desc}</p>
@@ -160,7 +160,7 @@ export default function PublicLandingPage() {
       {/* Schedule & Staff Portal */}
       <section id="jadwal" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-5 p-6 rounded-2xl liquid-glass space-y-4">
-          <div className="flex items-center gap-2 text-green-700 dark:text-yellow-400 font-bold text-xs uppercase">
+          <div className="flex items-center gap-2 text-sky-600 dark:text-sky-500 font-bold text-xs uppercase">
             <Clock className="w-4 h-4" />
             <span>Jadwal Layanan CKG</span>
           </div>
@@ -171,13 +171,13 @@ export default function PublicLandingPage() {
             {JADWAL_LAYANAN.map((j) => (
               <div
                 key={j.hari}
-                className="p-3 rounded-xl bg-green-50/70 dark:bg-green-950/30 border border-green-200 dark:border-green-800 flex items-center justify-between text-xs"
+                className="p-3 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs"
               >
                 <div>
                   <p className="font-bold text-slate-900 dark:text-white">{j.hari}</p>
-                  <p className="text-green-700 dark:text-green-400 font-mono">{j.jam}</p>
+                  <p className="text-sky-600 dark:text-green-400 font-mono">{j.jam}</p>
                 </div>
-                <span className="px-2.5 py-1 rounded-lg bg-yellow-400 text-green-950 font-bold text-[11px]">
+                <span className="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200 font-bold text-[11px]">
                   {j.kuota}
                 </span>
               </div>
@@ -186,7 +186,7 @@ export default function PublicLandingPage() {
         </div>
 
         <div className="lg:col-span-7 p-6 rounded-2xl liquid-glass border-l-4 border-l-yellow-400 space-y-4">
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300">
+          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-green-300">
             Khusus Pegawai Kesehatan &amp; Admin
           </span>
           <h2 className="text-xl font-bold text-slate-900 dark:text-white">
@@ -198,10 +198,10 @@ export default function PublicLandingPage() {
           <div className="pt-1">
             <Link
               href={user ? "/dashboard" : "/login"}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-green-700 hover:bg-green-800 text-white font-bold text-xs transition-colors shadow-sm border-b-2 border-yellow-400"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs transition-colors shadow-sm "
             >
               <span>{user ? "Buka Panel Petugas" : "Login Pegawai Kesehatan / Admin"}</span>
-              <ArrowRight className="w-4 h-4 text-yellow-300" />
+              <ArrowRight className="w-4 h-4 text-sky-200" />
             </Link>
           </div>
         </div>
@@ -210,11 +210,11 @@ export default function PublicLandingPage() {
       {/* Public GIS Map Section */}
       <section id="peta" className="space-y-4">
         <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-green-700 dark:text-yellow-400">
+          <span className="text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-500">
             Transparansi Kesehatan Daerah
           </span>
           <h2 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2 mt-0.5">
-            <MapPin className="w-5 h-5 text-green-700 dark:text-yellow-400" />
+            <MapPin className="w-5 h-5 text-sky-600 dark:text-sky-500" />
             Peta Sebaran Program Kesehatan Kabupaten Madiun
           </h2>
         </div>

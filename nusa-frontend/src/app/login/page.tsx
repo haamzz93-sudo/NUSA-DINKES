@@ -41,9 +41,9 @@ export default function LoginPage() {
 
   return (
     <div className="max-w-md mx-auto px-4 py-12 space-y-6">
-      <div className="p-6 sm:p-8 rounded-2xl liquid-glass border-t-4 border-t-green-700 shadow-lg space-y-6">
+      <div className="p-6 sm:p-8 rounded-2xl liquid-glass border-t-4 border-t-sky-600 shadow-lg space-y-6">
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-green-700 text-yellow-300 flex items-center justify-center mx-auto shadow-md border border-yellow-400/50">
+          <div className="w-12 h-12 rounded-2xl bg-sky-600 text-sky-200 flex items-center justify-center mx-auto shadow-md border border-sky-300/50">
             <ShieldCheck className="w-6 h-6" />
           </div>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white">
@@ -71,7 +71,7 @@ export default function LoginPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-green-200 dark:border-green-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-600"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-600"
             />
           </div>
 
@@ -84,22 +84,22 @@ export default function LoginPage() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-green-200 dark:border-green-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-600"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-600"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 rounded-xl bg-green-700 hover:bg-green-800 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md border-b-2 border-yellow-400 transition-colors"
+            className="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md  transition-colors"
           >
-            <LogIn className="w-4 h-4 text-yellow-300" />
+            <LogIn className="w-4 h-4 text-sky-200" />
             <span>{loading ? "Memverifikasi..." : "MASUK KE PANEL"}</span>
           </button>
         </form>
 
         {/* Quick Demo Credential Selector */}
-        <div className="pt-4 border-t border-green-200/70 dark:border-green-800/60 space-y-2">
+        <div className="pt-4 border-t border-slate-200/70 dark:border-slate-700/60 space-y-2">
           <p className="text-[11px] font-bold text-slate-600 dark:text-slate-400">
             Akun Uji Cepat (Klik untuk mengisi form):
           </p>
@@ -107,9 +107,9 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={() => fillDemo("nakes")}
-              className="p-2.5 rounded-xl border border-green-200 dark:border-green-800 hover:bg-green-50 dark:hover:bg-green-950/40 text-left transition-colors"
+              className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-sky-50 dark:hover:bg-sky-950/40 text-left transition-colors"
             >
-              <div className="flex items-center gap-1.5 font-bold text-green-800 dark:text-green-300">
+              <div className="flex items-center gap-1.5 font-bold text-sky-800 dark:text-green-300">
                 <Stethoscope className="w-3.5 h-3.5" />
                 <span>Pegawai Nakes</span>
               </div>
@@ -121,7 +121,7 @@ export default function LoginPage() {
               onClick={() => fillDemo("admin")}
               className="p-2.5 rounded-xl border border-yellow-300 dark:border-yellow-700/60 hover:bg-yellow-50 dark:hover:bg-yellow-950/30 text-left transition-colors"
             >
-              <div className="flex items-center gap-1.5 font-bold text-amber-800 dark:text-yellow-300">
+              <div className="flex items-center gap-1.5 font-bold text-amber-800 dark:text-sky-200">
                 <UserCog className="w-3.5 h-3.5" />
                 <span>Admin Dinkes</span>
               </div>

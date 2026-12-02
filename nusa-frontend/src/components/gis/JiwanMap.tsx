@@ -10,7 +10,7 @@ import type { GeoFeature, RegionProperties } from "./JiwanLeafletInner";
 const JiwanLeafletInner = dynamic(() => import("./JiwanLeafletInner"), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-full flex items-center justify-center bg-green-50 dark:bg-green-950/30 text-xs text-green-700 dark:text-green-300">
+    <div className="w-full h-full flex items-center justify-center bg-sky-50 dark:bg-sky-950/30 text-xs text-sky-600 dark:text-green-300">
       Memuat Peta Spasial Kab. Madiun...
     </div>
   ),
@@ -88,7 +88,7 @@ export default function JiwanMap() {
 
   if (!mounted) {
     return (
-      <div className="w-full h-[450px] sm:h-[560px] rounded-2xl bg-green-50 dark:bg-green-950/20 animate-pulse flex items-center justify-center text-green-700 dark:text-green-300 text-xs">
+      <div className="w-full h-[450px] sm:h-[560px] rounded-2xl bg-sky-50 dark:bg-sky-950/20 animate-pulse flex items-center justify-center text-sky-600 dark:text-green-300 text-xs">
         Memuat Peta GIS Kabupaten Madiun...
       </div>
     );
@@ -96,20 +96,20 @@ export default function JiwanMap() {
 
   return (
     <div className="space-y-4">
-      <div className="relative isolate w-full rounded-2xl overflow-hidden border-2 border-green-700/20 dark:border-green-500/30 shadow-xl bg-slate-900">
+      <div className="relative isolate w-full rounded-2xl overflow-hidden border border-sky-200 dark:border-sky-800/60 shadow-xl bg-slate-900">
         {/* Top-Left Scope & Indicator Controls */}
         <div className="absolute top-3 left-3 right-3 md:right-auto z-[1000] flex flex-col gap-2">
           {/* Level Selector: Kab. Madiun (15 Kec) vs Kec. Jiwan (14 Desa) */}
           <div className="flex flex-wrap items-center gap-1.5 liquid-glass p-1.5 rounded-2xl shadow-md w-fit">
-            <span className="text-[10px] font-bold px-2 text-green-800 dark:text-yellow-300 flex items-center gap-1">
+            <span className="text-[10px] font-bold px-2 text-sky-800 dark:text-sky-300 flex items-center gap-1">
               <Layers className="w-3 h-3" /> Wilayah:
             </span>
             <button
               onClick={() => handleSwitchScope("madiun")}
               className={`px-2.5 py-1 rounded-xl text-[11px] font-bold transition-all ${
                 mapScope === "madiun"
-                  ? "bg-green-700 text-white border border-yellow-400"
-                  : "text-slate-700 dark:text-slate-300 hover:bg-green-50 dark:hover:bg-green-950/50"
+                  ? "bg-sky-600 text-white shadow-sm"
+                  : "text-slate-700 dark:text-slate-300 hover:bg-sky-50 dark:hover:bg-sky-950/50"
               }`}
             >
               Kab. Madiun (15 Kec.)
@@ -118,8 +118,8 @@ export default function JiwanMap() {
               onClick={() => handleSwitchScope("jiwan")}
               className={`px-2.5 py-1 rounded-xl text-[11px] font-bold transition-all ${
                 mapScope === "jiwan"
-                  ? "bg-green-700 text-white border border-yellow-400"
-                  : "text-slate-700 dark:text-slate-300 hover:bg-green-50 dark:hover:bg-green-950/50"
+                  ? "bg-sky-600 text-white shadow-sm"
+                  : "text-slate-700 dark:text-slate-300 hover:bg-sky-50 dark:hover:bg-sky-950/50"
               }`}
             >
               Kec. Jiwan (14 Desa)
@@ -132,19 +132,19 @@ export default function JiwanMap() {
               onClick={() => setSelectedMetric("dm")}
               className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition-all ${
                 selectedMetric === "dm"
-                  ? "bg-green-700 text-white shadow-sm"
-                  : "text-slate-700 dark:text-slate-300 hover:bg-green-50 dark:hover:bg-green-950/40"
+                  ? "bg-sky-600 text-white shadow-sm"
+                  : "text-slate-700 dark:text-slate-300 hover:bg-sky-50 dark:hover:bg-sky-950/40"
               }`}
             >
-              <Activity className="w-3.5 h-3.5 text-yellow-400" />
+              <Activity className="w-3.5 h-3.5" />
               <span>Diabetes (DM)</span>
             </button>
             <button
               onClick={() => setSelectedMetric("ht")}
               className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition-all ${
                 selectedMetric === "ht"
-                  ? "bg-yellow-500 text-green-950 font-bold shadow-sm"
-                  : "text-slate-700 dark:text-slate-300 hover:bg-green-50 dark:hover:bg-green-950/40"
+                  ? "bg-amber-500 text-white font-bold shadow-sm"
+                  : "text-slate-700 dark:text-slate-300 hover:bg-sky-50 dark:hover:bg-sky-950/40"
               }`}
             >
               <HeartPulse className="w-3.5 h-3.5" />
@@ -155,7 +155,7 @@ export default function JiwanMap() {
               className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition-all ${
                 selectedMetric === "tbc"
                   ? "bg-rose-600 text-white shadow-sm"
-                  : "text-slate-700 dark:text-slate-300 hover:bg-green-50 dark:hover:bg-green-950/40"
+                  : "text-slate-700 dark:text-slate-300 hover:bg-sky-50 dark:hover:bg-sky-950/40"
               }`}
             >
               <Stethoscope className="w-3.5 h-3.5" />
@@ -165,8 +165,8 @@ export default function JiwanMap() {
               onClick={() => setSelectedMetric("screened")}
               className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition-all ${
                 selectedMetric === "screened"
-                  ? "bg-green-800 text-yellow-300 shadow-sm"
-                  : "text-slate-700 dark:text-slate-300 hover:bg-green-50 dark:hover:bg-green-950/40"
+                  ? "bg-teal-600 text-white shadow-sm"
+                  : "text-slate-700 dark:text-slate-300 hover:bg-sky-50 dark:hover:bg-sky-950/40"
               }`}
             >
               <Users className="w-3.5 h-3.5" />
@@ -238,29 +238,29 @@ function RegionDetailCard({
 
   return (
     <>
-      <div className="flex items-start justify-between border-b border-green-200/70 dark:border-green-800/70 pb-2 mb-3">
+      <div className="flex items-start justify-between border-b border-slate-200/70 dark:border-slate-700/70 pb-2 mb-3">
         <div>
-          <span className="text-[10px] uppercase font-bold text-green-700 dark:text-yellow-400 tracking-wider">
+          <span className="text-[10px] uppercase font-bold text-sky-600 dark:text-sky-500 tracking-wider">
             {mapScope === "madiun" ? "Kecamatan Kab. Madiun" : "Desa Puskesmas Jiwan"}
           </span>
           <h3 className="font-bold text-base text-slate-900 dark:text-white flex items-center gap-1.5">
-            <MapPin className="w-4 h-4 text-green-600 dark:text-yellow-400" />
+            <MapPin className="w-4 h-4 text-green-600 dark:text-sky-500" />
             {mapScope === "madiun" ? `Kec. ${region.name}` : `Desa ${region.name}`}
           </h3>
         </div>
-        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-yellow-100 text-yellow-900 dark:bg-yellow-900/40 dark:text-yellow-300">
+        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-yellow-100 text-yellow-900 dark:bg-yellow-900/40 dark:text-sky-200">
           {scr.toLocaleString("id-ID")} CKG
         </span>
       </div>
 
       <div className="grid grid-cols-3 gap-2 text-xs mb-3">
-        <div className="p-2 rounded-xl bg-green-50/70 dark:bg-green-950/40 border border-green-200/60 dark:border-green-800/50">
+        <div className="p-2 rounded-xl bg-sky-50/70 dark:bg-sky-950/40 border border-slate-200/60 dark:border-slate-700/50">
           <span className="text-slate-500 dark:text-slate-400 block text-[10px]">Diabetes</span>
-          <span className="text-base font-bold text-green-800 dark:text-green-300 font-mono">{dm}</span>
+          <span className="text-base font-bold text-sky-800 dark:text-green-300 font-mono">{dm}</span>
         </div>
         <div className="p-2 rounded-xl bg-yellow-50/80 dark:bg-yellow-950/30 border border-yellow-200/70 dark:border-yellow-800/40">
           <span className="text-slate-500 dark:text-slate-400 block text-[10px]">Hipertensi</span>
-          <span className="text-base font-bold text-yellow-700 dark:text-yellow-400 font-mono">{ht}</span>
+          <span className="text-base font-bold text-yellow-700 dark:text-sky-500 font-mono">{ht}</span>
         </div>
         <div className="p-2 rounded-xl bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-800/40">
           <span className="text-slate-500 dark:text-slate-400 block text-[10px]">TBC/Suspek</span>
@@ -268,8 +268,8 @@ function RegionDetailCard({
         </div>
       </div>
 
-      <div className="p-2.5 rounded-xl bg-green-50/60 dark:bg-green-950/30 border border-green-200/60 dark:border-green-800/40 text-[11px]">
-        <div className="flex items-center gap-1.5 text-green-800 dark:text-yellow-300 font-semibold mb-1">
+      <div className="p-2.5 rounded-xl bg-sky-50/60 dark:bg-sky-950/30 border border-slate-200/60 dark:border-slate-700/40 text-[11px]">
+        <div className="flex items-center gap-1.5 text-sky-800 dark:text-sky-200 font-semibold mb-1">
           <ShieldCheck className="w-3.5 h-3.5" />
           <span>Rekomendasi Dinas Kesehatan</span>
         </div>

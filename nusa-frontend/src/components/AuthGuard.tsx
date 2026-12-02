@@ -24,7 +24,7 @@ export function AuthGuard({
 
   if (loading || !user) {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center text-xs font-medium text-green-700 dark:text-green-300">
+      <div className="min-h-[60vh] flex items-center justify-center text-xs font-medium text-sky-600 dark:text-green-300">
         Memverifikasi sesi petugas kesehatan...
       </div>
     );
@@ -40,7 +40,7 @@ export function AuthGuard({
         </p>
         <Link
           href="/dashboard"
-          className="inline-block px-4 py-2 rounded-xl bg-green-700 text-white text-xs font-semibold"
+          className="inline-block px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-semibold"
         >
           Kembali ke Dashboard Petugas
         </Link>

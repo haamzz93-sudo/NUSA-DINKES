@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Activity,
   MapPin,
@@ -43,32 +44,37 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-[2000] w-full liquid-glass border-b border-green-700/20 dark:border-green-500/25">
-      <div className="h-1 w-full bg-gradient-to-r from-green-700 via-yellow-400 to-green-600" />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          {/* Brand */}
-          <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-2.5 group shrink-0">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-green-700 to-green-600 flex items-center justify-center text-yellow-300 shadow-sm border border-yellow-400/50">
-              <Activity className="w-5 h-5" />
+    <div className="sticky top-3 z-[2000] w-full px-3 sm:px-6 pointer-events-none">
+      {/* Dynamic Island Floating Pill Header */}
+      <motion.header
+        initial={{ y: -14, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ type: "spring", stiffness: 320, damping: 28 }}
+        className="pointer-events-auto max-w-6xl mx-auto rounded-full liquid-glass px-3 sm:px-5 py-2 shadow-[0_12px_36px_-10px_rgba(2,132,199,0.18)] border border-sky-200/70 dark:border-sky-500/20"
+      >
+        <div className="flex items-center justify-between gap-3">
+          {/* Brand Pill */}
+          <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-2.5 group shrink-0 pl-1">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-sky-600 to-blue-700 flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform">
+              <Activity className="w-4 h-4" />
             </div>
-            <div>
+            <div className="leading-tight">
               <div className="flex items-center gap-1.5">
-                <span className="font-bold text-sm sm:text-base tracking-tight text-slate-900 dark:text-white">
-                  NUSA <span className="text-green-700 dark:text-green-400">Sehati</span>
+                <span className="font-bold text-sm tracking-tight text-slate-900 dark:text-white">
+                  NUSA <span className="text-sky-600 dark:text-sky-400">Sehati</span>
                 </span>
-                <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-yellow-400 text-green-950">
+                <span className="hidden sm:inline-block text-[9px] uppercase font-bold px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300">
                   Dinkes
                 </span>
               </div>
-              <p className="text-[10px] text-slate-600 dark:text-slate-300 font-medium leading-none mt-0.5">
-                Kabupaten Madiun • Puskesmas Jiwan
+              <p className="text-[10px] text-slate-500 dark:text-slate-400 hidden md:block">
+                Kab. Madiun • Jiwan
               </p>
             </div>
           </Link>
 
-          {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-1">
+          {/* Center Dynamic Navigation Pills */}
+          <nav className="hidden lg:flex items-center gap-1 bg-slate-100/70 dark:bg-slate-800/50 p-1 rounded-full border border-slate-200/60 dark:border-slate-700/50">
             {user ? (
               <>
                 {STAFF_NAV_ITEMS.map((item) => {
@@ -78,13 +84,20 @@ export function Navbar() {
                     <Link
                       key={item.href}
                       href={item.href}
-                      className={`whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                      className={`relative whitespace-nowrap flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
                         isActive
-                          ? "bg-green-700 text-white border-b-2 border-yellow-400"
-                          : "text-slate-700 dark:text-slate-300 hover:text-green-800 dark:hover:text-green-300 hover:bg-green-50 dark:hover:bg-green-950/40"
+                          ? "text-white"
+                          : "text-slate-600 dark:text-slate-300 hover:text-sky-700 dark:hover:text-sky-300"
                       }`}
                     >
-                      <Icon className={`w-3.5 h-3.5 ${isActive ? "text-yellow-300" : ""}`} />
+                      {isActive && (
+                        <motion.span
+                          layoutId="dynamic-island-pill"
+                          transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                          className="absolute inset-0 rounded-full bg-sky-600 shadow-sm -z-10"
+                        />
+                      )}
+                      <Icon className="w-3.5 h-3.5" />
                       <span>{item.label}</span>
                     </Link>
                   );
@@ -92,12 +105,19 @@ export function Navbar() {
                 {user.role === "admin" && (
                   <Link
                     href="/admin"
-                    className={`whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                    className={`relative whitespace-nowrap flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
                       pathname === "/admin"
-                        ? "bg-yellow-400 text-green-950 font-bold"
-                        : "text-amber-800 dark:text-yellow-300 hover:bg-yellow-50 dark:hover:bg-yellow-950/30"
+                        ? "text-white"
+                        : "text-amber-700 dark:text-amber-300 hover:text-amber-800"
                     }`}
                   >
+                    {pathname === "/admin" && (
+                      <motion.span
+                        layoutId="dynamic-island-pill"
+                        transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                        className="absolute inset-0 rounded-full bg-amber-500 shadow-sm -z-10"
+                      />
+                    )}
                     <Settings className="w-3.5 h-3.5" />
                     <span>Admin .env</span>
                   </Link>
@@ -107,30 +127,34 @@ export function Navbar() {
               <>
                 <Link
                   href="/"
-                  className={`whitespace-nowrap flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold ${
-                    pathname === "/"
-                      ? "bg-green-700 text-white border-b-2 border-yellow-400"
-                      : "text-slate-700 dark:text-slate-300 hover:bg-green-50"
+                  className={`relative whitespace-nowrap flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+                    pathname === "/" ? "text-white" : "text-slate-600 dark:text-slate-300"
                   }`}
                 >
+                  {pathname === "/" && (
+                    <motion.span
+                      layoutId="dynamic-island-public"
+                      className="absolute inset-0 rounded-full bg-sky-600 shadow-sm -z-10"
+                    />
+                  )}
                   <Home className="w-3.5 h-3.5" />
-                  <span>Beranda Pasien</span>
+                  <span>Beranda</span>
                 </Link>
                 <a
                   href="#cek-tbc"
-                  className="whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-green-50 dark:hover:bg-green-950/40"
+                  className="whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-sky-700 dark:hover:text-sky-300 transition-colors"
                 >
                   Cek Mandiri TBC
                 </a>
                 <a
                   href="#jadwal"
-                  className="whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-green-50 dark:hover:bg-green-950/40"
+                  className="whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-sky-700 dark:hover:text-sky-300 transition-colors"
                 >
                   Jadwal CKG
                 </a>
                 <a
                   href="#peta"
-                  className="whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-green-50 dark:hover:bg-green-950/40"
+                  className="whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-sky-700 dark:hover:text-sky-300 transition-colors"
                 >
                   Peta Kesehatan
                 </a>
@@ -138,34 +162,31 @@ export function Navbar() {
             )}
           </nav>
 
-          {/* Right Controls */}
-          <div className="flex items-center gap-2">
+          {/* Right Action Capsule */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {user ? (
-              <div className="hidden sm:flex items-center gap-2">
-                <div className="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800 text-xs">
-                  <ShieldCheck className="w-3.5 h-3.5 text-green-700 dark:text-green-400" />
-                  <div className="text-left">
-                    <p className="font-semibold text-slate-800 dark:text-slate-100 leading-none">{user.name}</p>
-                    <p className="text-[10px] text-green-700 dark:text-yellow-400 uppercase font-bold leading-none mt-0.5">
-                      {user.role === "admin" ? "Admin Dinkes" : user.faskes}
-                    </p>
-                  </div>
+              <div className="hidden sm:flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-50 dark:bg-sky-950/60 border border-sky-200/80 dark:border-sky-800 text-[11px]">
+                  <ShieldCheck className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+                  <span className="font-semibold text-slate-800 dark:text-slate-100 max-w-[110px] truncate">
+                    {user.name.split(",")[0]}
+                  </span>
                 </div>
                 <button
                   onClick={handleLogout}
-                  className="p-2 rounded-xl border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                  className="p-2 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 transition-colors"
                   title="Keluar"
                 >
-                  <LogOut className="w-4 h-4" />
+                  <LogOut className="w-3.5 h-3.5" />
                 </button>
               </div>
             ) : (
               <Link
                 href="/login"
-                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-green-700 hover:bg-green-800 text-white font-semibold text-xs transition-colors shadow-sm border-b-2 border-yellow-400"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-sky-600 hover:bg-sky-700 text-white font-semibold text-xs transition-colors shadow-sm"
               >
-                <LogIn className="w-3.5 h-3.5 text-yellow-300" />
-                <span>Login Petugas / Admin</span>
+                <LogIn className="w-3.5 h-3.5" />
+                <span>Login Petugas</span>
               </Link>
             )}
 
@@ -173,67 +194,75 @@ export function Navbar() {
 
             <button
               onClick={() => setMobileOpen((prev) => !prev)}
-              className="lg:hidden p-2 rounded-xl liquid-glass text-slate-700 dark:text-slate-200"
+              className="lg:hidden p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"
               aria-label="Toggle navigation menu"
             >
               {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
           </div>
         </div>
-      </div>
+      </motion.header>
 
-      {/* Mobile Drawer */}
-      {mobileOpen && (
-        <div className="lg:hidden border-t border-green-200 dark:border-green-900 px-4 py-3 space-y-1 bg-white dark:bg-[#0c1f15]">
-          {user ? (
-            <>
-              {STAFF_NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const isActive = pathname === item.href;
-                return (
+      {/* Expandable Dynamic Island Mobile Sheet */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -8, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -8, scale: 0.97 }}
+            transition={{ duration: 0.18 }}
+            className="pointer-events-auto lg:hidden max-w-md mx-auto mt-2 rounded-3xl liquid-glass p-3 space-y-1 shadow-2xl"
+          >
+            {user ? (
+              <>
+                {STAFF_NAV_ITEMS.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = pathname === item.href;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileOpen(false)}
+                      className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-xs font-semibold ${
+                        isActive ? "bg-sky-600 text-white" : "text-slate-700 dark:text-slate-300"
+                      }`}
+                    >
+                      <Icon className="w-4 h-4" />
+                      <span>{item.label}</span>
+                    </Link>
+                  );
+                })}
+                {user.role === "admin" && (
                   <Link
-                    key={item.href}
-                    href={item.href}
+                    href="/admin"
                     onClick={() => setMobileOpen(false)}
-                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold ${
-                      isActive ? "bg-green-700 text-white" : "text-slate-700 dark:text-slate-300"
-                    }`}
+                    className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30"
                   >
-                    <Icon className="w-4 h-4" />
-                    <span>{item.label}</span>
+                    <Settings className="w-4 h-4" />
+                    <span>Admin .env &amp; Pegawai</span>
                   </Link>
-                );
-              })}
-              {user.role === "admin" && (
-                <Link
-                  href="/admin"
-                  onClick={() => setMobileOpen(false)}
-                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-amber-800 dark:text-yellow-300 bg-yellow-50 dark:bg-yellow-950/30"
+                )}
+                <button
+                  onClick={handleLogout}
+                  className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-xs font-semibold text-rose-600"
                 >
-                  <Settings className="w-4 h-4" />
-                  <span>Admin .env &amp; Pegawai</span>
-                </Link>
-              )}
-              <button
-                onClick={handleLogout}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-600"
+                  <LogOut className="w-4 h-4" />
+                  <span>Keluar ({user.name})</span>
+                </button>
+              </>
+            ) : (
+              <Link
+                href="/login"
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold bg-sky-600 text-white"
               >
-                <LogOut className="w-4 h-4" />
-                <span>Keluar ({user.name})</span>
-              </button>
-            </>
-          ) : (
-            <Link
-              href="/login"
-              onClick={() => setMobileOpen(false)}
-              className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold bg-green-700 text-white"
-            >
-              <LogIn className="w-4 h-4 text-yellow-300" />
-              <span>Login Petugas / Admin</span>
-            </Link>
-          )}
-        </div>
-      )}
-    </header>
+                <LogIn className="w-4 h-4" />
+                <span>Login Petugas / Admin</span>
+              </Link>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }

@@ -239,7 +239,7 @@ export default function OcrScannerPage() {
       <div className="space-y-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-yellow-400 text-green-950">
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200">
               Alur CKG Terpadu
             </span>
             <span className="text-xs text-slate-500">Pendaftaran → Skrining → Tatalaksana → Pemetaan GIS</span>
@@ -264,13 +264,13 @@ export default function OcrScannerPage() {
               key={st.num}
               className={`p-2.5 rounded-xl border flex items-center gap-2 font-semibold ${
                 st.active
-                  ? "bg-green-700 text-white border-yellow-400"
-                  : "liquid-glass text-slate-600 dark:text-slate-300 border-green-200 dark:border-green-900"
+                  ? "bg-sky-600 text-white border-sky-300"
+                  : "liquid-glass text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800"
               }`}
             >
               <span
                 className={`w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center ${
-                  st.active ? "bg-yellow-400 text-green-950" : "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300"
+                  st.active ? "bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200" : "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-green-300"
                 }`}
               >
                 {st.num}

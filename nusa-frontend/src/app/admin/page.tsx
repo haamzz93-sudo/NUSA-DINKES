@@ -102,7 +102,7 @@ export default function AdminPanelPage() {
         {/* Admin Header */}
         <div className="p-6 rounded-2xl liquid-glass border-l-4 border-l-yellow-400 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-yellow-400 text-green-950">
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200">
               Administrator Dinas Kesehatan
             </span>
             <h1 className="text-2xl font-bold text-slate-900 dark:text-white mt-1.5">
@@ -112,7 +112,7 @@ export default function AdminPanelPage() {
               Kelola langsung konfigurasi <code>.env</code> Laravel (kredensial SATUSEHAT Kemenkes, mode production/staging) dan akun tenaga kesehatan Puskesmas.
             </p>
           </div>
-          <div className="flex items-center gap-2 text-xs font-mono px-3 py-2 rounded-xl bg-green-50 dark:bg-green-950/50 border border-green-200 dark:border-green-800 text-green-800 dark:text-green-300">
+          <div className="flex items-center gap-2 text-xs font-mono px-3 py-2 rounded-xl bg-sky-50 dark:bg-sky-950/50 border border-slate-200 dark:border-slate-700 text-sky-800 dark:text-green-300">
             <ShieldCheck className="w-4 h-4" />
             <span>IHS Org: {envForm.SATUSEHAT_ORG_ID}</span>
           </div>
@@ -122,14 +122,14 @@ export default function AdminPanelPage() {
           {/* Left: .env Manager */}
           <form
             onSubmit={handleSaveEnv}
-            className="lg:col-span-7 p-6 rounded-2xl liquid-glass border border-green-200 dark:border-green-900 shadow-sm space-y-4 text-xs"
+            className="lg:col-span-7 p-6 rounded-2xl liquid-glass border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 text-xs"
           >
-            <div className="flex items-center justify-between border-b border-green-200/70 dark:border-green-800/60 pb-3">
+            <div className="flex items-center justify-between border-b border-slate-200/70 dark:border-slate-700/60 pb-3">
               <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <Settings className="w-4 h-4 text-green-700 dark:text-yellow-400" />
+                <Settings className="w-4 h-4 text-sky-600 dark:text-sky-500" />
                 Konfigurasi Environment (.env) &amp; SATUSEHAT API
               </h2>
-              <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300">
+              <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-green-300">
                 nusa-backend/.env
               </span>
             </div>
@@ -140,7 +140,7 @@ export default function AdminPanelPage() {
                 <select
                   value={envForm.SATUSEHAT_ENV}
                   onChange={(e) => setEnvForm({ ...envForm, SATUSEHAT_ENV: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-green-200 dark:border-green-800 bg-white dark:bg-slate-900"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                 >
                   <option value="staging">staging (Sandbox)</option>
                   <option value="production">production (Live Kemenkes)</option>
@@ -152,7 +152,7 @@ export default function AdminPanelPage() {
                   type="text"
                   value={envForm.SATUSEHAT_ORG_ID}
                   onChange={(e) => setEnvForm({ ...envForm, SATUSEHAT_ORG_ID: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-green-200 dark:border-green-800 bg-white dark:bg-slate-900 font-mono"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
                 />
               </div>
 
@@ -163,7 +163,7 @@ export default function AdminPanelPage() {
                   placeholder="Masukkan Client ID resmi Puskesmas Jiwan..."
                   value={envForm.SATUSEHAT_CLIENT_ID}
                   onChange={(e) => setEnvForm({ ...envForm, SATUSEHAT_CLIENT_ID: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-green-200 dark:border-green-800 bg-white dark:bg-slate-900 font-mono"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
                 />
               </div>
 
@@ -177,7 +177,7 @@ export default function AdminPanelPage() {
                   placeholder="Masukkan Client Secret resmi Puskesmas Jiwan..."
                   value={envForm.SATUSEHAT_CLIENT_SECRET}
                   onChange={(e) => setEnvForm({ ...envForm, SATUSEHAT_CLIENT_SECRET: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-green-200 dark:border-green-800 bg-white dark:bg-slate-900 font-mono"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
                 />
               </div>
 
@@ -187,7 +187,7 @@ export default function AdminPanelPage() {
                   type="url"
                   value={envForm.SATUSEHAT_AUTH_URL}
                   onChange={(e) => setEnvForm({ ...envForm, SATUSEHAT_AUTH_URL: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-green-200 dark:border-green-800 bg-white dark:bg-slate-900 font-mono"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
                 />
               </div>
 
@@ -197,7 +197,7 @@ export default function AdminPanelPage() {
                   type="url"
                   value={envForm.SATUSEHAT_FHIR_URL}
                   onChange={(e) => setEnvForm({ ...envForm, SATUSEHAT_FHIR_URL: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-green-200 dark:border-green-800 bg-white dark:bg-slate-900 font-mono"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
                 />
               </div>
 
@@ -206,7 +206,7 @@ export default function AdminPanelPage() {
                 <select
                   value={envForm.APP_ENV}
                   onChange={(e) => setEnvForm({ ...envForm, APP_ENV: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-green-200 dark:border-green-800 bg-white dark:bg-slate-900"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                 >
                   <option value="local">local</option>
                   <option value="staging">staging</option>
@@ -218,7 +218,7 @@ export default function AdminPanelPage() {
                 <select
                   value={envForm.APP_DEBUG}
                   onChange={(e) => setEnvForm({ ...envForm, APP_DEBUG: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-green-200 dark:border-green-800 bg-white dark:bg-slate-900"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                 >
                   <option value="true">true</option>
                   <option value="false">false</option>
@@ -227,7 +227,7 @@ export default function AdminPanelPage() {
             </div>
 
             {envNotice && (
-              <div className="p-3 rounded-xl bg-green-50 dark:bg-green-950/40 border border-green-300 text-green-800 dark:text-green-300 flex items-center gap-2 font-semibold">
+              <div className="p-3 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-green-300 text-sky-800 dark:text-green-300 flex items-center gap-2 font-semibold">
                 <CheckCircle2 className="w-4 h-4" />
                 <span>{envNotice}</span>
               </div>
@@ -236,9 +236,9 @@ export default function AdminPanelPage() {
             <button
               type="submit"
               disabled={savingEnv}
-              className="w-full py-3 rounded-xl bg-green-700 hover:bg-green-800 text-white font-bold flex items-center justify-center gap-2 border-b-2 border-yellow-400"
+              className="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold flex items-center justify-center gap-2 "
             >
-              <Save className="w-4 h-4 text-yellow-300" />
+              <Save className="w-4 h-4 text-sky-200" />
               <span>{savingEnv ? "Menyimpan .env..." : "SIMPAN KONFIGURASI .ENV"}</span>
             </button>
           </form>
@@ -246,10 +246,10 @@ export default function AdminPanelPage() {
           {/* Right: Add Pegawai Form */}
           <form
             onSubmit={handleCreateUser}
-            className="lg:col-span-5 p-6 rounded-2xl liquid-glass border border-green-200 dark:border-green-900 shadow-sm space-y-4 text-xs h-fit"
+            className="lg:col-span-5 p-6 rounded-2xl liquid-glass border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 text-xs h-fit"
           >
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 border-b border-green-200/70 dark:border-green-800/60 pb-3">
-              <UserPlus className="w-4 h-4 text-green-700 dark:text-yellow-400" />
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 border-b border-slate-200/70 dark:border-slate-700/60 pb-3">
+              <UserPlus className="w-4 h-4 text-sky-600 dark:text-sky-500" />
               Tambah Akun Pegawai Kesehatan
             </h2>
 
@@ -260,7 +260,7 @@ export default function AdminPanelPage() {
                 required
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-green-200 dark:border-green-800 bg-white dark:bg-slate-900"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
               />
             </div>
 
@@ -271,7 +271,7 @@ export default function AdminPanelPage() {
                 required
                 value={newEmail}
                 onChange={(e) => setNewEmail(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-green-200 dark:border-green-800 bg-white dark:bg-slate-900"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
               />
             </div>
 
@@ -282,7 +282,7 @@ export default function AdminPanelPage() {
                 required
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-green-200 dark:border-green-800 bg-white dark:bg-slate-900"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
               />
             </div>
 
@@ -292,7 +292,7 @@ export default function AdminPanelPage() {
                 <select
                   value={newRole}
                   onChange={(e) => setNewRole(e.target.value as "nakes" | "admin")}
-                  className="w-full px-3 py-2 rounded-xl border border-green-200 dark:border-green-800 bg-white dark:bg-slate-900"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                 >
                   <option value="nakes">Pegawai Nakes</option>
                   <option value="admin">Admin Dinkes</option>
@@ -304,7 +304,7 @@ export default function AdminPanelPage() {
                   type="text"
                   value={newFaskes}
                   onChange={(e) => setNewFaskes(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-green-200 dark:border-green-800 bg-white dark:bg-slate-900"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                 />
               </div>
             </div>
@@ -315,17 +315,17 @@ export default function AdminPanelPage() {
                 type="text"
                 value={newJabatan}
                 onChange={(e) => setNewJabatan(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-green-200 dark:border-green-800 bg-white dark:bg-slate-900"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
               />
             </div>
 
             {userNotice && (
-              <p className="text-green-700 dark:text-green-400 font-semibold">{userNotice}</p>
+              <p className="text-sky-600 dark:text-green-400 font-semibold">{userNotice}</p>
             )}
 
             <button
               type="submit"
-              className="w-full py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-500 text-green-950 font-bold"
+              className="w-full py-2.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold"
             >
               Tambah Pegawai
             </button>
@@ -333,14 +333,14 @@ export default function AdminPanelPage() {
         </div>
 
         {/* Users Table */}
-        <div className="p-6 rounded-2xl liquid-glass border border-green-200 dark:border-green-900 shadow-sm space-y-4">
+        <div className="p-6 rounded-2xl liquid-glass border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
           <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Users className="w-4 h-4 text-green-700 dark:text-yellow-400" />
+            <Users className="w-4 h-4 text-sky-600 dark:text-sky-500" />
             Daftar Akun Pegawai &amp; Administrator
           </h3>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-green-50 dark:bg-green-950/60 text-green-900 dark:text-green-200 font-semibold border-b border-green-200 dark:border-green-800">
+              <thead className="bg-sky-50 dark:bg-sky-950/60 text-sky-900 dark:text-green-200 font-semibold border-b border-slate-200 dark:border-slate-700">
                 <tr>
                   <th className="py-3 px-4">Nama</th>
                   <th className="py-3 px-4">Email</th>
@@ -357,8 +357,8 @@ export default function AdminPanelPage() {
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
                           u.role === "admin"
-                            ? "bg-yellow-400 text-green-950"
-                            : "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300"
+                            ? "bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200"
+                            : "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-green-300"
                         }`}
                       >
                         {u.role}

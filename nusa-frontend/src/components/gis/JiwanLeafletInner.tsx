@@ -131,20 +131,20 @@ export default function JiwanLeafletInner({
     const getColor = (p: RegionProperties) => {
       const val = getMetricValue(p);
       if (selectedMetric === "screened") {
-        if (val >= 1000) return "#15803d";
-        if (val >= 100) return "#22c55e";
-        if (val > 0) return "#eab308";
+        if (val >= 1000) return "#0369a1";
+        if (val >= 100) return "#0ea5e9";
+        if (val > 0) return "#38bdf8";
         return "#cbd5e1";
       }
       if (selectedMetric === "tbc") {
-        if (val >= 3) return "#dc2626";
-        if (val >= 1) return "#eab308";
-        return "#16a34a";
+        if (val >= 3) return "#e11d48";
+        if (val >= 1) return "#f59e0b";
+        return "#0ea5e9";
       }
-      if (val >= 15) return "#dc2626";
-      if (val >= 3) return "#eab308";
-      if (val > 0) return "#16a34a";
-      return "#22c55e";
+      if (val >= 15) return "#e11d48";
+      if (val >= 3) return "#f59e0b";
+      if (val > 0) return "#0ea5e9";
+      return "#7dd3fc";
     };
 
     const collection = {
@@ -159,8 +159,8 @@ export default function JiwanLeafletInner({
         const isSelected = selectedRegion?.name === props.name;
         return {
           fillColor,
-          fillOpacity: isSelected ? 0.78 : 0.52,
-          color: isSelected ? "#facc15" : "#15803d",
+          fillOpacity: isSelected ? 0.72 : 0.45,
+          color: isSelected ? "#0369a1" : "#0284c7",
           weight: isSelected ? 3 : 1.5,
         };
       },

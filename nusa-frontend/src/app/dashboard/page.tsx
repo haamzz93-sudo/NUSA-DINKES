@@ -85,10 +85,10 @@ export default function StaffDashboardPage() {
     <AuthGuard>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         {/* Clinical Header */}
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 p-6 rounded-2xl liquid-glass border-l-4 border-l-green-700 shadow-sm">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 p-6 rounded-2xl liquid-glass border-l-4 border-l-sky-600 shadow-sm">
           <div>
             <div className="flex flex-wrap items-center gap-2 mb-1.5">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-yellow-400 text-green-950">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200">
                 Panel Kerja Petugas Kesehatan
               </span>
               <span className="text-xs text-slate-600 dark:text-slate-300 font-medium">
@@ -106,14 +106,14 @@ export default function StaffDashboardPage() {
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
               href="/ocr"
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-green-700 hover:bg-green-800 text-white font-semibold text-xs transition-colors shadow-md border-b-2 border-yellow-400"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold text-xs transition-colors shadow-md "
             >
-              <Scan className="w-4 h-4 text-yellow-300" />
+              <Scan className="w-4 h-4 text-sky-200" />
               <span>Mulai Alur CKG (KTP)</span>
             </Link>
             <Link
               href="/tbc"
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-500 text-green-950 font-bold text-xs transition-colors shadow-sm"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs transition-colors shadow-sm"
             >
               <Stethoscope className="w-4 h-4" />
               <span>TBC Scan Toraks</span>
@@ -127,11 +127,11 @@ export default function StaffDashboardPage() {
             <Link
               key={item.step}
               href={item.href}
-              className="group p-4 rounded-2xl liquid-glass border border-green-200 dark:border-green-900 hover:border-green-600 transition-all shadow-sm flex flex-col justify-between"
+              className="group p-4 rounded-2xl liquid-glass border border-slate-200 dark:border-slate-800 hover:border-green-600 transition-all shadow-sm flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <span className="w-7 h-7 rounded-lg bg-green-700 text-yellow-300 font-bold text-xs flex items-center justify-center">
+                  <span className="w-7 h-7 rounded-lg bg-sky-600 text-sky-200 font-bold text-xs flex items-center justify-center">
                     {item.step}
                   </span>
                   <CheckCircle2 className="w-4 h-4 text-green-600/40 group-hover:text-green-600" />
@@ -139,7 +139,7 @@ export default function StaffDashboardPage() {
                 <h2 className="font-bold text-sm text-slate-900 dark:text-white">{item.title}</h2>
                 <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">{item.desc}</p>
               </div>
-              <span className="mt-3 text-[11px] font-bold text-green-700 dark:text-yellow-300 flex items-center gap-1 group-hover:underline">
+              <span className="mt-3 text-[11px] font-bold text-sky-600 dark:text-sky-200 flex items-center gap-1 group-hover:underline">
                 {item.cta} <ArrowRight className="w-3 h-3" />
               </span>
             </Link>
@@ -148,43 +148,43 @@ export default function StaffDashboardPage() {
 
         {/* KPI Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-5 rounded-2xl liquid-glass border border-green-200 dark:border-green-900 shadow-sm">
+          <div className="p-5 rounded-2xl liquid-glass border border-slate-200 dark:border-slate-800 shadow-sm">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-medium text-slate-600 dark:text-slate-400">Peserta Skrining CKG</span>
-              <Users className="w-4 h-4 text-green-700 dark:text-green-400" />
+              <Users className="w-4 h-4 text-sky-600 dark:text-green-400" />
             </div>
             <p className="text-2xl font-bold text-slate-900 dark:text-white font-mono">449.035</p>
-            <p className="text-[11px] text-green-700 dark:text-green-400 flex items-center gap-1 mt-1 font-semibold">
+            <p className="text-[11px] text-sky-600 dark:text-green-400 flex items-center gap-1 mt-1 font-semibold">
               <TrendingUp className="w-3 h-3" /> Kumulatif Kab. Madiun
             </p>
           </div>
 
-          <div className="p-5 rounded-2xl liquid-glass border border-green-200 dark:border-green-900 shadow-sm">
+          <div className="p-5 rounded-2xl liquid-glass border border-slate-200 dark:border-slate-800 shadow-sm">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-medium text-slate-600 dark:text-slate-400">Perlu Tatalaksana</span>
-              <AlertCircle className="w-4 h-4 text-yellow-600 dark:text-yellow-400" />
+              <AlertCircle className="w-4 h-4 text-yellow-600 dark:text-sky-500" />
             </div>
-            <p className="text-2xl font-bold text-yellow-700 dark:text-yellow-400 font-mono">308.252</p>
+            <p className="text-2xl font-bold text-yellow-700 dark:text-sky-500 font-mono">308.252</p>
             <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1">Prioritas Rujukan &amp; Follow-up</p>
           </div>
 
-          <div className="p-5 rounded-2xl liquid-glass border border-green-200 dark:border-green-900 shadow-sm">
+          <div className="p-5 rounded-2xl liquid-glass border border-slate-200 dark:border-slate-800 shadow-sm">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-medium text-slate-600 dark:text-slate-400">Cakupan Wilayah GIS</span>
-              <MapPin className="w-4 h-4 text-green-700 dark:text-green-400" />
+              <MapPin className="w-4 h-4 text-sky-600 dark:text-green-400" />
             </div>
             <p className="text-2xl font-bold text-slate-900 dark:text-white font-mono">15 Kec.</p>
-            <p className="text-[11px] text-green-700 dark:text-green-400 mt-1 font-semibold">
+            <p className="text-[11px] text-sky-600 dark:text-green-400 mt-1 font-semibold">
               Poligon Kab. Madiun + 14 Desa Jiwan
             </p>
           </div>
 
-          <div className="p-5 rounded-2xl liquid-glass border border-green-200 dark:border-green-900 shadow-sm">
+          <div className="p-5 rounded-2xl liquid-glass border border-slate-200 dark:border-slate-800 shadow-sm">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-medium text-slate-600 dark:text-slate-400">SATUSEHAT HL7 FHIR</span>
-              <Database className="w-4 h-4 text-green-700 dark:text-green-400" />
+              <Database className="w-4 h-4 text-sky-600 dark:text-green-400" />
             </div>
-            <p className="text-2xl font-bold text-green-700 dark:text-green-400 font-mono">2-Way Sync</p>
+            <p className="text-2xl font-bold text-sky-600 dark:text-green-400 font-mono">2-Way Sync</p>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 font-mono">IHS: 1000122846</p>
           </div>
         </div>
@@ -192,7 +192,7 @@ export default function StaffDashboardPage() {
         <JiwanMap />
 
         {/* Table */}
-        <div className="p-6 rounded-2xl liquid-glass border border-green-200 dark:border-green-900 shadow-sm space-y-4">
+        <div className="p-6 rounded-2xl liquid-glass border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <h3 className="font-bold text-base text-slate-900 dark:text-white">
               Rekapitulasi 15 Kecamatan Kabupaten Madiun
@@ -202,13 +202,13 @@ export default function StaffDashboardPage() {
               placeholder="Cari kecamatan..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full sm:w-64 px-3 py-1.5 text-xs rounded-xl border border-green-200 dark:border-green-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
+              className="w-full sm:w-64 px-3 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
             />
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-green-50 dark:bg-green-950/60 text-green-900 dark:text-green-200 font-semibold border-b border-green-200 dark:border-green-800">
+              <thead className="bg-sky-50 dark:bg-sky-950/60 text-sky-900 dark:text-green-200 font-semibold border-b border-slate-200 dark:border-slate-700">
                 <tr>
                   <th className="py-3 px-4">Kecamatan</th>
                   <th className="py-3 px-4">Total Skrining CKG</th>
@@ -220,14 +220,14 @@ export default function StaffDashboardPage() {
               </thead>
               <tbody className="divide-y divide-green-100 dark:divide-green-900/50">
                 {filteredRegions.map((r) => (
-                  <tr key={r.name} className="hover:bg-green-50/40 dark:hover:bg-green-950/20">
+                  <tr key={r.name} className="hover:bg-sky-50/40 dark:hover:bg-sky-950/20">
                     <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">Kec. {r.name}</td>
                     <td className="py-3 px-4 font-mono">{(r.screened ?? 0).toLocaleString("id-ID")} jiwa</td>
-                    <td className="py-3 px-4 font-mono font-bold text-green-700 dark:text-green-400">{r.dm_cases ?? 0}</td>
-                    <td className="py-3 px-4 font-mono font-bold text-yellow-700 dark:text-yellow-400">{r.ht_cases ?? 0}</td>
+                    <td className="py-3 px-4 font-mono font-bold text-sky-600 dark:text-green-400">{r.dm_cases ?? 0}</td>
+                    <td className="py-3 px-4 font-mono font-bold text-yellow-700 dark:text-sky-500">{r.ht_cases ?? 0}</td>
                     <td className="py-3 px-4 font-mono font-bold text-rose-600 dark:text-rose-400">{r.tbc_cases ?? 0}</td>
                     <td className="py-3 px-4 text-right">
-                      <Link href="/ocr" className="font-bold text-green-700 dark:text-yellow-300 hover:underline">
+                      <Link href="/ocr" className="font-bold text-sky-600 dark:text-sky-200 hover:underline">
                         Input CKG →
                       </Link>
                     </td>
