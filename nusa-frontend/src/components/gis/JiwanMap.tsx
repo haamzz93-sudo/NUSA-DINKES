@@ -178,19 +178,19 @@ export default function JiwanMap() {
         {/* Bottom-Left Legend */}
         <div className="absolute bottom-3 left-3 z-[1000] liquid-glass p-2.5 sm:p-3 rounded-2xl text-[10px] sm:text-[11px] shadow-lg">
           <p className="font-bold text-slate-800 dark:text-slate-200 mb-1">
-            Legenda ({mapScope === "madiun" ? "Poligon Resmi Kab. Madiun" : "14 Desa Jiwan"})
+            Legenda ({mapScope === "madiun" ? "Poligon Kab. Madiun" : "Titik Klaster 14 Desa"})
           </p>
           <div className="flex items-center gap-2 mb-0.5">
-            <div className="w-2.5 h-2.5 rounded-sm bg-rose-600" />
+            <div className="w-2.5 h-2.5 rounded-full bg-rose-600" />
             <span className="text-slate-700 dark:text-slate-300">Prioritas Tinggi (Merah)</span>
           </div>
           <div className="flex items-center gap-2 mb-0.5">
-            <div className="w-2.5 h-2.5 rounded-sm bg-yellow-500" />
+            <div className="w-2.5 h-2.5 rounded-full bg-amber-500" />
             <span className="text-slate-700 dark:text-slate-300">Waspada (Kuning)</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-2.5 h-2.5 rounded-sm bg-green-600" />
-            <span className="text-slate-700 dark:text-slate-300">Terkendali (Hijau)</span>
+            <div className="w-2.5 h-2.5 rounded-full bg-sky-500" />
+            <span className="text-slate-700 dark:text-slate-300">Terkendali (Biru)</span>
           </div>
         </div>
 

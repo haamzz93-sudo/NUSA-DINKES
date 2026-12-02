@@ -24,7 +24,7 @@ export interface RegionProperties {
 
 export interface GeoFeature {
   type: "Feature";
-  properties: RegionProperties;
+  properties: RegionProperties & { lat?: number; lng?: number };
   geometry: {
     type: "Polygon" | "MultiPolygon";
     coordinates: unknown;
@@ -152,6 +152,57 @@ export default function JiwanLeafletInner({
       features,
     } as GeoJsonObject;
 
+    if (mapScope === "jiwan") {
+      const layerGroup = L.layerGroup();
+
+      features.forEach((feat) => {
+        const props = feat.properties;
+        const val = getMetricValue(props);
+        const fillColor = getColor(props);
+        const isSelected = selectedRegion?.name === props.name;
+        const lat = props.lat ?? -7.6042;
+        const lng = props.lng ?? 111.4925;
+        const radius = Math.min(26, Math.max(10, 10 + Math.sqrt(val) * 2.2));
+
+        const circle = L.circleMarker([lat, lng], {
+          radius,
+          fillColor,
+          fillOpacity: isSelected ? 0.92 : 0.78,
+          color: isSelected ? "#0f172a" : "#ffffff",
+          weight: isSelected ? 3 : 2,
+        });
+
+        const dm = props.dm_cases ?? props.total_dm_cases ?? 0;
+        const ht = props.ht_cases ?? props.total_ht_cases ?? 0;
+        const tbc = props.tbc_cases ?? 0;
+        const scr = props.screened ?? props.total_screened ?? 0;
+
+        circle.bindTooltip(
+          `<div style="font-size:11px;line-height:1.4">
+            <strong>Desa ${props.name}</strong><br/>
+            DM: ${dm} | HT: ${ht} | TBC: ${tbc}<br/>
+            Skrining: ${scr.toLocaleString("id-ID")}
+          </div>`,
+          { direction: "top", offset: [0, -6] }
+        );
+
+        circle.on("click", () => {
+          onSelectRef.current(props);
+        });
+
+        circle.addTo(layerGroup);
+      });
+
+      geoLayerRef.current = layerGroup.addTo(map) as unknown as L.GeoJSON;
+      const bounds = L.latLngBounds(
+        features.map((f) => [f.properties.lat ?? -7.6042, f.properties.lng ?? 111.4925] as [number, number])
+      );
+      if (bounds.isValid()) {
+        map.fitBounds(bounds, { padding: [48, 48], animate: false });
+      }
+      return;
+    }
+
     geoLayerRef.current = L.geoJSON(collection, {
       style: (feature) => {
         const props = (feature?.properties || {}) as RegionProperties;
@@ -170,11 +221,10 @@ export default function JiwanLeafletInner({
         const ht = props.ht_cases ?? props.total_ht_cases ?? 0;
         const tbc = props.tbc_cases ?? 0;
         const scr = props.screened ?? props.total_screened ?? 0;
-        const labelPrefix = mapScope === "madiun" ? "Kec." : "Desa";
 
         layer.bindTooltip(
           `<div style="font-size:11px;line-height:1.4">
-            <strong>${labelPrefix} ${props.name}</strong><br/>
+            <strong>Kec. ${props.name}</strong><br/>
             DM: ${dm} | HT: ${ht} | TBC: ${tbc}<br/>
             Skrining: ${scr.toLocaleString("id-ID")}
           </div>`,
