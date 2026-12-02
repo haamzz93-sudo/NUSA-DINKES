@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AdminController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\GisController;
+use App\Http\Controllers\Api\V1\ImportAsikController;
 use App\Http\Controllers\Api\V1\PatientController;
 use App\Http\Controllers\Api\V1\SatuSehatController;
 use App\Http\Controllers\Api\V1\TatalaksanaController;
@@ -31,4 +32,7 @@ Route::prefix('v1')->group(function () {
 
     Route::get('/satusehat/status', [SatuSehatController::class, 'status']);
     Route::post('/satusehat/sync-now', [SatuSehatController::class, 'syncNow']);
+
+    Route::get('/import/asik-status', [ImportAsikController::class, 'status']);
+    Route::post('/import/asik-excel', [ImportAsikController::class, 'import']);
 });

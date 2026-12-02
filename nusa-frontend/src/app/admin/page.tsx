@@ -9,6 +9,9 @@ import {
   UserPlus,
   CheckCircle2,
   ShieldCheck,
+  FileSpreadsheet,
+  Upload,
+  RefreshCw,
 } from "lucide-react";
 import { AuthGuard } from "@/components/AuthGuard";
 import { fetchApi, fetchApiWithStatus } from "@/lib/api";
@@ -22,6 +25,17 @@ interface StaffUser {
   jabatan: string | null;
   faskes: string;
 }
+
+interface AsikHistoryEntry {
+  filename: string;
+  sha256: string;
+  group: string;
+  villages_updated: number;
+  source: string;
+  synced_at: string;
+}
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api/v1";
 
 export default function AdminPanelPage() {
   const [envForm, setEnvForm] = useState<Record<string, string>>({
@@ -48,6 +62,21 @@ export default function AdminPanelPage() {
   const [newFaskes, setNewFaskes] = useState("Puskesmas Jiwan");
   const [userNotice, setUserNotice] = useState("");
 
+  // ASIK Excel Auto-Sync state
+  const [asikInboxPath, setAsikInboxPath] = useState("");
+  const [asikHistory, setAsikHistory] = useState<AsikHistoryEntry[]>([]);
+  const [asikBusy, setAsikBusy] = useState(false);
+  const [asikNotice, setAsikNotice] = useState("");
+
+  const loadAsikStatus = () => {
+    fetchApi<{ inbox_path: string; history: AsikHistoryEntry[] }>("/import/asik-status").then((res) => {
+      if (res) {
+        setAsikInboxPath(res.inbox_path);
+        setAsikHistory(res.history || []);
+      }
+    });
+  };
+
   const loadSettings = () => {
     fetchApi<{ env: Record<string, string>; users: StaffUser[] }>("/admin/settings").then((res) => {
       if (res?.env) setEnvForm((prev) => ({ ...prev, ...res.env }));
@@ -57,7 +86,61 @@ export default function AdminPanelPage() {
 
   useEffect(() => {
     loadSettings();
+    loadAsikStatus();
   }, []);
+
+  const handleUploadAsik = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setAsikBusy(true);
+    setAsikNotice("");
+    const formData = new FormData();
+    formData.append("file", file);
+    const token = typeof window !== "undefined" ? localStorage.getItem("nusa_token") : null;
+    try {
+      const res = await fetch(`${API_BASE}/import/asik-excel`, {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: formData,
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok) {
+        setAsikNotice(
+          `Berhasil import ${file.name} (${data?.result?.villages_updated ?? 0} desa diperbarui).`
+        );
+        loadAsikStatus();
+      } else {
+        setAsikNotice(data?.error || data?.message || "Gagal mengimpor file Excel.");
+      }
+    } catch {
+      setAsikNotice("Gagal terhubung ke backend Laravel.");
+    } finally {
+      setAsikBusy(false);
+      e.target.value = "";
+    }
+  };
+
+  const handleScanAsikInbox = async () => {
+    setAsikBusy(true);
+    setAsikNotice("");
+    const res = await fetchApiWithStatus<{
+      message?: string;
+      result?: { scanned_files?: number; imported_count?: number; skipped_count?: number };
+    }>("/import/asik-excel", { method: "POST" });
+    if (res.ok && res.data?.result) {
+      const r = res.data.result;
+      setAsikNotice(
+        `Scan selesai: ${r.scanned_files ?? 0} file di inbox (${r.imported_count ?? 0} baru diimpor, ${r.skipped_count ?? 0} sudah pernah diproses).`
+      );
+      loadAsikStatus();
+    } else {
+      setAsikNotice("Gagal memindai folder asik_inbox.");
+    }
+    setAsikBusy(false);
+  };
 
   const handleSaveEnv = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -370,6 +453,94 @@ export default function AdminPanelPage() {
                     </td>
                   </tr>
                 ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Auto-Sync Excel SehatIndonesiaku (ASIK) */}
+        <div className="p-6 rounded-2xl liquid-glass border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <FileSpreadsheet className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+                Auto-Sync Excel SehatIndonesiaku (ASIK)
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Folder pantau otomatis (Scheduler 5 menit):{" "}
+                <code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-[11px]">
+                  {asikInboxPath || "nusa-backend/storage/app/asik_inbox"}
+                </code>
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-full bg-sky-600 hover:bg-sky-700 active:scale-95 text-white text-xs font-bold transition-all shadow-sm">
+                <Upload className="w-3.5 h-3.5" />
+                <span>{asikBusy ? "Memproses..." : "Upload .xlsx ASIK"}</span>
+                <input
+                  type="file"
+                  accept=".xlsx"
+                  onChange={handleUploadAsik}
+                  disabled={asikBusy}
+                  className="hidden"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={handleScanAsikInbox}
+                disabled={asikBusy}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full liquid-glass hover:bg-sky-50 dark:hover:bg-slate-800 active:scale-95 text-xs font-semibold transition-all"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 text-sky-600 ${asikBusy ? "animate-spin" : ""}`} />
+                <span>Scan Folder Inbox</span>
+              </button>
+            </div>
+          </div>
+
+          {asikNotice && (
+            <p className="text-xs font-semibold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 px-3.5 py-2.5 rounded-xl">
+              {asikNotice}
+            </p>
+          )}
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-sky-50 dark:bg-sky-950/60 text-sky-900 dark:text-sky-200 font-semibold border-b border-slate-200 dark:border-slate-700">
+                <tr>
+                  <th className="py-2.5 px-4">File Excel</th>
+                  <th className="py-2.5 px-4">Kelompok</th>
+                  <th className="py-2.5 px-4">Desa Diperbarui</th>
+                  <th className="py-2.5 px-4">Sumber</th>
+                  <th className="py-2.5 px-4">SHA-256</th>
+                  <th className="py-2.5 px-4">Waktu Sync</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200/60 dark:divide-slate-800">
+                {asikHistory.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-4 px-4 text-center text-slate-500">
+                      Belum ada riwayat sinkronisasi Excel ASIK. Upload `.xlsx` atau taruh file ke folder inbox.
+                    </td>
+                  </tr>
+                ) : (
+                  asikHistory.map((item, idx) => (
+                    <tr key={`${item.sha256}-${idx}`}>
+                      <td className="py-2.5 px-4 font-bold text-slate-900 dark:text-white">{item.filename}</td>
+                      <td className="py-2.5 px-4 uppercase font-mono text-[11px]">{item.group}</td>
+                      <td className="py-2.5 px-4 font-mono">{item.villages_updated} Desa</td>
+                      <td className="py-2.5 px-4">
+                        <span className="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300 text-[10px] font-bold">
+                          {item.source}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-4 font-mono text-[10px] text-slate-500">
+                        {item.sha256?.slice(0, 12)}...
+                      </td>
+                      <td className="py-2.5 px-4 font-mono text-[11px] text-slate-500">{item.synced_at}</td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>

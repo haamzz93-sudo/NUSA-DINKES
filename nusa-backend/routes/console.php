@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('satusehat:sync')->everyFiveMinutes();
+Schedule::command('nusa:sync-asik')->everyFiveMinutes();
