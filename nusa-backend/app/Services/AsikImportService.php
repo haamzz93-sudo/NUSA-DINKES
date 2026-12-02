@@ -41,6 +41,19 @@ class AsikImportService
         File::put($this->getHistoryPath(), json_encode($history, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
     }
 
+    protected function runPythonScript(string $script, array $args, int $timeout = 45): Process
+    {
+        $env = getenv() ?: [];
+        $userSite = (getenv('APPDATA') ?: 'C:\\Users\\User\\AppData\\Roaming') . '\\Python\\Python311\\site-packages';
+        if (is_dir($userSite)) {
+            $env['PYTHONPATH'] = $userSite;
+        }
+        $process = new Process(array_merge(['python', $script], $args), base_path(), $env);
+        $process->setTimeout($timeout);
+        $process->run();
+        return $process;
+    }
+
     public function importFile(string $filePath, string $source = 'MANUAL_UPLOAD', ?string $originalName = null): array
     {
         if (!File::exists($filePath)) {
@@ -48,9 +61,7 @@ class AsikImportService
         }
 
         $script = base_path('scripts/parse_asik_excel.py');
-        $process = new Process(['python', $script, $filePath]);
-        $process->setTimeout(30);
-        $process->run();
+        $process = $this->runPythonScript($script, [$filePath], 30);
 
         if (!$process->isSuccessful()) {
             return [
@@ -136,10 +147,8 @@ class AsikImportService
 
         if ($gdriveUrl !== '') {
             $script = base_path('scripts/fetch_gdrive_folder.py');
-            $proc = new Process(['python', $script, $gdriveUrl, $inbox]);
-            $proc->setTimeout(120);
             try {
-                $proc->run();
+                $proc = $this->runPythonScript($script, [$gdriveUrl, $inbox], 120);
                 if ($proc->isSuccessful()) {
                     $gdriveSync = json_decode($proc->getOutput(), true);
                     foreach ($gdriveSync['errors'] ?? [] as $gErr) {
