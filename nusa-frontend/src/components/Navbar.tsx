@@ -17,10 +17,10 @@ import {
 import { ThemeToggle } from "./ThemeToggle";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Alur CKG & Monev", icon: Activity },
-  { href: "/ocr", label: "Pendaftaran KTP", icon: Scan },
-  { href: "/tbc", label: "TBC Scan Toraks", icon: Stethoscope },
-  { href: "/gis", label: "Peta GIS Madiun", icon: MapPin },
+  { href: "/", label: "Monev CKG", icon: Activity },
+  { href: "/ocr", label: "Daftar KTP", icon: Scan },
+  { href: "/tbc", label: "TBC Toraks", icon: Stethoscope },
+  { href: "/gis", label: "Peta GIS", icon: MapPin },
   { href: "/tatalaksana", label: "Tatalaksana", icon: FileText },
   { href: "/satusehat", label: "SATUSEHAT", icon: Database },
 ];
@@ -69,7 +69,7 @@ export function Navbar() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+                  className={`whitespace-nowrap flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
                     isActive
                       ? "bg-green-700 text-white shadow-sm shadow-green-700/25 border-b-2 border-yellow-400 dark:bg-green-600"
                       : "text-slate-700 dark:text-slate-300 hover:text-green-800 dark:hover:text-green-300 hover:bg-green-50 dark:hover:bg-green-950/40"
