@@ -15,6 +15,61 @@ def extract_folder_id(url_or_id: str) -> str:
     return url_or_id.strip()
 
 
+def scan_folder(folder_id: str, dest_dir: str, visited: set, downloaded: list, errors: list, total_entries: list):
+    if folder_id in visited:
+        return
+    visited.add(folder_id)
+
+    list_url = f"https://drive.google.com/embeddedfolderview?id={folder_id}#list"
+    req = urllib.request.Request(list_url, headers={"User-Agent": "Mozilla/5.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            html = resp.read().decode("utf-8", errors="ignore")
+    except Exception as e:
+        errors.append({"file": f"folder:{folder_id}", "error": f"Gagal mengakses folder Google Drive: {e}"})
+        return
+
+    entries = re.findall(
+        r'id="entry-([a-zA-Z0-9_-]+)".*?<a[^>]+href="([^"]+)"[^>]*>.*?<div class="flip-entry-title">([^<]+)</div>',
+        html,
+        re.DOTALL,
+    )
+    total_entries[0] += len(entries)
+
+    for entry_id, href, title in entries:
+        title_clean = title.strip()
+        if "/folders/" in href:
+            scan_folder(entry_id, dest_dir, visited, downloaded, errors, total_entries)
+            continue
+
+        is_xlsx = title_clean.lower().endswith(".xlsx")
+        is_gsheet = "/spreadsheets/" in href
+        if not is_xlsx and not is_gsheet:
+            continue
+
+        out_name = title_clean if is_xlsx else f"{title_clean}.xlsx"
+        out_name = re.sub(r'[\\/:*?"<>|]+', "_", out_name)
+        out_path = os.path.join(dest_dir, out_name)
+
+        dl_url = (
+            f"https://drive.google.com/uc?export=download&id={entry_id}"
+            if is_xlsx
+            else f"https://docs.google.com/spreadsheets/d/{entry_id}/export?format=xlsx"
+        )
+        try:
+            dl_req = urllib.request.Request(dl_url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(dl_req, timeout=30) as dl_resp:
+                content = dl_resp.read()
+                if content[:2] != b"PK":
+                    errors.append({"file": out_name, "error": "Bukan file .xlsx valid (pastikan akses folder 'Anyone with the link')."})
+                    continue
+                with open(out_path, "wb") as f:
+                    f.write(content)
+                downloaded.append(out_name)
+        except Exception as e:
+            errors.append({"file": out_name, "error": str(e)})
+
+
 def main():
     if len(sys.argv) < 3:
         print(json.dumps({"ok": False, "error": "Usage: fetch_gdrive_folder.py <folder_url_or_id> <dest_dir>"}))
@@ -24,59 +79,17 @@ def main():
     dest_dir = sys.argv[2]
     os.makedirs(dest_dir, exist_ok=True)
 
-    list_url = f"https://drive.google.com/embeddedfolderview?id={folder_id}#list"
-    req = urllib.request.Request(list_url, headers={"User-Agent": "Mozilla/5.0"})
-    try:
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            html = resp.read().decode("utf-8", errors="ignore")
-    except Exception as e:
-        print(json.dumps({"ok": False, "error": f"Gagal mengakses folder Google Drive: {e}"}))
-        sys.exit(1)
-
-    # Match entries in embeddedfolderview: id="entry-<FILE_ID>" ... <div class="flip-entry-title">FILENAME</div>
-    entries = re.findall(
-        r'id="entry-([a-zA-Z0-9_-]+)".*?<div class="flip-entry-title">([^<]+)</div>',
-        html,
-        re.DOTALL,
-    )
-
+    visited = set()
     downloaded = []
     errors = []
-    for file_id, title in entries:
-        title_clean = title.strip()
-        is_xlsx = title_clean.lower().endswith(".xlsx")
-        is_gsheet = "." not in title_clean
-        if not is_xlsx and not is_gsheet:
-            continue
+    total_entries = [0]
 
-        out_name = title_clean if is_xlsx else f"{title_clean}.xlsx"
-        # Sanitize filename
-        out_name = re.sub(r'[\\/:*?"<>|]+', "_", out_name)
-        out_path = os.path.join(dest_dir, out_name)
-
-        dl_url = (
-            f"https://drive.google.com/uc?export=download&id={file_id}"
-            if is_xlsx
-            else f"https://docs.google.com/spreadsheets/d/{file_id}/export?format=xlsx"
-        )
-        try:
-            dl_req = urllib.request.Request(dl_url, headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(dl_req, timeout=30) as dl_resp:
-                content = dl_resp.read()
-                # Verify ZIP/XLSX magic header (PK\x03\x04)
-                if content[:2] != b"PK":
-                    errors.append({"file": out_name, "error": "Bukan file .xlsx valid (pastikan folder Google Drive di-share 'Anyone with the link')."})
-                    continue
-                with open(out_path, "wb") as f:
-                    f.write(content)
-                downloaded.append(out_name)
-        except Exception as e:
-            errors.append({"file": out_name, "error": str(e)})
+    scan_folder(folder_id, dest_dir, visited, downloaded, errors, total_entries)
 
     print(json.dumps({
         "ok": len(errors) == 0,
         "folder_id": folder_id,
-        "found_entries": len(entries),
+        "found_entries": total_entries[0],
         "downloaded": downloaded,
         "errors": errors,
     }, ensure_ascii=False))
