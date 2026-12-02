@@ -48,6 +48,8 @@ export default function AdminPanelPage() {
     SATUSEHAT_FHIR_URL: "https://api-satusehat.kemkes.go.id/fhir-r4/v1",
     SATUSEHAT_CLIENT_ID: "",
     SATUSEHAT_CLIENT_SECRET: "",
+    ASIK_GDRIVE_FOLDER_URL: "",
+    ASIK_WATCH_DIR: "",
   });
   const [users, setUsers] = useState<StaffUser[]>([]);
   const [savingEnv, setSavingEnv] = useState(false);
@@ -280,6 +282,32 @@ export default function AdminPanelPage() {
                   type="url"
                   value={envForm.SATUSEHAT_FHIR_URL}
                   onChange={(e) => setEnvForm({ ...envForm, SATUSEHAT_FHIR_URL: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block font-semibold mb-1">
+                  ASIK_GDRIVE_FOLDER_URL (Auto-Sync Google Drive)
+                </label>
+                <input
+                  type="text"
+                  placeholder="https://drive.google.com/drive/folders/... (set akses: Anyone with the link)"
+                  value={envForm.ASIK_GDRIVE_FOLDER_URL || ""}
+                  onChange={(e) => setEnvForm({ ...envForm, ASIK_GDRIVE_FOLDER_URL: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block font-semibold mb-1">
+                  ASIK_WATCH_DIR (Folder Lokal / Downloads / Google Drive Desktop)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Contoh: C:\Users\User\Downloads atau G:\My Drive\ASIK"
+                  value={envForm.ASIK_WATCH_DIR || ""}
+                  onChange={(e) => setEnvForm({ ...envForm, ASIK_WATCH_DIR: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
                 />
               </div>

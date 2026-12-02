@@ -129,12 +129,41 @@ class AsikImportService
     public function syncInbox(): array
     {
         $inbox = $this->getInboxPath();
-        $files = File::glob($inbox . DIRECTORY_SEPARATOR . '*.xlsx') ?: [];
-        $knownHashes = collect($this->getHistory())->pluck('sha256')->filter()->all();
+        $gdriveUrl = trim((string) env('ASIK_GDRIVE_FOLDER_URL', ''));
+        $watchDir = trim((string) env('ASIK_WATCH_DIR', ''));
+        $gdriveSync = null;
+        $errors = [];
 
+        if ($gdriveUrl !== '') {
+            $script = base_path('scripts/fetch_gdrive_folder.py');
+            $proc = new Process(['python', $script, $gdriveUrl, $inbox]);
+            $proc->setTimeout(45);
+            $proc->run();
+            if ($proc->isSuccessful()) {
+                $gdriveSync = json_decode($proc->getOutput(), true);
+                foreach ($gdriveSync['errors'] ?? [] as $gErr) {
+                    $errors[] = [
+                        'filename' => $gErr['file'] ?? 'gdrive',
+                        'error' => $gErr['error'] ?? 'Google Drive fetch error',
+                    ];
+                }
+            } else {
+                $errors[] = [
+                    'filename' => 'Google Drive Folder',
+                    'error' => trim($proc->getErrorOutput() ?: $proc->getOutput() ?: 'Gagal membaca Google Drive'),
+                ];
+            }
+        }
+
+        $files = File::glob($inbox . DIRECTORY_SEPARATOR . '*.xlsx') ?: [];
+        if ($watchDir !== '' && File::isDirectory($watchDir)) {
+            $watchFiles = File::glob(rtrim($watchDir, "\\/") . DIRECTORY_SEPARATOR . 'Agregat-*.xlsx') ?: [];
+            $files = array_merge($files, $watchFiles);
+        }
+
+        $knownHashes = collect($this->getHistory())->pluck('sha256')->filter()->all();
         $imported = [];
         $skipped = [];
-        $errors = [];
 
         foreach ($files as $filePath) {
             $hash = hash_file('sha256', $filePath);
@@ -143,7 +172,10 @@ class AsikImportService
                 continue;
             }
 
-            $res = $this->importFile($filePath, 'AUTO_INBOX');
+            $source = ($gdriveUrl !== '' && str_starts_with($filePath, $inbox))
+                ? 'AUTO_GDRIVE_OR_INBOX'
+                : 'AUTO_INBOX';
+            $res = $this->importFile($filePath, $source);
             if ($res['ok'] ?? false) {
                 $imported[] = $res['entry'];
                 $knownHashes[] = $hash;
@@ -158,6 +190,9 @@ class AsikImportService
         return [
             'ok' => count($errors) === 0,
             'inbox_path' => $inbox,
+            'gdrive_url' => $gdriveUrl ?: null,
+            'gdrive_sync' => $gdriveSync,
+            'watch_dir' => $watchDir ?: null,
             'scanned_files' => count($files),
             'imported_count' => count($imported),
             'skipped_count' => count($skipped),

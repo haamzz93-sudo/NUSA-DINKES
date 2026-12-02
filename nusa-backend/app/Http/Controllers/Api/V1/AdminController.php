@@ -21,6 +21,8 @@ class AdminController extends Controller
         'SATUSEHAT_FHIR_URL',
         'SATUSEHAT_CLIENT_ID',
         'SATUSEHAT_CLIENT_SECRET',
+        'ASIK_GDRIVE_FOLDER_URL',
+        'ASIK_WATCH_DIR',
     ];
 
     private function authorizeAdmin(Request $request): ?User
@@ -74,6 +76,8 @@ class AdminController extends Controller
             'SATUSEHAT_FHIR_URL' => 'nullable|url|max:255',
             'SATUSEHAT_CLIENT_ID' => 'nullable|string|max:255',
             'SATUSEHAT_CLIENT_SECRET' => 'nullable|string|max:255',
+            'ASIK_GDRIVE_FOLDER_URL' => 'nullable|string|max:500',
+            'ASIK_WATCH_DIR' => 'nullable|string|max:500',
         ]);
 
         $envPath = base_path('.env');
