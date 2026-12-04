@@ -13,6 +13,8 @@ import {
   Server,
   KeyRound,
   RefreshCw,
+  ExternalLink,
+  FolderSync,
 } from "lucide-react";
 import Link from "next/link";
 import { fetchApi } from "@/lib/api";
@@ -249,6 +251,39 @@ export default function SatuSehatPage() {
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
             GET (Pull): {data.metrics.pull_count} • PUSH (Kirim): {data.metrics.push_count}
           </p>
+        </div>
+      </div>
+
+      {/* Quick Source Access (Protected behind Staff Login) */}
+      <div className="p-5 rounded-2xl liquid-glass border border-sky-200/80 dark:border-sky-800/60 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div className="space-y-1">
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <FolderSync className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+            <span>Akses Sumber Data Puskesmas Jiwan (SehatIndonesiaku &amp; Google Drive)</span>
+          </h2>
+          <p className="text-xs text-slate-600 dark:text-slate-300">
+            Unduh laporan CKG dari SehatIndonesiaku ke <code>Downloads</code> atau unggah ke folder Google Drive <code>ASIK_NUSA_JIWAN</code> — lalu klik <strong>Jalankan Agent Sync</strong> (atau tunggu scheduler otomatis 5 menit).
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <a
+            href="https://sehatindonesiaku.kemkes.go.id/laporan-ckg"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/60 dark:hover:bg-sky-900/60 text-sky-800 dark:text-sky-200 border border-sky-200 dark:border-sky-800 text-xs font-semibold transition-all active:scale-95"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            <span>Buka Laporan CKG</span>
+          </a>
+          <a
+            href="https://drive.google.com/drive/folders/1F77pbVt-FoIUIIhjCYwbg7FS9AK8Mrdy"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold transition-all active:scale-95"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            <span>Folder Google Drive</span>
+          </a>
         </div>
       </div>
 
