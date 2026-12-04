@@ -66,6 +66,7 @@ export default function SatuSehatPage() {
   const [data, setData] = useState<SatuSehatStatusResponse>(INITIAL_STATUS);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSyncingNow, setIsSyncingNow] = useState(false);
+  const [isAgentRunning, setIsAgentRunning] = useState(false);
   const [syncNotice, setSyncNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
   const loadStatus = async () => {
@@ -100,6 +101,35 @@ export default function SatuSehatPage() {
     setIsSyncingNow(false);
   };
 
+  const handleAgentSyncAll = async () => {
+    setIsAgentRunning(true);
+    setSyncNotice(null);
+    const [fhirRes, asikRes] = await Promise.all([
+      fetchApi<{
+        message?: string;
+        result?: { ok?: boolean; http_status?: number | null; fetched_count?: number; error?: string };
+      }>("/satusehat/sync-now", { method: "POST" }),
+      fetchApi<{
+        message?: string;
+        result?: { ok?: boolean; scanned_files?: number; imported_count?: number; skipped_count?: number };
+      }>("/import/asik-excel", { method: "POST" }),
+    ]);
+
+    const fhirMsg = fhirRes?.result?.ok
+      ? `SATUSEHAT LIVE_FHIR HTTP ${fhirRes.result.http_status} (${fhirRes.result.fetched_count ?? 0} Observation)`
+      : `SATUSEHAT gagal (${fhirRes?.result?.error || "cek kredensial"})`;
+    const asikMsg = asikRes?.result
+      ? `ASIK Drive/Downloads (${asikRes.result.scanned_files ?? 0} file dipindai, ${asikRes.result.imported_count ?? 0} baru diimpor)`
+      : "ASIK sync gagal";
+
+    setSyncNotice({
+      ok: Boolean(fhirRes?.result?.ok && asikRes?.result?.ok),
+      text: `Agent Sync selesai — ${fhirMsg} • ${asikMsg}.`,
+    });
+    await loadStatus();
+    setIsAgentRunning(false);
+  };
+
   useEffect(() => {
     loadStatus();
   }, []);
@@ -125,6 +155,14 @@ export default function SatuSehatPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={handleAgentSyncAll}
+            disabled={isAgentRunning}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-semibold transition-all shadow-sm"
+          >
+            <ShieldCheck className={`w-4 h-4 ${isAgentRunning ? "animate-pulse" : ""}`} />
+            <span>{isAgentRunning ? "Agent Menarik Semua..." : "Jalankan Agent Sync (FHIR + ASIK)"}</span>
+          </button>
           <button
             onClick={handleSyncNow}
             disabled={isSyncingNow}
