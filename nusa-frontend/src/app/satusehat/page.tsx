@@ -100,6 +100,8 @@ export default function SatuSehatPage() {
   const [activeTab, setActiveTab] = useState<"fhir" | "ai_agent" | "asik_excel">("fhir");
   const [aiLogs, setAiLogs] = useState<MedGemmaAuditLog[]>([]);
   const [asikLogs, setAsikLogs] = useState<AsikSyncEntry[]>([]);
+  const [helperBusy, setHelperBusy] = useState(false);
+  const [helperInfo, setHelperInfo] = useState<{ state: string; message: string; files?: string[] } | null>(null);
 
   const loadStatus = async () => {
     setIsRefreshing(true);
@@ -112,6 +114,37 @@ export default function SatuSehatPage() {
     if (aiRes?.logs) setAiLogs(aiRes.logs);
     if (asikRes?.history) setAsikLogs(asikRes.history);
     setIsRefreshing(false);
+  };
+
+  const handleLaunchAsikBrowserAgent = async () => {
+    setHelperBusy(true);
+    setHelperInfo({
+      state: "STARTING",
+      message: "Membuka jendela Chrome ke sehatindonesiaku.kemkes.go.id/laporan-ckg...",
+    });
+    const res = await fetchApi<{ message?: string }>("/import/launch-asik-helper", { method: "POST" });
+    if (!res) {
+      setHelperInfo({ state: "ERROR", message: "Gagal meluncurkan Agen Chrome lokal." });
+      setHelperBusy(false);
+      return;
+    }
+
+    let polls = 0;
+    const timer = setInterval(async () => {
+      polls += 1;
+      const st = await fetchApi<{ state: string; message: string; files?: string[] }>("/import/asik-helper-status");
+      if (st) {
+        setHelperInfo(st);
+        if (["COMPLETED", "ERROR", "TIMEOUT"].includes(st.state) || polls > 80) {
+          clearInterval(timer);
+          setHelperBusy(false);
+          if (st.state === "COMPLETED") {
+            await loadStatus();
+            setActiveTab("asik_excel");
+          }
+        }
+      }
+    }, 2500);
   };
 
   const handleSyncNow = async () => {
@@ -300,6 +333,15 @@ export default function SatuSehatPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={handleLaunchAsikBrowserAgent}
+            disabled={helperBusy}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-bold transition-all active:scale-95 shadow-sm"
+          >
+            <Bot className={`w-3.5 h-3.5 ${helperBusy ? "animate-bounce" : ""}`} />
+            <span>{helperBusy ? "Menunggu Login & Unduh..." : "Agen Chrome ASIK (Login & Unduh)"}</span>
+          </button>
           <a
             href="https://sehatindonesiaku.kemkes.go.id/laporan-ckg"
             target="_blank"
@@ -320,6 +362,27 @@ export default function SatuSehatPage() {
           </a>
         </div>
       </div>
+
+      {helperInfo && (
+        <div
+          className={`p-4 rounded-2xl border text-xs flex flex-col gap-1 ${
+            helperInfo.state === "COMPLETED"
+              ? "bg-emerald-50 border-emerald-200 text-emerald-900 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-200"
+              : helperInfo.state === "ERROR" || helperInfo.state === "TIMEOUT"
+              ? "bg-rose-50 border-rose-200 text-rose-900 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-200"
+              : "bg-indigo-50 border-indigo-200 text-indigo-900 dark:bg-indigo-950/40 dark:border-indigo-800 dark:text-indigo-200"
+          }`}
+        >
+          <div className="font-bold flex items-center gap-2">
+            <Bot className="w-4 h-4 shrink-0" />
+            <span>Status Agen Chrome ASIK: {helperInfo.state}</span>
+          </div>
+          <p>{helperInfo.message}</p>
+          {helperInfo.files && helperInfo.files.length > 0 && (
+            <p className="font-mono text-[11px]">File diunduh: {helperInfo.files.join(", ")}</p>
+          )}
+        </div>
+      )}
 
       {/* Audit Log Tabs (FHIR, MedGemma 2 AI Agent, ASIK Excel) */}
       <div className="p-6 rounded-2xl liquid-glass border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">

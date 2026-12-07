@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\AsikImportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
 
 class ImportAsikController extends Controller
 {
@@ -48,5 +49,51 @@ class ImportAsikController extends Controller
             'message' => 'Pemindaian otomatis folder asik_inbox selesai.',
             'result' => $result,
         ], $result['ok'] ? 200 : 422);
+    }
+
+    public function launchHelper(): JsonResponse
+    {
+        $script = base_path('scripts/asik_web_helper.py');
+        $statusFile = storage_path('app/asik_helper_status.json');
+        $userSite = (getenv('APPDATA') ?: 'C:\\Users\\User\\AppData\\Roaming') . '\\Python\\Python311\\site-packages';
+
+        File::put($statusFile, json_encode([
+            'state' => 'STARTING',
+            'message' => 'Menyiapkan jendela browser Chrome untuk login SehatIndonesiaku...',
+            'files' => [],
+            'updated_at' => now()->toIso8601String(),
+        ], JSON_PRETTY_PRINT));
+
+        if (PHP_OS_FAMILY === 'Windows') {
+            $pyExe = 'C:\\Program Files\\Python311\\python.exe';
+            if (!file_exists($pyExe)) {
+                $pyExe = 'python';
+            }
+            $cmd = 'cmd /c start "" /B "' . $pyExe . '" "' . $script . '"';
+            if (is_dir($userSite)) {
+                putenv('PYTHONPATH=' . $userSite);
+            }
+            pclose(popen($cmd, 'r'));
+        } else {
+            exec('python3 ' . escapeshellarg($script) . ' > /dev/null 2>&1 &');
+        }
+
+        return response()->json([
+            'message' => 'Agen Chrome lokal diluncurkan. Silakan login & selesaikan CAPTCHA di jendela Chrome yang terbuka.',
+        ]);
+    }
+
+    public function helperStatus(): JsonResponse
+    {
+        $statusFile = storage_path('app/asik_helper_status.json');
+        if (!File::exists($statusFile)) {
+            return response()->json([
+                'state' => 'IDLE',
+                'message' => 'Agen Chrome belum dijalankan.',
+                'files' => [],
+            ]);
+        }
+        $data = json_decode(File::get($statusFile), true);
+        return response()->json(is_array($data) ? $data : ['state' => 'IDLE', 'files' => []]);
     }
 }
