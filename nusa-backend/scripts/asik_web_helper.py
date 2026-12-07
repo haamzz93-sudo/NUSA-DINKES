@@ -124,25 +124,21 @@ def main():
             write_status("DOWNLOADING", "Berhasil masuk /laporan-ckg. Mengunduh Klaster Dewasa & Klaster Lansia...")
             downloaded_files = []
 
+            if not page.locator(".modal-content").first.is_visible(timeout=1500):
+                page.get_by_role("button", name="Unduh").first.click()
+                page.locator(".modal-content").first.wait_for(state="visible", timeout=10000)
+
             for klaster in ("Klaster Dewasa", "Klaster Lansia"):
                 try:
-                    page.get_by_role("button", name="Unduh").first.click()
-                    page.wait_for_timeout(1200)
-
-                    opt = page.get_by_text(klaster, exact=False).first
-                    opt.click()
-                    page.wait_for_timeout(500)
-
+                    row_btn = page.locator(f".modal-content :text-is('{klaster}')").locator("xpath=..//button").first
                     with page.expect_download(timeout=30000) as dl_info:
-                        modal_btn = page.locator("div[role='dialog'] button:has-text('Unduh'), button:has-text('Download')").last
-                        if modal_btn.is_visible(timeout=1500):
-                            modal_btn.click()
+                        row_btn.click()
                     download = dl_info.value
                     fname = download.suggested_filename or f"{klaster.replace(' ', '_')}.xlsx"
                     dest_path = os.path.join(INBOX_DIR, fname)
                     download.save_as(dest_path)
                     downloaded_files.append(fname)
-                    page.wait_for_timeout(1000)
+                    page.wait_for_timeout(1200)
                 except Exception as e:
                     write_status("DOWNLOAD_WARNING", f"Peringatan saat unduh {klaster}: {e}", downloaded_files)
 
