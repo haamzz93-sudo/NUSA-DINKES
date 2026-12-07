@@ -16,6 +16,8 @@ class MedGemmaController extends Controller
 
     public function analyze(Request $request, MedGemmaService $medGemma): JsonResponse
     {
+        @set_time_limit(180);
+
         $validated = $request->validate([
             'prompt' => 'required|string|max:4000',
             'image' => 'nullable|image|max:10240',
@@ -45,3 +47,4 @@ class MedGemmaController extends Controller
         ]);
     }
 }
+

@@ -52,7 +52,7 @@ export default function AdminPanelPage() {
     ASIK_WATCH_DIR: "",
     MEDGEMMA_PROVIDER: "ollama",
     MEDGEMMA_BASE_URL: "http://127.0.0.1:11434",
-    MEDGEMMA_MODEL: "medgemma-2-e4b-it",
+    MEDGEMMA_MODEL: "medgemma2",
     MEDGEMMA_API_KEY: "",
   });
   const [users, setUsers] = useState<StaffUser[]>([]);

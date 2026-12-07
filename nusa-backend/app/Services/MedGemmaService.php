@@ -282,7 +282,7 @@ class MedGemmaService
 
         for ($step = 1; $step <= 3; $step++) {
             try {
-                $res = Http::timeout(90)->post($endpoint, [
+                $res = Http::timeout(150)->post($endpoint, [
                     'model' => $this->model,
                     'messages' => $messages,
                     'tools' => $tools,
@@ -461,3 +461,4 @@ class MedGemmaService
         ];
     }
 }
+
