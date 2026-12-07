@@ -42,5 +42,6 @@ Route::prefix('v1')->group(function () {
         Route::get('/medgemma/status', [MedGemmaController::class, 'status']);
         Route::get('/medgemma/logs', [MedGemmaController::class, 'logs']);
         Route::post('/medgemma/analyze', [MedGemmaController::class, 'analyze']);
+        Route::post('/medgemma/triage-questions', [MedGemmaController::class, 'triageQuestions']);
     });
 });

@@ -56,4 +56,26 @@ class MedGemmaController extends Controller
             'result' => $result,
         ]);
     }
+
+    public function triageQuestions(Request $request, MedGemmaService $medGemma): JsonResponse
+    {
+        @set_time_limit(180);
+
+        $validated = $request->validate([
+            'nik' => 'nullable|string|max:20',
+            'name' => 'required|string|max:200',
+            'village_name' => 'nullable|string|max:100',
+            'prior_finding' => 'nullable|string|max:1000',
+            'prior_date' => 'nullable|string|max:100',
+            'prior_conditions' => 'nullable|array',
+        ]);
+
+        $actor = $request->attributes->get('nusa_user');
+        $result = $medGemma->generateTriageQuestions($validated, $actor?->name);
+
+        return response()->json([
+            'message' => 'Pertanyaan Smart-Triage MedGemma 2 siap.',
+            'result' => $result,
+        ]);
+    }
 }

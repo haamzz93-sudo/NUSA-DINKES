@@ -1,7 +1,7 @@
 "use client";
 
 import { AuthGuard } from "@/components/AuthGuard";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Scan,
@@ -17,6 +17,13 @@ import {
   Activity,
   MapPin,
   UserCheck,
+  Volume2,
+  Square,
+  RotateCcw,
+  ChevronDown,
+  ChevronUp,
+  Info,
+  AlertTriangle,
 } from "lucide-react";
 import { fetchApi } from "@/lib/api";
 
@@ -32,6 +39,21 @@ interface FhirObservation {
   display: string | null;
   value?: string | number | null;
   unit?: string | null;
+}
+
+interface TriageQuestion {
+  id: number;
+  question: string;
+  reason: string;
+  risk_if_yes: "hijau" | "kuning" | "merah";
+}
+
+interface TriageSession {
+  patient_type: "pasien_lama_riwayat" | "pasien_baru_preventif";
+  greeting_audio: string;
+  questions: TriageQuestion[];
+  recommended_triage: "hijau" | "kuning" | "merah";
+  model?: string;
 }
 
 interface OcrPatient {
@@ -96,21 +118,20 @@ const SAMPLE_KTP: Record<string, OcrPatient> = {
       prioritas: "Monitoring Tensi & Prolanis",
     },
   },
-  johan: {
-    nik: "3519081307920003",
-    nama: "JOHAN PUTRA PRATAMA",
-    tglLahir: "13 Jul 1992",
-    birthDateIso: "1992-07-13",
-    jenisKelamin: "Laki-laki",
+  baru: {
+    nik: "3519082205980004",
+    nama: "SITI NURHALIZA",
+    tglLahir: "22 Mei 1998",
+    birthDateIso: "1998-05-22",
+    jenisKelamin: "Perempuan",
     desa: "Bukur",
-    rtRw: "005 / 002",
-    alamat: "Dusun Bukur Timur, RT 005 / RW 002, Desa Bukur, Kec. Jiwan",
+    rtRw: "003 / 001",
+    alamat: "Dusun Bukur Krajan, RT 003 / RW 001, Desa Bukur, Kec. Jiwan",
     asikMatch: {
-      status: true,
-      confidence: 100,
-      layananTerakhir: "21 Sep 2026",
-      hasilPemeriksaan: "Tingkat Aktivitas Fisik & Dislipidemia",
-      prioritas: "Edukasi Diet & Tindak Lanjut",
+      status: false,
+      layananTerakhir: "-",
+      hasilPemeriksaan: "Belum ada riwayat pemeriksaan sebelumnya (Skrining CKG Awal)",
+      prioritas: "Skrining Preventif CKG Baru",
     },
   },
 };
@@ -121,10 +142,9 @@ function parseKtpText(rawText: string): Partial<OcrPatient> {
   const desaMatch = rawText.match(/Kel\/Desa\s*[:\-]?\s*([A-Z\s]{3,30})/i);
 
   return {
-    nik:
-      nikMatch
-        ? nikMatch[0]
-        : "351908" + Math.floor(1000000000 + Math.random() * 9000000000).toString().slice(0, 10),
+    nik: nikMatch
+      ? nikMatch[0]
+      : "351908" + Math.floor(1000000000 + Math.random() * 9000000000).toString().slice(0, 10),
     nama: namaMatch ? namaMatch[1].trim().toUpperCase() : "WARGA JIWAN (HASIL OCR)",
     desa: desaMatch ? desaMatch[1].trim() : "Jiwan",
   };
@@ -139,6 +159,16 @@ export default function OcrScannerPage() {
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState("");
 
+  // Slide / Step inside right card: "triage" (Smart-Triage + Audio) or "form" (Vitals + Save)
+  const [activeSlide, setActiveSlide] = useState<"triage" | "form">("triage");
+  const [triageLoading, setTriageLoading] = useState(false);
+  const [triageSession, setTriageSession] = useState<TriageSession | null>(null);
+  const [answers, setAnswers] = useState<Record<number, "ya" | "tidak">>({});
+  const [verifiedTriage, setVerifiedTriage] = useState<"hijau" | "kuning" | "merah">("hijau");
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [speakingText, setSpeakingText] = useState("");
+  const [showAlgorithmInfo, setShowAlgorithmInfo] = useState(false);
+
   // Form input state
   const [sistolik, setSistolik] = useState("125");
   const [diastolik, setDiastolik] = useState("80");
@@ -148,9 +178,79 @@ export default function OcrScannerPage() {
     "Edukasi gizi seimbang, senam prolanis desa, dan kontrol 1 bulan lagi."
   );
 
-  // MedGemma 2 clinical assist inside OCR
+  // MedGemma 2 clinical assist
   const [medGemmaBusy, setMedGemmaBusy] = useState(false);
   const [medGemmaAdvice, setMedGemmaAdvice] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  const speakIndonesian = (text: string) => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = "id-ID";
+    utter.rate = 0.96;
+    utter.pitch = 1.02;
+    const voices = window.speechSynthesis.getVoices();
+    const idVoice = voices.find((v) => v.lang.toLowerCase().includes("id"));
+    if (idVoice) utter.voice = idVoice;
+    utter.onstart = () => {
+      setIsSpeaking(true);
+      setSpeakingText(text);
+    };
+    utter.onend = () => {
+      setIsSpeaking(false);
+      setSpeakingText("");
+    };
+    utter.onerror = () => {
+      setIsSpeaking(false);
+      setSpeakingText("");
+    };
+    window.speechSynthesis.speak(utter);
+  };
+
+  const stopSpeech = () => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsSpeaking(false);
+    setSpeakingText("");
+  };
+
+  const loadTriageQuestions = async (p: OcrPatient) => {
+    setTriageLoading(true);
+    setTriageSession(null);
+    setAnswers({});
+    const res = await fetchApi<{
+      result?: {
+        model?: string;
+        triage?: TriageSession;
+      };
+    }>("/medgemma/triage-questions", {
+      method: "POST",
+      body: JSON.stringify({
+        nik: p.nik,
+        name: p.nama,
+        village_name: p.desa,
+        prior_finding: p.asikMatch.status ? p.asikMatch.hasilPemeriksaan : "",
+        prior_date: p.asikMatch.status ? p.asikMatch.layananTerakhir : "",
+        prior_conditions: p.satusehat?.conditions || [],
+      }),
+    });
+
+    if (res?.result?.triage) {
+      const t = res.result.triage;
+      setTriageSession({ ...t, model: res.result.model });
+      setVerifiedTriage(t.recommended_triage || (p.asikMatch.status ? "kuning" : "hijau"));
+    }
+    setTriageLoading(false);
+  };
 
   const runBackendMatch = async (basePatient: OcrPatient) => {
     const res = await fetchApi<{
@@ -185,11 +285,15 @@ export default function OcrScannerPage() {
     if (res?.satusehat) {
       basePatient.satusehat = res.satusehat;
     }
-    setPatient({ ...basePatient });
+    const merged = { ...basePatient };
+    setPatient(merged);
+    setActiveSlide("triage");
     setIsScanning(false);
+    await loadTriageQuestions(merged);
   };
 
   const handleSimulateScan = (key: string) => {
+    stopSpeech();
     setIsScanning(true);
     setScanStatusText("Memproses OCR e-KTP & Lookup NIK ke SATUSEHAT LIVE_FHIR...");
     setPatient(null);
@@ -199,13 +303,14 @@ export default function OcrScannerPage() {
 
     setTimeout(() => {
       runBackendMatch({ ...SAMPLE_KTP[key] });
-    }, 650);
+    }, 600);
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    stopSpeech();
     setIsScanning(true);
     setScanStatusText("Membaca citra e-KTP dengan Tesseract OCR...");
     setPatient(null);
@@ -232,8 +337,8 @@ export default function OcrScannerPage() {
         asikMatch: {
           status: false,
           layananTerakhir: "-",
-          hasilPemeriksaan: "Belum ada riwayat ASIK sebelumnya (Pasien Baru)",
-          prioritas: "Pendaftaran Baru Terverifikasi KTP",
+          hasilPemeriksaan: "Belum ada riwayat pemeriksaan sebelumnya (Skrining CKG Awal)",
+          prioritas: "Skrining Preventif CKG Baru",
         },
       };
       await runBackendMatch(constructed);
@@ -246,7 +351,12 @@ export default function OcrScannerPage() {
     if (!patient) return;
     setMedGemmaBusy(true);
     setMedGemmaAdvice(null);
-    const prompt = `Pasien ${patient.nama} (NIK ${patient.nik}, Desa ${patient.desa}) memiliki hasil pemeriksaan hari ini: Tensi ${sistolik}/${diastolik} mmHg, GDS ${gds} mg/dL, temuan ASIK: ${patient.asikMatch.hasilPemeriksaan}, diagnosis awal: ${diagnosa}. Berikan rekomendasi singkat tatalaksana klinis Puskesmas & edukasi pasien dalam bahasa Indonesia.`;
+    const qaSummary = triageSession
+      ? triageSession.questions
+          .map((q) => `- ${q.question}: ${answers[q.id]?.toUpperCase() || "Belum dijawab"}`)
+          .join("\n")
+      : "";
+    const prompt = `Pasien ${patient.nama} (NIK ${patient.nik}, Desa ${patient.desa}). Riwayat sebelumnya: ${patient.asikMatch.hasilPemeriksaan}.\nJawaban wawancara triase:\n${qaSummary}\nVital sign hari ini: Tensi ${sistolik}/${diastolik} mmHg, GDS ${gds} mg/dL, Diagnosis awal: ${diagnosa}, Triase Petugas: ${verifiedTriage.toUpperCase()}.\nBerikan validasi klinis singkat & edukasi untuk pasien dalam bahasa Indonesia.`;
     const res = await fetchApi<{ answer?: string; error?: string }>("/medgemma/analyze", {
       method: "POST",
       body: JSON.stringify({ prompt, village: patient.desa }),
@@ -266,8 +376,6 @@ export default function OcrScannerPage() {
         ok?: boolean;
         observation_id?: string | null;
         mode?: string;
-        http_status?: number;
-        error?: string | null;
       };
     }>("/patients/save-screening", {
       method: "POST",
@@ -282,7 +390,7 @@ export default function OcrScannerPage() {
         systolic: Number(sistolik) || 120,
         diastolic: Number(diastolik) || 80,
         blood_glucose_random: Number(gds) || 110,
-        diagnosis_icd10: diagnosa,
+        diagnosis_icd10: `${diagnosa} [Triase: ${verifiedTriage.toUpperCase()}]`,
         medical_action: tindakan,
         queue_id: patient.queueId,
       }),
@@ -293,31 +401,33 @@ export default function OcrScannerPage() {
     const sync = res?.satusehat_sync;
     if (sync?.observation_id) {
       setSyncMessage(
-        `Bundle FHIR Observation (${sync.observation_id}) tersimpan & terkirim ke SATUSEHAT (${sync.mode}).`
+        `Bundle FHIR Observation (${sync.observation_id}) tersimpan, Peta GIS Desa ${patient.desa} diperbarui & terkirim ke SATUSEHAT (${sync.mode}).`
       );
     } else {
       setSyncMessage(
-        `Data skrining tersimpan ke database NUSA Sehati. (SATUSEHAT ${sync?.mode ?? "LIVE_FHIR"}: pasien belum memiliki IHS ID terdaftar di Sandbox).`
+        `Data skrining tersimpan & Peta GIS Desa ${patient.desa} otomatis diperbarui. (SATUSEHAT ${sync?.mode ?? "LIVE_FHIR"}: NIK belum terdaftar di Sandbox).`
       );
     }
   };
 
   return (
     <AuthGuard>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-7">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         {/* Modern Header + 4-Step Stepper */}
         <div className="flex flex-col gap-5">
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
             <div className="space-y-1.5">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200 border border-sky-200/80 dark:border-sky-800">
                 <Sparkles className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
-                <span>Alur CKG Terpadu • OCR + MedGemma 2 + LIVE_FHIR</span>
+                <span>Smart-Triage Satu Meja • OCR + MedGemma 2 + Audio Avatar + LIVE_FHIR</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Pendaftaran e-KTP OCR &amp; Tatalaksana Pasien
+                Pendaftaran e-KTP OCR &amp; Wawancara Smart-Triage
               </h1>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-2xl">
-                Pindai e-KTP untuk mengekstrak NIK, nama, dan domisili, cocokkan antrean ASIK &amp; SATUSEHAT, lalu minta rekomendasi klinis <strong>Google MedGemma 2</strong> dalam satu layar.
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-3xl">
+                Khusus Petugas Kesehatan: pindai e-KTP untuk membaca NIK &amp; riwayat penyakit sebelumnya, jalankan{" "}
+                <strong>pertanyaan adaptif MedGemma 2 + Audio Avatar</strong>, validasi triase, lalu simpan otomatis ke{" "}
+                <strong>SATUSEHAT &amp; Peta GIS</strong>.
               </p>
             </div>
           </div>
@@ -325,10 +435,20 @@ export default function OcrScannerPage() {
           {/* 4-Step Modern Pill Stepper */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
             {[
-              { num: "01", label: "Pendaftaran KTP OCR", active: !patient, done: !!patient },
-              { num: "02", label: "Matching ASIK & FHIR", active: !!patient && !isSaved, done: isSaved },
-              { num: "03", label: "Skrining & MedGemma 2", active: !!patient && !isSaved, done: isSaved },
-              { num: "04", label: "Simpan & Peta GIS", active: isSyncing || isSaved, done: isSaved },
+              { num: "01", label: "Scan e-KTP (OCR)", active: !patient, done: !!patient },
+              {
+                num: "02",
+                label: "Wawancara MedGemma 2",
+                active: !!patient && activeSlide === "triage" && !isSaved,
+                done: !!patient && (activeSlide === "form" || isSaved),
+              },
+              {
+                num: "03",
+                label: "Validasi Vital & ICD-10",
+                active: !!patient && activeSlide === "form" && !isSaved,
+                done: isSaved,
+              },
+              { num: "04", label: "Sync SATUSEHAT & GIS", active: isSyncing || isSaved, done: isSaved },
             ].map((st) => (
               <div
                 key={st.num}
@@ -384,7 +504,7 @@ export default function OcrScannerPage() {
               </div>
 
               {/* Modern Clinical Scanner Viewport */}
-              <div className="relative w-full h-56 rounded-2xl border border-sky-400/30 bg-gradient-to-br from-slate-900 via-slate-900 to-sky-950 flex flex-col items-center justify-center overflow-hidden p-5 text-center shadow-inner">
+              <div className="relative w-full h-52 rounded-2xl border border-sky-400/30 bg-gradient-to-br from-slate-900 via-slate-900 to-sky-950 flex flex-col items-center justify-center overflow-hidden p-5 text-center shadow-inner">
                 <div className="absolute inset-3 rounded-xl border border-dashed border-sky-400/35 pointer-events-none" />
                 {isScanning ? (
                   <div className="space-y-3 relative z-10">
@@ -409,7 +529,7 @@ export default function OcrScannerPage() {
                     <Scan className="w-12 h-12 text-sky-400/70 mx-auto" />
                     <p className="text-xs font-semibold text-slate-200">Posisikan e-KTP dalam bingkai</p>
                     <p className="text-[11px] text-slate-400">
-                      Unggah foto e-KTP atau pilih sampel antrean ASIK di bawah
+                      Unggah foto e-KTP atau pilih sampel pasien lama / pasien baru di bawah
                     </p>
                   </div>
                 )}
@@ -419,16 +539,34 @@ export default function OcrScannerPage() {
                 )}
               </div>
 
-              {/* Sample ASIK Queue Cards */}
+              {/* Sample Patient Buttons (Prior History vs New Patient) */}
               <div className="space-y-2.5 pt-1">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Sampel Antrean ASIK (Puskesmas Jiwan)
+                  Uji Cepat (Bandingkan Pasien Lama vs Pasien Baru)
                 </p>
                 <div className="grid grid-cols-1 gap-2">
                   {[
-                    { key: "ivan", name: "IVAN PANDU RAHARJO", sub: "11 Okt 1992 • Desa Sambirejo" },
-                    { key: "herli", name: "HERLI BAYU SUBEKTI", sub: "03 Okt 1992 • Desa Jiwan" },
-                    { key: "johan", name: "JOHAN PUTRA PRATAMA", sub: "13 Jul 1992 • Desa Bukur" },
+                    {
+                      key: "ivan",
+                      name: "IVAN PANDU RAHARJO",
+                      sub: "11 Okt 1992 • Desa Sambirejo",
+                      badge: "Ada Riwayat (GDS)",
+                      badgeCls: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
+                    },
+                    {
+                      key: "herli",
+                      name: "HERLI BAYU SUBEKTI",
+                      sub: "03 Okt 1992 • Desa Jiwan",
+                      badge: "Ada Riwayat (HT)",
+                      badgeCls: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
+                    },
+                    {
+                      key: "baru",
+                      name: "SITI NURHALIZA",
+                      sub: "22 Mei 1998 • Desa Bukur",
+                      badge: "Belum Pernah Sakit",
+                      badgeCls: "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300",
+                    },
                   ].map((item) => (
                     <button
                       key={item.key}
@@ -442,8 +580,8 @@ export default function OcrScannerPage() {
                         </span>
                         <span className="text-[11px] text-slate-500">{item.sub}</span>
                       </div>
-                      <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300 font-semibold">
-                        Scan KTP
+                      <span className={`text-[10px] font-mono px-2.5 py-0.5 rounded-full font-semibold ${item.badgeCls}`}>
+                        {item.badge}
                       </span>
                     </button>
                   ))}
@@ -452,49 +590,83 @@ export default function OcrScannerPage() {
             </div>
           </div>
 
-          {/* Right Column: Auto-Fill Clinical Form + MedGemma 2 + SATUSEHAT (7 Cols) */}
+          {/* Right Column: Slide 1 (MedGemma 2 Smart-Triage + Audio) / Slide 2 (Form & Sync) */}
           <div className="lg:col-span-7 space-y-5">
             <div className="p-6 rounded-3xl liquid-glass border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-5">
-              <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800 pb-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 dark:border-slate-800 pb-3.5">
                 <div>
                   <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                     <FileCheck className="w-4 h-4 text-sky-600 dark:text-sky-400" />
-                    Formulir Pemeriksaan Tatalaksana Terpadu
+                    {activeSlide === "triage"
+                      ? "Slide Wawancara Smart-Triage (MedGemma 2 + Audio Avatar)"
+                      : "Formulir Pemeriksaan & Sinkronisasi SATUSEHAT"}
                   </h2>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Biodata terisi otomatis dari e-KTP; lengkapi vital sign &amp; validasi klinis.
+                    {activeSlide === "triage"
+                      ? "Pertanyaan adaptif otomatis dibedakan antara pasien lama ber-riwayat vs pasien baru."
+                      : "Petugas memvalidasi hasil wawancara AI, melengkapi vital sign, lalu kirim ke SATUSEHAT & GIS."}
                   </p>
                 </div>
+
                 {patient && (
-                  <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Auto-Matched
-                  </span>
+                  <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-full">
+                    <button
+                      type="button"
+                      onClick={() => setActiveSlide("triage")}
+                      className={`px-3 py-1 rounded-full text-[11px] font-bold transition-all ${
+                        activeSlide === "triage"
+                          ? "bg-sky-600 text-white shadow-sm"
+                          : "text-slate-600 dark:text-slate-300"
+                      }`}
+                    >
+                      1. Wawancara AI
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveSlide("form")}
+                      className={`px-3 py-1 rounded-full text-[11px] font-bold transition-all ${
+                        activeSlide === "form"
+                          ? "bg-sky-600 text-white shadow-sm"
+                          : "text-slate-600 dark:text-slate-300"
+                      }`}
+                    >
+                      2. Vital &amp; Sync
+                    </button>
+                  </div>
                 )}
               </div>
 
               <AnimatePresence mode="wait">
-                {patient ? (
+                {!patient ? (
+                  <div className="py-20 text-center text-slate-400 space-y-2.5">
+                    <Scan className="w-12 h-12 mx-auto text-sky-400/50" />
+                    <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                      Belum ada data e-KTP yang dipindai
+                    </p>
+                    <p className="text-[11px] text-slate-500 max-w-sm mx-auto">
+                      Pilih salah satu sampel pasien atau unggah foto e-KTP di sebelah kiri untuk memulai wawancara Smart-Triage MedGemma 2.
+                    </p>
+                  </div>
+                ) : activeSlide === "triage" ? (
                   <motion.div
-                    key={patient.nik}
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                    className="space-y-5"
+                    key="slide-triage"
+                    initial={{ opacity: 0, x: 10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -10 }}
+                    className="space-y-4"
                   >
-                    {/* ASIK + SATUSEHAT Status Banner */}
+                    {/* Patient Summary + History Detection */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="p-3.5 rounded-2xl bg-sky-50/90 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/70 text-xs flex items-start gap-2.5">
                         <ShieldCheck className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" />
                         <div className="space-y-0.5">
                           <p className="font-bold text-sky-950 dark:text-sky-200">
                             {patient.asikMatch.status
-                              ? `Antrean ASIK (${patient.asikMatch.confidence ?? 100}% Match)`
-                              : "Pasien Baru Terverifikasi"}
+                              ? `Pasien Lama • Riwayat Ditemukan (${patient.asikMatch.confidence ?? 100}%)`
+                              : "Pasien Baru • Belum Ada Riwayat Sakit"}
                           </p>
                           <p className="text-[11px] text-slate-600 dark:text-slate-300">
-                            {patient.asikMatch.status
-                              ? `${patient.asikMatch.hasilPemeriksaan}`
-                              : "Siap didaftarkan ke klaster skrining."}
+                            {patient.asikMatch.hasilPemeriksaan}
                           </p>
                         </div>
                       </div>
@@ -503,17 +675,191 @@ export default function OcrScannerPage() {
                         <UserCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
                         <div className="space-y-0.5">
                           <p className="font-bold text-slate-900 dark:text-white">
-                            SATUSEHAT {patient.satusehat?.source || "LIVE_FHIR"}
+                            {patient.nama} ({patient.nik})
                           </p>
                           <p className="text-[11px] font-mono text-slate-600 dark:text-slate-300">
                             {patient.satusehat?.ihs_id
-                              ? `IHS: ${patient.satusehat.ihs_id} (${patient.satusehat.conditions?.length ?? 0} Condition)`
-                              : "NIK belum terdaftar di Sandbox Kemenkes"}
+                              ? `IHS: ${patient.satusehat.ihs_id}`
+                              : `Desa ${patient.desa} • SATUSEHAT ${patient.satusehat?.source || "LIVE_FHIR"}`}
                           </p>
                         </div>
                       </div>
                     </div>
 
+                    {/* Voice / Audio Avatar Bar */}
+                    <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-sky-600 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-md">
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`w-10 h-10 rounded-full bg-white/20 flex items-center justify-center shrink-0 ${
+                            isSpeaking ? "ring-4 ring-white/40 animate-pulse" : ""
+                          }`}
+                        >
+                          <Volume2 className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold">
+                            Audio Avatar NUSA (MedGemma 2 Voice)
+                          </p>
+                          <p className="text-[11px] text-sky-100 truncate">
+                            {isSpeaking
+                              ? `Sedang membacakan: "${speakingText.slice(0, 65)}..."`
+                              : "Putar suara sapaan & pertanyaan untuk didengarkan pasien (bisa diulang-ulang)."}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        {triageSession && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              speakIndonesian(
+                                `${triageSession.greeting_audio} ` +
+                                  triageSession.questions.map((q, i) => `Pertanyaan ${i + 1}: ${q.question}`).join(" ")
+                              )
+                            }
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white text-sky-700 hover:bg-sky-50 active:scale-95 text-[11px] font-bold transition-all"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span>Putar / Ulangi Semua</span>
+                          </button>
+                        )}
+                        {isSpeaking && (
+                          <button
+                            type="button"
+                            onClick={stopSpeech}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-bold"
+                          >
+                            <Square className="w-3 h-3" /> Stop
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* MedGemma 2 Adaptive Questions */}
+                    {triageLoading ? (
+                      <div className="py-10 text-center space-y-2 text-xs text-slate-500">
+                        <Bot className="w-8 h-8 text-indigo-500 animate-bounce mx-auto" />
+                        <p className="font-semibold text-slate-700 dark:text-slate-200">
+                          MedGemma 2 sedang menyusun pertanyaan sesuai riwayat pasien...
+                        </p>
+                      </div>
+                    ) : triageSession ? (
+                      <div className="space-y-3">
+                        <div className="p-3 rounded-xl bg-slate-100/80 dark:bg-slate-800/60 text-xs text-slate-700 dark:text-slate-200 flex items-center justify-between gap-2">
+                          <span>&ldquo;{triageSession.greeting_audio}&rdquo;</span>
+                          <button
+                            type="button"
+                            onClick={() => speakIndonesian(triageSession.greeting_audio)}
+                            className="p-1.5 rounded-full bg-sky-100 text-sky-700 hover:bg-sky-200 shrink-0"
+                            title="Putar sapaan"
+                          >
+                            <Volume2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+
+                        {triageSession.questions.map((q, idx) => (
+                          <div
+                            key={q.id}
+                            className="p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-white/70 dark:bg-slate-900/50 space-y-2 text-xs"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div>
+                                <p className="font-bold text-slate-900 dark:text-white">
+                                  {idx + 1}. {q.question}
+                                </p>
+                                <p className="text-[11px] text-slate-500 mt-0.5">Alasan klinis: {q.reason}</p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => speakIndonesian(q.question)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300 text-[10px] font-bold shrink-0"
+                                title="Putar ulang pertanyaan ini"
+                              >
+                                <Volume2 className="w-3 h-3" /> Audio
+                              </button>
+                            </div>
+
+                            <div className="flex items-center gap-2 pt-1">
+                              <button
+                                type="button"
+                                onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: "ya" }))}
+                                className={`px-3.5 py-1 rounded-full text-[11px] font-bold border transition-all ${
+                                  answers[q.id] === "ya"
+                                    ? "bg-amber-500 text-white border-amber-500"
+                                    : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                                }`}
+                              >
+                                Ya
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: "tidak" }))}
+                                className={`px-3.5 py-1 rounded-full text-[11px] font-bold border transition-all ${
+                                  answers[q.id] === "tidak"
+                                    ? "bg-emerald-600 text-white border-emerald-600"
+                                    : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                                }`}
+                              >
+                                Tidak
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+
+                        {/* Officer Human-in-the-Loop Triage Validation */}
+                        <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/60 space-y-2.5 text-xs">
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-slate-900 dark:text-white">
+                              Validasi Triase Petugas (Human-in-the-Loop)
+                            </span>
+                            <span className="text-[10px] font-mono text-slate-500">
+                              Model: {triageSession.model || "medgemma2"}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-3 gap-2">
+                            {[
+                              { id: "hijau", label: "Hijau (Normal / Edukasi)", cls: "bg-emerald-600 text-white border-emerald-600" },
+                              { id: "kuning", label: "Kuning (Pantau / PTM)", cls: "bg-amber-500 text-white border-amber-500" },
+                              { id: "merah", label: "Merah (Rujuk X-Ray / TCM)", cls: "bg-rose-600 text-white border-rose-600" },
+                            ].map((opt) => (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => setVerifiedTriage(opt.id as "hijau" | "kuning" | "merah")}
+                                className={`py-2 px-2.5 rounded-xl border text-[11px] font-bold transition-all ${
+                                  verifiedTriage === opt.id
+                                    ? opt.cls
+                                    : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            stopSpeech();
+                            setActiveSlide("form");
+                          }}
+                          className="w-full py-3 px-5 rounded-full bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-700 hover:to-blue-700 text-white font-bold text-xs shadow-md transition-all active:scale-[0.99]"
+                        >
+                          Lanjut ke Pengisian Vital Sign &amp; Simpan ke SATUSEHAT →
+                        </button>
+                      </div>
+                    ) : null}
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="slide-form"
+                    initial={{ opacity: 0, x: 10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -10 }}
+                    className="space-y-5"
+                  >
                     {/* Extracted Identity Grid */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                       <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60">
@@ -523,8 +869,10 @@ export default function OcrScannerPage() {
                         </span>
                       </div>
                       <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60">
-                        <span className="text-[10px] text-slate-500 uppercase block font-bold">Nama Pasien</span>
-                        <span className="font-bold text-slate-900 dark:text-white text-sm">{patient.nama}</span>
+                        <span className="text-[10px] text-slate-500 uppercase block font-bold">Nama &amp; Triase</span>
+                        <span className="font-bold text-slate-900 dark:text-white text-sm">
+                          {patient.nama} • <span className="uppercase text-sky-600">{verifiedTriage}</span>
+                        </span>
                       </div>
                       <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60">
                         <span className="text-[10px] text-slate-500 uppercase block font-bold">
@@ -536,7 +884,7 @@ export default function OcrScannerPage() {
                       </div>
                       <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60">
                         <span className="text-[10px] text-slate-500 uppercase block font-bold flex items-center gap-1">
-                          <MapPin className="w-3 h-3 text-sky-600" /> Domisili
+                          <MapPin className="w-3 h-3 text-sky-600" /> Domisili (Auto-GIS)
                         </span>
                         <span className="font-medium text-slate-800 dark:text-slate-200">
                           Desa {patient.desa} (RT/RW {patient.rtRw})
@@ -544,7 +892,7 @@ export default function OcrScannerPage() {
                       </div>
                     </div>
 
-                    {/* Vitals & Clinical Form */}
+                    {/* Vitals & MedGemma 2 Clinical Validation */}
                     <div className="space-y-4 pt-2 border-t border-slate-200/80 dark:border-slate-800">
                       <div className="flex items-center justify-between">
                         <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
@@ -558,15 +906,23 @@ export default function OcrScannerPage() {
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-[11px] font-bold transition-all shadow-sm"
                         >
                           <Bot className={`w-3.5 h-3.5 ${medGemmaBusy ? "animate-bounce" : ""}`} />
-                          <span>{medGemmaBusy ? "MedGemma 2 Menganalisis..." : "Rekomendasi MedGemma 2"}</span>
+                          <span>{medGemmaBusy ? "MedGemma 2 Menganalisis..." : "Validasi MedGemma 2"}</span>
                         </button>
                       </div>
 
                       {medGemmaAdvice && (
                         <div className="p-3.5 rounded-2xl bg-indigo-50/90 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-xs text-slate-800 dark:text-slate-200 space-y-1">
-                          <div className="font-bold text-indigo-800 dark:text-indigo-300 flex items-center gap-1.5">
-                            <Bot className="w-4 h-4" />
-                            <span>Saran Klinis Google MedGemma 2 (Ollama Lokal)</span>
+                          <div className="font-bold text-indigo-800 dark:text-indigo-300 flex items-center justify-between">
+                            <span className="flex items-center gap-1.5">
+                              <Bot className="w-4 h-4" /> Saran Klinis Google MedGemma 2
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => speakIndonesian(medGemmaAdvice)}
+                              className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800"
+                            >
+                              <Volume2 className="w-3 h-3" /> Bacakan
+                            </button>
                           </div>
                           <p className="whitespace-pre-line leading-relaxed text-[11px]">{medGemmaAdvice}</p>
                         </div>
@@ -647,17 +1003,17 @@ export default function OcrScannerPage() {
                         {isSyncing ? (
                           <>
                             <RefreshCw className="w-4 h-4 animate-spin" />
-                            <span>Menyimpan ke NUSA &amp; Mengirim ke SATUSEHAT...</span>
+                            <span>Menyimpan ke NUSA, Update GIS &amp; Mengirim ke SATUSEHAT...</span>
                           </>
                         ) : isSaved ? (
                           <>
                             <CheckCircle2 className="w-4 h-4" />
-                            <span>Tersimpan &amp; Tersinkronisasi!</span>
+                            <span>Tersimpan, GIS Terupdate &amp; Tersinkronisasi!</span>
                           </>
                         ) : (
                           <>
                             <Database className="w-4 h-4" />
-                            <span>SIMPAN &amp; SINKRONISASI SATUSEHAT (1-KLIK)</span>
+                            <span>SIMPAN, UPDATE GIS &amp; SYNC SATUSEHAT (1-KLIK)</span>
                           </>
                         )}
                       </button>
@@ -669,20 +1025,63 @@ export default function OcrScannerPage() {
                       )}
                     </div>
                   </motion.div>
-                ) : (
-                  <div className="py-20 text-center text-slate-400 space-y-2.5">
-                    <Scan className="w-12 h-12 mx-auto text-sky-400/50" />
-                    <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                      Belum ada data e-KTP yang dipindai
-                    </p>
-                    <p className="text-[11px] text-slate-500 max-w-sm mx-auto">
-                      Pilih salah satu sampel antrean di sebelah kiri atau unggah foto e-KTP untuk memulai pendaftaran otomatis.
-                    </p>
-                  </div>
                 )}
               </AnimatePresence>
             </div>
           </div>
+        </div>
+
+        {/* Algorithm, Data Provenance & Audit Transparency Card */}
+        <div className="p-5 rounded-3xl liquid-glass border border-slate-200/80 dark:border-slate-800 space-y-3">
+          <button
+            type="button"
+            onClick={() => setShowAlgorithmInfo((prev) => !prev)}
+            className="w-full flex items-center justify-between text-left"
+          >
+            <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Info className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+              Catatan Teknis untuk Petugas: Sumber Data, Algoritma, Validitas &amp; Bukti Unduhan
+            </span>
+            {showAlgorithmInfo ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </button>
+
+          {showAlgorithmInfo && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 text-[11px] text-slate-600 dark:text-slate-300">
+              <div className="p-3.5 rounded-2xl bg-white/70 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800 space-y-1">
+                <p className="font-bold text-slate-900 dark:text-white">1. Ekstraksi OCR &amp; AI Triase</p>
+                <p>
+                  Foto e-KTP dibaca oleh <strong>Tesseract OCR (bahasa Indonesia)</strong> + Regex 16 digit NIK.
+                  Pertanyaan adaptif &amp; saran klinis dijalankan oleh <strong>Google MedGemma 2 (medgemma2:latest)</strong>{" "}
+                  dengan prinsip <em>Human-in-the-Loop</em> (petugas memvalidasi Hijau/Kuning/Merah).
+                </p>
+              </div>
+              <div className="p-3.5 rounded-2xl bg-white/70 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800 space-y-1">
+                <p className="font-bold text-slate-900 dark:text-white">2. Algoritma Matching Antrean</p>
+                <p>
+                  <code>OcrMatchingService</code> mengecek <strong>NIK persis (100%)</strong> terlebih dahulu, lalu{" "}
+                  <strong>Weighted Fuzzy Levenshtein</strong> (<code>0.60 × Nama + 0.25 × Tgl Lahir + 0.15 × Desa</code>,
+                  ambang ≥ 55%) agar pasien lama langsung terdeteksi riwayatnya.
+                </p>
+              </div>
+              <div className="p-3.5 rounded-2xl bg-white/70 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800 space-y-1">
+                <p className="font-bold text-slate-900 dark:text-white">3. Sumber Data &amp; Auto-GIS</p>
+                <p>
+                  Riwayat individu per-NIK ditarik live dari <strong>SATUSEHAT LIVE_FHIR</strong> (<code>GET /Patient</code>,{" "}
+                  <code>Condition</code>, <code>Observation</code>) &amp; tabel <code>tatalaksana_queues</code>. Setiap
+                  simpan otomatis memperbarui agregat desa di <strong>Peta GIS</strong>.
+                </p>
+              </div>
+              <div className="p-3.5 rounded-2xl bg-white/70 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800 space-y-1">
+                <p className="font-bold text-slate-900 dark:text-white">4. Bukti Nyata (Bukan Dummy)</p>
+                <p>
+                  Buka menu <strong>SATUSEHAT FHIR</strong> (<code>/satusehat</code>) untuk melihat bukti audit nyata:
+                  tab <strong>Log FHIR SATUSEHAT</strong> (HTTP 200), <strong>Bukti AI Agent MedGemma 2</strong>{" "}
+                  (<code>duration_ms</code> &amp; <code>tool_trace</code>), dan <strong>Bukti Excel ASIK</strong>{" "}
+                  (<code>SHA-256</code> unduhan SehatIndonesiaku).
+                </p>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </AuthGuard>

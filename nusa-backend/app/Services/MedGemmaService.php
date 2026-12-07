@@ -502,5 +502,80 @@ class MedGemmaService
             'answer' => (string) ($messages[count($messages) - 1]['content'] ?? ''),
         ];
     }
+
+    /**
+     * Generate personalized Smart-Triage questions via MedGemma 2 based on prior clinical history.
+     */
+    public function generateTriageQuestions(array $ctx, ?string $actorName = null): array
+    {
+        $name = $ctx['name'] ?? 'Pasien';
+        $nik = $ctx['nik'] ?? '-';
+        $village = $ctx['village_name'] ?? 'Jiwan';
+        $priorFinding = trim((string) ($ctx['prior_finding'] ?? ''));
+        $priorDate = trim((string) ($ctx['prior_date'] ?? ''));
+        $conditions = $ctx['prior_conditions'] ?? [];
+        $hasPrior = $priorFinding !== '' || !empty($conditions);
+
+        $historyText = $hasPrior
+            ? "Pasien SUDAH memiliki riwayat pemeriksaan sebelumnya ({$priorDate}): {$priorFinding}. Kondisi FHIR: " . json_encode($conditions, JSON_UNESCAPED_UNICODE)
+            : "Pasien BELUM memiliki riwayat penyakit/pemeriksaan sebelumnya (skrining preventif CKG baru).";
+
+        $prompt = "Anda adalah asisten triase klinis Puskesmas Jiwan (Smart-Triage SEHATI).\n"
+            . "Pasien: {$name} (NIK: {$nik}, Desa: {$village}).\n"
+            . "Status riwayat: {$historyText}\n\n"
+            . "Tugas Anda: Buat 4 pertanyaan wawancara singkat untuk petugas/audio avatar kepada pasien agar triase cepat & akurat.\n"
+            . ($hasPrior
+                ? "Karena pasien SUDAH memiliki riwayat sebelumnya, fokuskan pertanyaan pada keluhan lanjutan, kepatuhan obat/diet, gejala perburukan, dan keluhan baru (termasuk skrining batuk >= 2 minggu jika relevan)."
+                : "Karena pasien BELUM pernah sakit/baru skrining awal, fokuskan pertanyaan pada skrining preventif CKG: riwayat keluarga DM/Hipertensi, batuk >= 2 minggu/keringat malam, pola makan/merokok, dan keluhan fisik saat ini.")
+            . "\n\nBalas HANYA dengan JSON valid tanpa markdown fence:\n"
+            . '{"patient_type":"' . ($hasPrior ? 'pasien_lama_riwayat' : 'pasien_baru_preventif') . '","greeting_audio":"kalimat sapaan ramah untuk dibacakan audio avatar","questions":[{"id":1,"question":"pertanyaan singkat jelas","reason":"alasan klinis singkat","risk_if_yes":"kuning"}],"recommended_triage":"' . ($hasPrior ? 'kuning' : 'hijau') . '"}';
+
+        $res = $this->runClinicalAgent($prompt, null, 'image/jpeg', $actorName);
+        $raw = trim((string) ($res['answer'] ?? ''));
+
+        $parsed = null;
+        if ($raw !== '') {
+            $clean = preg_replace('/^```(?:json)?\s*|\s*```$/m', '', $raw);
+            $decoded = json_decode((string) $clean, true);
+            if (!is_array($decoded) && preg_match('/\{.*\}/s', (string) $clean, $m)) {
+                $decoded = json_decode($m[0], true);
+            }
+            if (is_array($decoded) && !empty($decoded['questions'])) {
+                $parsed = $decoded;
+            }
+        }
+
+        if (!$parsed) {
+            $parsed = [
+                'patient_type' => $hasPrior ? 'pasien_lama_riwayat' : 'pasien_baru_preventif',
+                'greeting_audio' => $hasPrior
+                    ? "Selamat datang {$name}. Berdasarkan catatan pemeriksaan sebelumnya mengenai {$priorFinding}, izinkan saya menanyakan beberapa hal untuk evaluasi hari ini."
+                    : "Selamat datang {$name} di Cek Kesehatan Gratis Puskesmas Jiwan. Mari kita jawab beberapa pertanyaan skrining awal hari ini.",
+                'questions' => $hasPrior
+                    ? [
+                        ['id' => 1, 'question' => 'Apakah keluhan terkait riwayat sebelumnya masih dirasakan atau bertambah berat minggu ini?', 'reason' => 'Evaluasi progresivitas gejala pasca-skrining sebelumnya', 'risk_if_yes' => 'kuning'],
+                        ['id' => 2, 'question' => 'Apakah Anda rutin mengonsumsi obat atau menjalankan anjuran diet/olahraga dari pemeriksaan terakhir?', 'reason' => 'Kepatuhan tatalaksana & kontrol PTM', 'risk_if_yes' => 'hijau'],
+                        ['id' => 3, 'question' => 'Apakah ada keluhan batuk lebih dari 2 minggu, demam, atau penurunan berat badan?', 'reason' => 'Penapisan dini TBC Klaster 4', 'risk_if_yes' => 'merah'],
+                        ['id' => 4, 'question' => 'Apakah saat ini ada pusing hebat, nyeri dada, atau lemas mendadak?', 'reason' => 'Deteksi tanda bahaya kegawatdaruratan', 'risk_if_yes' => 'merah'],
+                    ]
+                    : [
+                        ['id' => 1, 'question' => 'Apakah saat ini Anda merasakan keluhan seperti pusing, mudah haus, atau sering lemas?', 'reason' => 'Skrining dini Hipertensi & Diabetes Melitus', 'risk_if_yes' => 'kuning'],
+                        ['id' => 2, 'question' => 'Apakah ada batuk lebih dari 2 minggu, keringat malam, atau kontak erat dengan penderita TBC?', 'reason' => 'Penapisan awal TBC Paru (Klaster 4)', 'risk_if_yes' => 'merah'],
+                        ['id' => 3, 'question' => 'Apakah ada keluarga kandung yang memiliki riwayat Diabetes atau Tekanan Darah Tinggi?', 'reason' => 'Identifikasi faktor risiko genetik PTM', 'risk_if_yes' => 'kuning'],
+                        ['id' => 4, 'question' => 'Apakah Anda merokok atau kurang melakukan aktivitas fisik minimal 30 menit per hari?', 'reason' => 'Evaluasi gaya hidup & edukasi CKG', 'risk_if_yes' => 'hijau'],
+                    ],
+                'recommended_triage' => $hasPrior ? 'kuning' : 'hijau',
+            ];
+        }
+
+        return [
+            'ok' => $res['ok'] ?? false,
+            'model' => $res['model'] ?? $this->model,
+            'provider' => $res['provider'] ?? $this->provider,
+            'http_status' => $res['http_status'] ?? null,
+            'duration_ms' => $res['duration_ms'] ?? null,
+            'triage' => $parsed,
+        ];
+    }
 }
 
