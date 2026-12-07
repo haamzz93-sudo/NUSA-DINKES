@@ -68,9 +68,15 @@ class PatientController extends Controller
             ]);
         }
 
+        $priorScreenings = ScreeningRecord::where('patient_id', $patient->id)
+            ->orderByDesc('id')
+            ->limit(5)
+            ->get(['id', 'systolic', 'diastolic', 'blood_glucose_random', 'diagnosis_icd10', 'medical_action', 'created_at']);
+
         return response()->json([
             'patient' => $patient,
             'queue_match' => $queueMatch,
+            'prior_screenings' => $priorScreenings,
             'satusehat' => $fhirData,
         ]);
     }

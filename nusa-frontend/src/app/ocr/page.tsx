@@ -56,6 +56,16 @@ interface TriageSession {
   model?: string;
 }
 
+interface PriorScreening {
+  id: number;
+  systolic: number | null;
+  diastolic: number | null;
+  blood_glucose_random: number | null;
+  diagnosis_icd10: string | null;
+  medical_action: string | null;
+  created_at: string;
+}
+
 interface OcrPatient {
   nik: string;
   nama: string;
@@ -66,6 +76,7 @@ interface OcrPatient {
   desa: string;
   rtRw: string;
   queueId?: number;
+  priorScreenings?: PriorScreening[];
   satusehat?: {
     ok?: boolean;
     source?: string;
@@ -164,6 +175,7 @@ export default function OcrScannerPage() {
   const [triageLoading, setTriageLoading] = useState(false);
   const [triageSession, setTriageSession] = useState<TriageSession | null>(null);
   const [answers, setAnswers] = useState<Record<number, "ya" | "tidak">>({});
+  const [answerNotes, setAnswerNotes] = useState<Record<number, string>>({});
   const [verifiedTriage, setVerifiedTriage] = useState<"hijau" | "kuning" | "merah">("hijau");
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [speakingText, setSpeakingText] = useState("");
@@ -227,6 +239,7 @@ export default function OcrScannerPage() {
     setTriageLoading(true);
     setTriageSession(null);
     setAnswers({});
+    setAnswerNotes({});
     const res = await fetchApi<{
       result?: {
         model?: string;
@@ -258,6 +271,7 @@ export default function OcrScannerPage() {
         confidence: number;
         queue: { id: number; last_service_date: string; exam_result: string; cluster: string };
       };
+      prior_screenings?: PriorScreening[];
       satusehat?: OcrPatient["satusehat"];
     }>("/patients/scan-match", {
       method: "POST",
@@ -284,6 +298,9 @@ export default function OcrScannerPage() {
     }
     if (res?.satusehat) {
       basePatient.satusehat = res.satusehat;
+    }
+    if (res?.prior_screenings) {
+      basePatient.priorScreenings = res.prior_screenings;
     }
     const merged = { ...basePatient };
     setPatient(merged);
@@ -353,7 +370,11 @@ export default function OcrScannerPage() {
     setMedGemmaAdvice(null);
     const qaSummary = triageSession
       ? triageSession.questions
-          .map((q) => `- ${q.question}: ${answers[q.id]?.toUpperCase() || "Belum dijawab"}`)
+          .map((q) => {
+            const yn = answers[q.id]?.toUpperCase() || "Belum dipilih";
+            const note = answerNotes[q.id]?.trim();
+            return `- ${q.question}: ${yn}${note ? ` (Keterangan pasien: ${note})` : ""}`;
+          })
           .join("\n")
       : "";
     const prompt = `Pasien ${patient.nama} (NIK ${patient.nik}, Desa ${patient.desa}). Riwayat sebelumnya: ${patient.asikMatch.hasilPemeriksaan}.\nJawaban wawancara triase:\n${qaSummary}\nVital sign hari ini: Tensi ${sistolik}/${diastolik} mmHg, GDS ${gds} mg/dL, Diagnosis awal: ${diagnosa}, Triase Petugas: ${verifiedTriage.toUpperCase()}.\nBerikan validasi klinis singkat & edukasi untuk pasien dalam bahasa Indonesia.`;
@@ -686,9 +707,63 @@ export default function OcrScannerPage() {
                       </div>
                     </div>
 
-                    {/* Voice / Audio Avatar Bar */}
-                    <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-sky-600 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-md">
-                      <div className="flex items-center gap-3">
+                    {/* Doctor / Clinical History Summary Card (Sakit Sebelumnya) */}
+                    <div className="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 space-y-2 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-bold text-amber-950 dark:text-amber-200 flex items-center gap-1.5">
+                          <Activity className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                          Riwayat Penyakit &amp; Analisis Dokter Sebelumnya
+                        </span>
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200">
+                          {patient.priorScreenings?.length
+                            ? `${patient.priorScreenings.length} Kunjungan DB`
+                            : patient.asikMatch.status
+                            ? `ASIK: ${patient.asikMatch.layananTerakhir}`
+                            : "Pasien Baru"}
+                        </span>
+                      </div>
+
+                      {patient.priorScreenings && patient.priorScreenings.length > 0 ? (
+                        <div className="space-y-1.5">
+                          {patient.priorScreenings.slice(0, 3).map((rec) => (
+                            <div
+                              key={rec.id}
+                              className="p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/60 border border-amber-200/60 dark:border-amber-800/40 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-[11px]"
+                            >
+                              <div>
+                                <p className="font-bold text-slate-900 dark:text-white">
+                                  {rec.diagnosis_icd10 || "Pemeriksaan Umum"}
+                                </p>
+                                <p className="text-slate-600 dark:text-slate-300">
+                                  {rec.medical_action || "Tidak ada catatan tindakan."}
+                                </p>
+                              </div>
+                              <div className="font-mono text-[10px] text-slate-500 shrink-0">
+                                Tensi: {rec.systolic ?? "-"}/{rec.diastolic ?? "-"} • GDS: {rec.blood_glucose_random ?? "-"} mg/dL
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : patient.satusehat?.conditions && patient.satusehat.conditions.length > 0 ? (
+                        <div className="space-y-1">
+                          {patient.satusehat.conditions.map((c, i) => (
+                            <p key={i} className="text-[11px] font-semibold text-slate-800 dark:text-slate-200">
+                              • [{c.code || "ICD-10"}] {c.display || "Diagnosis SATUSEHAT"}
+                            </p>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-[11px] text-slate-700 dark:text-slate-300">
+                          {patient.asikMatch.status
+                            ? `Catatan ASIK (${patient.asikMatch.layananTerakhir}): ${patient.asikMatch.hasilPemeriksaan} (${patient.asikMatch.prioritas}).`
+                            : "Belum ada riwayat diagnosis penyakit sebelumnya di database lokal maupun SATUSEHAT."}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Voice / Audio Avatar Bar (Responsive, no horizontal clipping) */}
+                    <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-sky-600 text-white flex flex-col gap-3 shadow-md overflow-hidden">
+                      <div className="flex items-start sm:items-center gap-3 min-w-0">
                         <div
                           className={`w-10 h-10 rounded-full bg-white/20 flex items-center justify-center shrink-0 ${
                             isSpeaking ? "ring-4 ring-white/40 animate-pulse" : ""
@@ -696,19 +771,19 @@ export default function OcrScannerPage() {
                         >
                           <Volume2 className="w-5 h-5" />
                         </div>
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <p className="text-xs font-bold">
                             Audio Avatar NUSA (MedGemma 2 Voice)
                           </p>
-                          <p className="text-[11px] text-sky-100 truncate">
+                          <p className="text-[11px] text-sky-100 break-words">
                             {isSpeaking
-                              ? `Sedang membacakan: "${speakingText.slice(0, 65)}..."`
+                              ? `Sedang membacakan: "${speakingText.slice(0, 75)}${speakingText.length > 75 ? "..." : ""}"`
                               : "Putar suara sapaan & pertanyaan untuk didengarkan pasien (bisa diulang-ulang)."}
                           </p>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex flex-wrap items-center gap-2">
                         {triageSession && (
                           <button
                             type="button"
@@ -780,29 +855,40 @@ export default function OcrScannerPage() {
                               </button>
                             </div>
 
-                            <div className="flex items-center gap-2 pt-1">
-                              <button
-                                type="button"
-                                onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: "ya" }))}
-                                className={`px-3.5 py-1 rounded-full text-[11px] font-bold border transition-all ${
-                                  answers[q.id] === "ya"
-                                    ? "bg-amber-500 text-white border-amber-500"
-                                    : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
-                                }`}
-                              >
-                                Ya
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: "tidak" }))}
-                                className={`px-3.5 py-1 rounded-full text-[11px] font-bold border transition-all ${
-                                  answers[q.id] === "tidak"
-                                    ? "bg-emerald-600 text-white border-emerald-600"
-                                    : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
-                                }`}
-                              >
-                                Tidak
-                              </button>
+                            <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: "ya" }))}
+                                  className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold border transition-all ${
+                                    answers[q.id] === "ya"
+                                      ? "bg-amber-500 text-white border-amber-500"
+                                      : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                                  }`}
+                                >
+                                  Ya
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: "tidak" }))}
+                                  className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold border transition-all ${
+                                    answers[q.id] === "tidak"
+                                      ? "bg-emerald-600 text-white border-emerald-600"
+                                      : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                                  }`}
+                                >
+                                  Tidak
+                                </button>
+                              </div>
+                              <input
+                                type="text"
+                                value={answerNotes[q.id] || ""}
+                                onChange={(e) =>
+                                  setAnswerNotes((prev) => ({ ...prev, [q.id]: e.target.value }))
+                                }
+                                placeholder="Atau ketik jawaban / keluhan detail pasien..."
+                                className="flex-1 min-w-0 px-3 py-1.5 text-[11px] rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                              />
                             </div>
                           </div>
                         ))}
@@ -817,7 +903,7 @@ export default function OcrScannerPage() {
                               Model: {triageSession.model || "medgemma2"}
                             </span>
                           </div>
-                          <div className="grid grid-cols-3 gap-2">
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                             {[
                               { id: "hijau", label: "Hijau (Normal / Edukasi)", cls: "bg-emerald-600 text-white border-emerald-600" },
                               { id: "kuning", label: "Kuning (Pantau / PTM)", cls: "bg-amber-500 text-white border-amber-500" },
