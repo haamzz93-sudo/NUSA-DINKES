@@ -19,6 +19,7 @@ import {
   Home,
   ChevronRight,
   UserCircle2,
+  Bot,
 } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 import { useAuth } from "@/lib/auth";
@@ -40,6 +41,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
     { href: "/kemenkes", label: "Panel Kemenkes (Monev)", icon: Building2, roles: ["admin", "kemenkes"] },
     { href: "/ocr", label: "Pendaftaran KTP (OCR)", icon: Scan, roles: ["admin", "nakes"] },
     { href: "/tbc", label: "TBC Scan Toraks", icon: Stethoscope, roles: ["admin", "nakes", "kemenkes"] },
+    { href: "/medgemma", label: "MedGemma 2 AI Agent", icon: Bot, roles: ["admin", "nakes", "kemenkes"] },
     { href: "/gis", label: "Peta GIS Kab. Madiun", icon: MapPin, roles: ["admin", "nakes", "kemenkes"] },
     { href: "/tatalaksana", label: "Data Tatalaksana", icon: FileText, roles: ["admin", "nakes", "kemenkes"] },
     { href: "/satusehat", label: "SATUSEHAT FHIR", icon: Database, roles: ["admin", "nakes", "kemenkes"] },

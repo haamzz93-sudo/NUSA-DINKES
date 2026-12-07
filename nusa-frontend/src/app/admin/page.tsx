@@ -50,6 +50,10 @@ export default function AdminPanelPage() {
     SATUSEHAT_CLIENT_SECRET: "",
     ASIK_GDRIVE_FOLDER_URL: "",
     ASIK_WATCH_DIR: "",
+    MEDGEMMA_PROVIDER: "ollama",
+    MEDGEMMA_BASE_URL: "http://127.0.0.1:11434",
+    MEDGEMMA_MODEL: "medgemma-2-e4b-it",
+    MEDGEMMA_API_KEY: "",
   });
   const [users, setUsers] = useState<StaffUser[]>([]);
   const [savingEnv, setSavingEnv] = useState(false);
@@ -308,6 +312,58 @@ export default function AdminPanelPage() {
                   placeholder="Contoh: C:\Users\User\Downloads atau G:\My Drive\ASIK"
                   value={envForm.ASIK_WATCH_DIR || ""}
                   onChange={(e) => setEnvForm({ ...envForm, ASIK_WATCH_DIR: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
+                />
+              </div>
+
+              <div className="sm:col-span-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/60">
+                <p className="font-bold text-sky-700 dark:text-sky-300">
+                  Konfigurasi MedGemma 2 AI (Ollama Lokal / Hugging Face / VPS)
+                </p>
+              </div>
+
+              <div>
+                <label className="block font-semibold mb-1">MEDGEMMA_PROVIDER</label>
+                <select
+                  value={envForm.MEDGEMMA_PROVIDER || "ollama"}
+                  onChange={(e) => setEnvForm({ ...envForm, MEDGEMMA_PROVIDER: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                >
+                  <option value="ollama">ollama (Lokal / VPS Ollama)</option>
+                  <option value="huggingface">huggingface (HF Router / Inference)</option>
+                  <option value="openai_compatible">openai_compatible (vLLM / LiteLLM VPS)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-semibold mb-1">MEDGEMMA_MODEL</label>
+                <input
+                  type="text"
+                  placeholder="medgemma-2-e4b-it atau google/medgemma-2-26B-A4B-it"
+                  value={envForm.MEDGEMMA_MODEL || ""}
+                  onChange={(e) => setEnvForm({ ...envForm, MEDGEMMA_MODEL: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block font-semibold mb-1">MEDGEMMA_BASE_URL</label>
+                <input
+                  type="url"
+                  placeholder="http://127.0.0.1:11434 atau https://router.huggingface.co/v1"
+                  value={envForm.MEDGEMMA_BASE_URL || ""}
+                  onChange={(e) => setEnvForm({ ...envForm, MEDGEMMA_BASE_URL: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block font-semibold mb-1">MEDGEMMA_API_KEY (Kosongkan jika Ollama lokal)</label>
+                <input
+                  type="text"
+                  placeholder="hf_... atau API key VPS"
+                  value={envForm.MEDGEMMA_API_KEY || ""}
+                  onChange={(e) => setEnvForm({ ...envForm, MEDGEMMA_API_KEY: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
                 />
               </div>

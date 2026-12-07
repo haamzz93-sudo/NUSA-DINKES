@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\TbcScreening;
+use App\Services\MedGemmaService;
 use App\Services\SatuSehatService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -28,7 +29,7 @@ class TbcController extends Controller
         ]);
     }
 
-    public function scanToraks(Request $request, SatuSehatService $satuSehat): JsonResponse
+    public function scanToraks(Request $request, SatuSehatService $satuSehat, MedGemmaService $medGemma): JsonResponse
     {
         $validated = $request->validate([
             'nik' => 'nullable|string|max:20',
@@ -95,9 +96,19 @@ class TbcController extends Controller
 
         $syncResult = $satuSehat->pushTbcDiagnosticReport($record);
 
+        $medgemmaResult = null;
+        if ($request->hasFile('xray_image')) {
+            $file = $request->file('xray_image');
+            $mime = $file->getMimeType() ?: 'image/jpeg';
+            $b64 = base64_encode(file_get_contents($file->getRealPath()));
+            $prompt = "Analisis foto rontgen toraks pasien {$record->patient_name} (usia {$record->age} th, desa {$record->desa}, Kec. {$record->kecamatan}). Gejala: batuk>=2mgg=" . ($record->batuk_2_minggu ? 'ya' : 'tidak') . ", demam/keringat malam=" . ($record->demam_keringat_malam ? 'ya' : 'tidak') . ", BB turun=" . ($record->berat_badan_turun ? 'ya' : 'tidak') . ". Cek epidemiologi desa & berikan ringkasan radiologi + rekomendasi tatalaksana TB Kemenkes.";
+            $medgemmaResult = $medGemma->runClinicalAgent($prompt, $b64, $mime);
+        }
+
         return response()->json([
             'message' => 'Analisis foto toraks TBC selesai & tersimpan ke sistem Dinas Kesehatan.',
             'satusehat' => $syncResult,
+            'medgemma' => $medgemmaResult,
             'data' => $record->fresh(),
         ], 201);
     }

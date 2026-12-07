@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\AdminController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\GisController;
 use App\Http\Controllers\Api\V1\ImportAsikController;
+use App\Http\Controllers\Api\V1\MedGemmaController;
 use App\Http\Controllers\Api\V1\PatientController;
 use App\Http\Controllers\Api\V1\SatuSehatController;
 use App\Http\Controllers\Api\V1\TatalaksanaController;
@@ -35,4 +36,7 @@ Route::prefix('v1')->group(function () {
 
     Route::get('/import/asik-status', [ImportAsikController::class, 'status']);
     Route::post('/import/asik-excel', [ImportAsikController::class, 'import']);
+
+    Route::get('/medgemma/status', [MedGemmaController::class, 'status']);
+    Route::post('/medgemma/analyze', [MedGemmaController::class, 'analyze']);
 });

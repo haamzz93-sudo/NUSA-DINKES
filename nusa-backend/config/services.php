@@ -43,4 +43,11 @@ return [
         'client_secret' => env('SATUSEHAT_CLIENT_SECRET'),
     ],
 
+    'medgemma' => [
+        'provider' => env('MEDGEMMA_PROVIDER', 'ollama'),
+        'base_url' => env('MEDGEMMA_BASE_URL', 'http://127.0.0.1:11434'),
+        'model' => env('MEDGEMMA_MODEL', 'medgemma-2-e4b-it'),
+        'api_key' => env('MEDGEMMA_API_KEY', ''),
+    ],
+
 ];

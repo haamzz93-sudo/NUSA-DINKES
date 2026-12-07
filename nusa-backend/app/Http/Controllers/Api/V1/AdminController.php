@@ -23,6 +23,10 @@ class AdminController extends Controller
         'SATUSEHAT_CLIENT_SECRET',
         'ASIK_GDRIVE_FOLDER_URL',
         'ASIK_WATCH_DIR',
+        'MEDGEMMA_PROVIDER',
+        'MEDGEMMA_BASE_URL',
+        'MEDGEMMA_MODEL',
+        'MEDGEMMA_API_KEY',
     ];
 
     private function authorizeAdmin(Request $request): ?User
@@ -44,7 +48,7 @@ class AdminController extends Controller
         $settings = [];
         foreach (self::ALLOWED_ENV_KEYS as $key) {
             $val = $envValues[$key] ?? '';
-            if ($key === 'SATUSEHAT_CLIENT_SECRET' && !empty($val)) {
+            if (in_array($key, ['SATUSEHAT_CLIENT_SECRET', 'MEDGEMMA_API_KEY'], true) && !empty($val)) {
                 $settings[$key] = str_repeat('*', max(0, strlen($val) - 4)) . substr($val, -4);
             } else {
                 $settings[$key] = $val;
@@ -78,6 +82,10 @@ class AdminController extends Controller
             'SATUSEHAT_CLIENT_SECRET' => 'nullable|string|max:255',
             'ASIK_GDRIVE_FOLDER_URL' => 'nullable|string|max:500',
             'ASIK_WATCH_DIR' => 'nullable|string|max:500',
+            'MEDGEMMA_PROVIDER' => 'nullable|in:ollama,huggingface,openai_compatible',
+            'MEDGEMMA_BASE_URL' => 'nullable|url|max:255',
+            'MEDGEMMA_MODEL' => 'nullable|string|max:150',
+            'MEDGEMMA_API_KEY' => 'nullable|string|max:255',
         ]);
 
         $envPath = base_path('.env');
@@ -87,7 +95,7 @@ class AdminController extends Controller
             if (!in_array($key, self::ALLOWED_ENV_KEYS, true)) {
                 continue;
             }
-            if ($key === 'SATUSEHAT_CLIENT_SECRET' && str_starts_with((string) $value, '***')) {
+            if (in_array($key, ['SATUSEHAT_CLIENT_SECRET', 'MEDGEMMA_API_KEY'], true) && str_starts_with((string) $value, '***')) {
                 continue; // Keep existing secret if masked
             }
 
