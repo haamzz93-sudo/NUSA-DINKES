@@ -322,14 +322,31 @@ class MedGemmaService
         $tools = $this->getToolDefinitions();
         $toolTrace = [];
 
+        $ollamaOptions = [];
+
         for ($step = 1; $step <= 3; $step++) {
             try {
-                $res = Http::timeout(150)->post($endpoint, [
+                $payload = [
                     'model' => $this->model,
                     'messages' => $messages,
                     'tools' => $tools,
                     'stream' => false,
-                ]);
+                ];
+                if (!empty($ollamaOptions)) {
+                    $payload['options'] = $ollamaOptions;
+                }
+                $res = Http::timeout(150)->post($endpoint, $payload);
+
+                // Auto-fallback to CPU RAM if GPU VRAM is full (cudaMalloc out of memory)
+                if (!$res->successful() && empty($ollamaOptions) && (
+                    str_contains($res->body(), 'out of memory') ||
+                    str_contains($res->body(), 'unable to allocate') ||
+                    str_contains($res->body(), 'CUDA')
+                )) {
+                    $ollamaOptions = ['num_gpu' => 0, 'num_ctx' => 4096];
+                    $payload['options'] = $ollamaOptions;
+                    $res = Http::timeout(180)->post($endpoint, $payload);
+                }
             } catch (\Throwable $e) {
                 return [
                     'ok' => false,
