@@ -65,15 +65,20 @@ class ImportAsikController extends Controller
         ], JSON_PRETTY_PRINT));
 
         if (PHP_OS_FAMILY === 'Windows') {
-            $pyExe = 'C:\\Program Files\\Python311\\python.exe';
+            $pyExe = 'C:\\Program Files\\Python311\\pythonw.exe';
+            if (!file_exists($pyExe)) {
+                $pyExe = 'C:\\Program Files\\Python311\\python.exe';
+            }
             if (!file_exists($pyExe)) {
                 $pyExe = 'python';
             }
-            $cmd = 'cmd /c start "" /B "' . $pyExe . '" "' . $script . '"';
-            if (is_dir($userSite)) {
-                putenv('PYTHONPATH=' . $userSite);
-            }
-            pclose(popen($cmd, 'r'));
+            $psCmd = sprintf(
+                'powershell -NoProfile -WindowStyle Hidden -Command "$env:PYTHONPATH=\'%s\'; Start-Process -FilePath \'%s\' -ArgumentList \'""%s""\' -WindowStyle Normal"',
+                str_replace("'", "''", $userSite),
+                str_replace("'", "''", $pyExe),
+                str_replace("'", "''", $script)
+            );
+            pclose(popen($psCmd, 'r'));
         } else {
             exec('python3 ' . escapeshellarg($script) . ' > /dev/null 2>&1 &');
         }
