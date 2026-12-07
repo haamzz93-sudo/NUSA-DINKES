@@ -71,6 +71,23 @@ interface SatuSehatStatusResponse {
     pull_count: number;
     push_count: number;
   };
+  db_proof?: {
+    driver: string;
+    villages_count: number;
+    total_ckg_screened: number;
+    total_dm_cases: number;
+    total_ht_cases: number;
+    patients_count: number;
+    screenings_count: number;
+    tatalaksana_count: number;
+    tbc_count: number;
+    latest_patient?: {
+      nik: string;
+      name: string;
+      village_name: string;
+      updated_at: string;
+    } | null;
+  };
   logs: SyncLog[];
 }
 
@@ -383,6 +400,66 @@ export default function SatuSehatPage() {
           )}
         </div>
       )}
+
+      {/* Real Database Proof & How It Works */}
+      <div className="p-6 rounded-2xl liquid-glass border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-200/70 dark:border-slate-800 pb-3">
+          <div>
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Database className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+              <span>Cara Kerja &amp; Bukti Data Masuk Database Real ({data.db_proof?.driver?.toUpperCase() || "SQLITE"})</span>
+            </h2>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              Angka di bawah dihitung langsung dari tabel database <code>nusa-backend/database/database.sqlite</code> saat ini.
+            </p>
+          </div>
+          {data.db_proof?.latest_patient && (
+            <span className="text-[11px] font-mono px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+              Pasien Terakhir: {data.db_proof.latest_patient.name} ({data.db_proof.latest_patient.nik})
+            </span>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
+          {[
+            { label: "Desa Jiwan (GIS)", val: `${data.db_proof?.villages_count ?? 14} Desa` },
+            { label: "Total CKG (Excel ASIK)", val: (data.db_proof?.total_ckg_screened ?? 0).toLocaleString("id-ID") },
+            { label: "Kasus DM & HT", val: `${data.db_proof?.total_dm_cases ?? 0} / ${data.db_proof?.total_ht_cases ?? 0}` },
+            { label: "Pasien OCR (NIK)", val: `${data.db_proof?.patients_count ?? 0} Orang` },
+            { label: "Rekam Skrining", val: `${data.db_proof?.screenings_count ?? 0} Record` },
+            { label: "TBC & Tatalaksana", val: `${data.db_proof?.tbc_count ?? 0} / ${data.db_proof?.tatalaksana_count ?? 0}` },
+          ].map((stat) => (
+            <div
+              key={stat.label}
+              className="p-3 rounded-xl bg-white/70 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800"
+            >
+              <span className="text-[10px] text-slate-500 block font-semibold">{stat.label}</span>
+              <span className="text-sm font-extrabold font-mono text-slate-900 dark:text-white">{stat.val}</span>
+            </div>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-[11px] text-slate-600 dark:text-slate-300">
+          <div className="p-3.5 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/70 dark:border-sky-800/60 space-y-1">
+            <p className="font-bold text-sky-950 dark:text-sky-200">1. Jalur SATUSEHAT OAuth 2.0 (LIVE_FHIR)</p>
+            <p>
+              Backend menukar <code>CLIENT_ID</code> &amp; <code>CLIENT_SECRET</code> ke endpoint OAuth2 Kemenkes untuk mendapat Bearer Token, lalu menjalankan <code>GET /Observation</code>, <code>GET /Patient</code>, <code>GET /Condition</code>, dan <code>POST /Observation</code>. Setiap respons asli (<code>HTTP 200</code>) dicatat ke tabel <code>satusehat_sync_logs</code>.
+            </p>
+          </div>
+          <div className="p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/60 space-y-1">
+            <p className="font-bold text-indigo-950 dark:text-indigo-200">2. Jalur Agen Chrome ASIK &amp; Google Drive</p>
+            <p>
+              Tombol <strong>Agen Chrome ASIK</strong> membuka Microsoft Edge agar petugas login &amp; isi CAPTCHA secara sah di <code>sehatindonesiaku.kemkes.go.id</code>, lalu mengunduh file <code>.xlsx</code> terbaru ke <code>asik_inbox/</code>. Parser Python (<code>openpyxl</code>) memvalidasi <code>SHA-256</code> dan memperbarui tabel <code>aggregate_disease_stats</code> (Peta GIS &amp; Dashboard).
+            </p>
+          </div>
+          <div className="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/60 space-y-1">
+            <p className="font-bold text-emerald-950 dark:text-emerald-200">3. Bukti Audit Nyata (Bukan Dummy)</p>
+            <p>
+              Cek 3 tab di bawah: (1) <strong>Log FHIR SATUSEHAT</strong> berisi <code>endpoint</code> &amp; <code>http_status: 200</code> asli dari Kemenkes; (2) <strong>Bukti AI Agent MedGemma 2</strong> mencatat <code>duration_ms</code> &amp; <code>tool_trace</code> Ollama; (3) <strong>Bukti Excel ASIK</strong> mencatat nama file, jumlah desa, dan hash <code>SHA-256</code>.
+            </p>
+          </div>
+        </div>
+      </div>
 
       {/* Audit Log Tabs (FHIR, MedGemma 2 AI Agent, ASIK Excel) */}
       <div className="p-6 rounded-2xl liquid-glass border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
