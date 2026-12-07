@@ -1,7 +1,7 @@
+import ctypes
 import json
 import os
 import subprocess
-import sys
 import time
 from datetime import datetime, timezone
 from playwright.sync_api import sync_playwright
@@ -9,7 +9,8 @@ from playwright.sync_api import sync_playwright
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATUS_FILE = os.path.join(BASE_DIR, "storage", "app", "asik_helper_status.json")
 INBOX_DIR = os.path.join(BASE_DIR, "storage", "app", "asik_inbox")
-PROFILE_DIR = os.path.join(BASE_DIR, "storage", "app", "asik_chrome_profile")
+PROFILE_DIR = os.path.join(BASE_DIR, "storage", "app", "asik_edge_profile")
+CDP_PORT = 9229
 
 
 def write_status(state: str, message: str, files=None):
@@ -24,41 +25,68 @@ def write_status(state: str, message: str, files=None):
         json.dump(payload, f, indent=2, ensure_ascii=False)
 
 
+def find_browser_exe():
+    candidates = [
+        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+    ]
+    for c in candidates:
+        if os.path.exists(c):
+            return c
+    return None
+
+
+def launch_visible_browser(exe_path: str):
+    args = (
+        f'--remote-debugging-port={CDP_PORT} '
+        f'--user-data-dir="{PROFILE_DIR}" '
+        f'--no-first-run --no-default-browser-check --new-window --start-maximized '
+        f'"https://sehatindonesiaku.kemkes.go.id/laporan-ckg"'
+    )
+    # SW_SHOWNORMAL = 1 forces a real visible desktop window even if parent was hidden
+    ctypes.windll.shell32.ShellExecuteW(None, "open", exe_path, args, None, 1)
+
+
 def main():
     os.makedirs(INBOX_DIR, exist_ok=True)
     os.makedirs(PROFILE_DIR, exist_ok=True)
-    write_status("STARTING", "Membuka jendela browser Chrome ke sehatindonesiaku.kemkes.go.id/laporan-ckg...")
+    write_status("STARTING", "Membuka jendela Microsoft Edge/Chrome ke sehatindonesiaku.kemkes.go.id/laporan-ckg...")
+
+    exe = find_browser_exe()
+    if not exe:
+        write_status("ERROR", "Microsoft Edge / Google Chrome tidak ditemukan di komputer ini.")
+        return
 
     try:
+        launch_visible_browser(exe)
+        time.sleep(3)
+
         with sync_playwright() as p:
-            context = None
-            for channel in ("msedge", "chrome"):
+            browser = None
+            for _ in range(15):
                 try:
-                    context = p.chromium.launch_persistent_context(
-                        user_data_dir=PROFILE_DIR,
-                        channel=channel,
-                        headless=False,
-                        accept_downloads=True,
-                        args=["--start-maximized", "--new-window"],
-                    )
+                    browser = p.chromium.connect_over_cdp(f"http://127.0.0.1:{CDP_PORT}")
                     break
                 except Exception:
-                    continue
+                    time.sleep(1)
 
-            if context is None:
-                write_status("ERROR", "Gagal membuka Chrome atau Microsoft Edge di komputer ini.")
+            if browser is None:
+                write_status("ERROR", "Gagal terhubung ke jendela browser yang baru dibuka.")
                 return
 
+            context = browser.contexts[0]
             page = context.pages[0] if context.pages else context.new_page()
-            page.bring_to_front()
-            page.goto("https://sehatindonesiaku.kemkes.go.id/laporan-ckg", wait_until="domcontentloaded", timeout=30000)
+            try:
+                page.bring_to_front()
+            except Exception:
+                pass
 
             deadline = time.time() + 180
             logged_in = False
             while time.time() < deadline:
                 url = page.url.lower()
                 if "/laporan-ckg" in url and "/auth/login" not in url:
-                    # Wait briefly to see if Unduh button is visible
                     try:
                         unduh_btn = page.get_by_role("button", name="Unduh").first
                         if unduh_btn.is_visible(timeout=2000):
@@ -69,18 +97,16 @@ def main():
                 elif "/auth/login" in url:
                     write_status(
                         "WAITING_USER_LOGIN",
-                        "Silakan masukkan Email, Kata sandi, dan CAPTCHA di jendela Chrome yang terbuka lalu klik Masuk.",
+                        "Silakan masukkan Email, Kata sandi, dan CAPTCHA di jendela Edge/Chrome yang terbuka lalu klik Masuk.",
                     )
                 else:
-                    # User may be on /profile or dashboard after login; redirect to /laporan-ckg
                     if "/auth/" not in url and "sehatindonesiaku.kemkes.go.id" in url:
                         write_status("NAVIGATING", "Login terdeteksi! Mengarahkan ke /laporan-ckg...")
                         page.goto("https://sehatindonesiaku.kemkes.go.id/laporan-ckg", wait_until="domcontentloaded", timeout=30000)
                 time.sleep(2)
 
             if not logged_in:
-                write_status("TIMEOUT", "Waktu tunggu login habis (3 menit). Silakan jalankan ulang Agen Chrome.")
-                context.close()
+                write_status("TIMEOUT", "Waktu tunggu login habis (3 menit). Silakan jalankan ulang Agen.")
                 return
 
             write_status("DOWNLOADING", "Berhasil masuk /laporan-ckg. Mengunduh Klaster Dewasa & Klaster Lansia...")
@@ -91,13 +117,11 @@ def main():
                     page.get_by_role("button", name="Unduh").first.click()
                     page.wait_for_timeout(1200)
 
-                    # Click the klaster option / checkbox / download button inside the modal
                     opt = page.get_by_text(klaster, exact=False).first
                     opt.click()
                     page.wait_for_timeout(500)
 
                     with page.expect_download(timeout=30000) as dl_info:
-                        # Some modals trigger download immediately or via modal Unduh button
                         modal_btn = page.locator("div[role='dialog'] button:has-text('Unduh'), button:has-text('Download')").last
                         if modal_btn.is_visible(timeout=1500):
                             modal_btn.click()
@@ -110,7 +134,10 @@ def main():
                 except Exception as e:
                     write_status("DOWNLOAD_WARNING", f"Peringatan saat unduh {klaster}: {e}", downloaded_files)
 
-            context.close()
+            try:
+                browser.close()
+            except Exception:
+                pass
 
             if downloaded_files:
                 write_status("IMPORTING", f"Berhasil mengunduh {len(downloaded_files)} file. Mengimpor ke database NUSA Sehati...", downloaded_files)
