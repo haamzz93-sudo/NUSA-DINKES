@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { AuthGuard } from "@/components/AuthGuard";
 import { useState, useRef, useEffect } from "react";
@@ -693,7 +693,7 @@ export default function OcrScannerPage() {
                       </div>
 
                       <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/70 text-xs flex items-start gap-2.5">
-                        <UserCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
+                        <UserCheck className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" />
                         <div className="space-y-0.5">
                           <p className="font-bold text-slate-900 dark:text-white">
                             {patient.nama} ({patient.nik})
@@ -762,7 +762,7 @@ export default function OcrScannerPage() {
                     </div>
 
                     {/* Voice / Audio Avatar Bar (Responsive, no horizontal clipping) */}
-                    <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-sky-600 text-white flex flex-col gap-3 shadow-md overflow-hidden">
+                    <div className="p-4 rounded-2xl bg-gradient-to-r bg-slate-900 dark:bg-sky-950 border border-sky-500/30 text-white flex flex-col gap-3 shadow-md overflow-hidden">
                       <div className="flex items-start sm:items-center gap-3 min-w-0">
                         <div
                           className={`w-10 h-10 rounded-full bg-white/20 flex items-center justify-center shrink-0 ${
@@ -814,7 +814,7 @@ export default function OcrScannerPage() {
                     {/* MedGemma 2 Adaptive Questions */}
                     {triageLoading ? (
                       <div className="py-10 text-center space-y-2 text-xs text-slate-500">
-                        <Bot className="w-8 h-8 text-indigo-500 animate-bounce mx-auto" />
+                        <Bot className="w-8 h-8 text-sky-500 animate-bounce mx-auto" />
                         <p className="font-semibold text-slate-700 dark:text-slate-200">
                           MedGemma 2 sedang menyusun pertanyaan sesuai riwayat pasien...
                         </p>
@@ -989,7 +989,7 @@ export default function OcrScannerPage() {
                           type="button"
                           onClick={handleAskMedGemma}
                           disabled={medGemmaBusy}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-[11px] font-bold transition-all shadow-sm"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sky-600 hover:bg-sky-700 active:scale-95 text-white text-[11px] font-bold transition-all shadow-sm"
                         >
                           <Bot className={`w-3.5 h-3.5 ${medGemmaBusy ? "animate-bounce" : ""}`} />
                           <span>{medGemmaBusy ? "MedGemma 2 Menganalisis..." : "Validasi MedGemma 2"}</span>
@@ -997,15 +997,15 @@ export default function OcrScannerPage() {
                       </div>
 
                       {medGemmaAdvice && (
-                        <div className="p-3.5 rounded-2xl bg-indigo-50/90 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-xs text-slate-800 dark:text-slate-200 space-y-1">
-                          <div className="font-bold text-indigo-800 dark:text-indigo-300 flex items-center justify-between">
+                        <div className="p-3.5 rounded-2xl bg-sky-50/90 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-xs text-slate-800 dark:text-slate-200 space-y-1">
+                          <div className="font-bold text-sky-800 dark:text-sky-300 flex items-center justify-between">
                             <span className="flex items-center gap-1.5">
                               <Bot className="w-4 h-4" /> Saran Klinis Google MedGemma 2
                             </span>
                             <button
                               type="button"
                               onClick={() => speakIndonesian(medGemmaAdvice)}
-                              className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800"
+                              className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-sky-100 text-sky-800"
                             >
                               <Volume2 className="w-3 h-3" /> Bacakan
                             </button>

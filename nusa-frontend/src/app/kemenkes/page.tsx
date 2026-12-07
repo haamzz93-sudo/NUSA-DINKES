@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { Building2, CheckCircle2, AlertTriangle, Activity, Stethoscope, Database } from "lucide-react";
@@ -102,7 +102,7 @@ export default function KemenkesPanelPage() {
                 { label: "Total Peserta Skrining CKG", val: "449.035", pct: "100%", color: "bg-sky-600" },
                 { label: "Teridentifikasi Perlu Tatalaksana", val: "308.252", pct: "68.7%", color: "bg-amber-500" },
                 { label: "Tercatat Pencatatan Tatalaksana", val: "25.229", pct: "8.2%", color: "bg-emerald-600" },
-                { label: "Selesai Tertatalaksana Penuh", val: "11.693", pct: "3.8%", color: "bg-indigo-600" },
+                { label: "Selesai Tertatalaksana Penuh", val: "11.693", pct: "3.8%", color: "bg-sky-600" },
               ].map((row) => (
                 <div key={row.label} className="space-y-1">
                   <div className="flex justify-between font-medium">

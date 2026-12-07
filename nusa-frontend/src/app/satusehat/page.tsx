@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { AuthGuard } from '@/components/AuthGuard';
 import { useEffect, useState } from "react";
@@ -354,7 +354,7 @@ export default function SatuSehatPage() {
             type="button"
             onClick={handleLaunchAsikBrowserAgent}
             disabled={helperBusy}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-bold transition-all active:scale-95 shadow-sm"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white text-xs font-bold transition-all active:scale-95 shadow-sm"
           >
             <Bot className={`w-3.5 h-3.5 ${helperBusy ? "animate-bounce" : ""}`} />
             <span>{helperBusy ? "Menunggu Login & Unduh..." : "Agen Chrome ASIK (Login & Unduh)"}</span>
@@ -387,7 +387,7 @@ export default function SatuSehatPage() {
               ? "bg-emerald-50 border-emerald-200 text-emerald-900 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-200"
               : helperInfo.state === "ERROR" || helperInfo.state === "TIMEOUT"
               ? "bg-rose-50 border-rose-200 text-rose-900 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-200"
-              : "bg-indigo-50 border-indigo-200 text-indigo-900 dark:bg-indigo-950/40 dark:border-indigo-800 dark:text-indigo-200"
+              : "bg-sky-50 border-sky-200 text-sky-900 dark:bg-sky-950/40 dark:border-sky-800 dark:text-sky-200"
           }`}
         >
           <div className="font-bold flex items-center gap-2">
@@ -446,8 +446,8 @@ export default function SatuSehatPage() {
               Sistem memakai kunci akses resmi faskes (<code>OAuth 2.0</code>) untuk menarik &amp; mengirim data pasien langsung ke server Kemenkes tanpa input ulang. Setiap sambungan yang berhasil (<code>HTTP 200</code>) otomatis tercatat di riwayat sinkronisasi.
             </p>
           </div>
-          <div className="p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/60 space-y-1">
-            <p className="font-bold text-indigo-950 dark:text-indigo-200">2. Unduh Laporan Resmi SehatIndonesiaku (ASIK)</p>
+          <div className="p-3.5 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/70 dark:border-sky-800/60 space-y-1">
+            <p className="font-bold text-sky-950 dark:text-sky-200">2. Unduh Laporan Resmi SehatIndonesiaku (ASIK)</p>
             <p>
               Tombol <strong>Agen Chrome ASIK</strong> membuka portal resmi Kemenkes agar petugas login &amp; isi CAPTCHA sendiri, lalu file Excel CKG terbaru langsung diunduh, dicek kode anti-dobel (<code>SHA-256</code>), dan otomatis memperbarui <strong>Dashboard &amp; Peta GIS 14 Desa</strong>.
             </p>
