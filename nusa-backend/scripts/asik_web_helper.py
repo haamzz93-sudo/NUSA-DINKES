@@ -32,14 +32,14 @@ def main():
     try:
         with sync_playwright() as p:
             context = None
-            for channel in ("chrome", "msedge"):
+            for channel in ("msedge", "chrome"):
                 try:
                     context = p.chromium.launch_persistent_context(
                         user_data_dir=PROFILE_DIR,
                         channel=channel,
                         headless=False,
                         accept_downloads=True,
-                        args=["--start-maximized"],
+                        args=["--start-maximized", "--new-window"],
                     )
                     break
                 except Exception:
@@ -50,6 +50,7 @@ def main():
                 return
 
             page = context.pages[0] if context.pages else context.new_page()
+            page.bring_to_front()
             page.goto("https://sehatindonesiaku.kemkes.go.id/laporan-ckg", wait_until="domcontentloaded", timeout=30000)
 
             deadline = time.time() + 180
