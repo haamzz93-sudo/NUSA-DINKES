@@ -76,7 +76,19 @@ def main():
                 return
 
             context = browser.contexts[0]
-            page = context.pages[0] if context.pages else context.new_page()
+            # Pick the most recent SehatIndonesiaku tab (or newest tab)
+            page = None
+            for pg in reversed(context.pages):
+                if "sehatindonesiaku.kemkes.go.id" in pg.url.lower():
+                    page = pg
+                    break
+            if page is None:
+                page = context.pages[-1] if context.pages else context.new_page()
+            if "/laporan-ckg" not in page.url.lower() and "/auth/login" not in page.url.lower():
+                try:
+                    page.goto("https://sehatindonesiaku.kemkes.go.id/laporan-ckg", wait_until="domcontentloaded", timeout=30000)
+                except Exception:
+                    pass
             try:
                 page.bring_to_front()
             except Exception:
