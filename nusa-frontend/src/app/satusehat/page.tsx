@@ -441,21 +441,21 @@ export default function SatuSehatPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-[11px] text-slate-600 dark:text-slate-300">
           <div className="p-3.5 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/70 dark:border-sky-800/60 space-y-1">
-            <p className="font-bold text-sky-950 dark:text-sky-200">1. Jalur SATUSEHAT OAuth 2.0 (LIVE_FHIR)</p>
+            <p className="font-bold text-sky-950 dark:text-sky-200">1. Koneksi Langsung ke SATUSEHAT Kemenkes</p>
             <p>
-              Backend menukar <code>CLIENT_ID</code> &amp; <code>CLIENT_SECRET</code> ke endpoint OAuth2 Kemenkes untuk mendapat Bearer Token, lalu menjalankan <code>GET /Observation</code>, <code>GET /Patient</code>, <code>GET /Condition</code>, dan <code>POST /Observation</code>. Setiap respons asli (<code>HTTP 200</code>) dicatat ke tabel <code>satusehat_sync_logs</code>.
+              Sistem memakai kunci akses resmi faskes (<code>OAuth 2.0</code>) untuk menarik &amp; mengirim data pasien langsung ke server Kemenkes tanpa input ulang. Setiap sambungan yang berhasil (<code>HTTP 200</code>) otomatis tercatat di riwayat sinkronisasi.
             </p>
           </div>
           <div className="p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/60 space-y-1">
-            <p className="font-bold text-indigo-950 dark:text-indigo-200">2. Jalur Agen Chrome ASIK &amp; Google Drive</p>
+            <p className="font-bold text-indigo-950 dark:text-indigo-200">2. Unduh Laporan Resmi SehatIndonesiaku (ASIK)</p>
             <p>
-              Tombol <strong>Agen Chrome ASIK</strong> membuka Microsoft Edge agar petugas login &amp; isi CAPTCHA secara sah di <code>sehatindonesiaku.kemkes.go.id</code>, lalu mengunduh file <code>.xlsx</code> terbaru ke <code>asik_inbox/</code>. Parser Python (<code>openpyxl</code>) memvalidasi <code>SHA-256</code> dan memperbarui tabel <code>aggregate_disease_stats</code> (Peta GIS &amp; Dashboard).
+              Tombol <strong>Agen Chrome ASIK</strong> membuka portal resmi Kemenkes agar petugas login &amp; isi CAPTCHA sendiri, lalu file Excel CKG terbaru langsung diunduh, dicek kode anti-dobel (<code>SHA-256</code>), dan otomatis memperbarui <strong>Dashboard &amp; Peta GIS 14 Desa</strong>.
             </p>
           </div>
           <div className="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/60 space-y-1">
-            <p className="font-bold text-emerald-950 dark:text-emerald-200">3. Bukti Audit Nyata (Bukan Dummy)</p>
+            <p className="font-bold text-emerald-950 dark:text-emerald-200">3. Bukti Data Asli (Bukan Simulasi)</p>
             <p>
-              Cek 3 tab di bawah: (1) <strong>Log FHIR SATUSEHAT</strong> berisi <code>endpoint</code> &amp; <code>http_status: 200</code> asli dari Kemenkes; (2) <strong>Bukti AI Agent MedGemma 2</strong> mencatat <code>duration_ms</code> &amp; <code>tool_trace</code> Ollama; (3) <strong>Bukti Excel ASIK</strong> mencatat nama file, jumlah desa, dan hash <code>SHA-256</code>.
+              Petugas &amp; pemeriksa bisa mengecek 3 bukti nyata di bawah: <strong>Log FHIR SATUSEHAT</strong> (bukti sambungan Kemenkes), <strong>Bukti AI Agent MedGemma 2</strong> (catatan waktu &amp; analisis AI), dan <strong>Bukti Excel ASIK</strong> (nama file &amp; kode unik file yang masuk database).
             </p>
           </div>
         </div>
