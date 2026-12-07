@@ -6,6 +6,7 @@ use App\Models\AggregateDiseaseStat;
 use App\Models\TatalaksanaQueue;
 use App\Models\TbcScreening;
 use App\Models\Village;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 
 class MedGemmaService
@@ -250,19 +251,60 @@ class MedGemmaService
         ];
     }
 
-    public function runClinicalAgent(string $prompt, ?string $imageBase64 = null, string $imageMime = 'image/jpeg'): array
+    public function getAgentLogs(): array
     {
+        $path = storage_path('app/medgemma_agent_logs.json');
+        if (!File::exists($path)) {
+            return [];
+        }
+        $data = json_decode(File::get($path), true);
+        return is_array($data) ? $data : [];
+    }
+
+    public function recordAgentLog(array $entry): void
+    {
+        $path = storage_path('app/medgemma_agent_logs.json');
+        $logs = $this->getAgentLogs();
+        array_unshift($logs, $entry);
+        File::put($path, json_encode(array_slice($logs, 0, 50), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+    }
+
+    public function runClinicalAgent(string $prompt, ?string $imageBase64 = null, string $imageMime = 'image/jpeg', ?string $actorName = null): array
+    {
+        $startedAt = microtime(true);
         $systemPrompt = implode("\n", [
             'Anda adalah Asisten Klinis MedGemma 2 untuk Puskesmas Jiwan, Kabupaten Madiun (sistem NUSA Sehati).',
             'Gunakan tool yang tersedia untuk mengambil data epidemiologi desa, riwayat tatalaksana/TBC pasien, status SATUSEHAT, dan menghitung skor klinis secara objektif sebelum menjawab.',
             'Selalu cantumkan sumber data/pedoman klinis yang relevan dan ingatkan bahwa hasil AI memerlukan verifikasi dokter/tenaga medis.',
         ]);
 
-        if ($this->provider === 'ollama') {
-            return $this->runOllamaAgent($systemPrompt, $prompt, $imageBase64);
-        }
+        $res = $this->provider === 'ollama'
+            ? $this->runOllamaAgent($systemPrompt, $prompt, $imageBase64)
+            : $this->runOpenAiCompatibleAgent($systemPrompt, $prompt, $imageBase64, $imageMime);
 
-        return $this->runOpenAiCompatibleAgent($systemPrompt, $prompt, $imageBase64, $imageMime);
+        $durationMs = (int) round((microtime(true) - $startedAt) * 1000);
+        $toolsCalled = array_values(array_unique(array_map(
+            fn ($t) => $t['tool'] ?? '',
+            $res['tool_trace'] ?? []
+        )));
+
+        $this->recordAgentLog([
+            'id' => uniqid('mg_'),
+            'timestamp' => now()->toIso8601String(),
+            'actor' => $actorName ?: 'Petugas Nakes',
+            'provider' => $res['provider'] ?? $this->provider,
+            'model' => $res['model'] ?? $this->model,
+            'endpoint' => $res['endpoint'] ?? $this->baseUrl,
+            'http_status' => $res['http_status'] ?? null,
+            'duration_ms' => $durationMs,
+            'status' => ($res['ok'] ?? false) ? 'LIVE_AI_VERIFIED' : 'FAILED',
+            'tools_called' => array_values(array_filter($toolsCalled)),
+            'tool_trace' => $res['tool_trace'] ?? [],
+            'prompt_preview' => mb_substr($prompt, 0, 140),
+            'error' => $res['error'] ?? null,
+        ]);
+
+        return $res;
     }
 
     protected function runOllamaAgent(string $systemPrompt, string $prompt, ?string $imageBase64): array

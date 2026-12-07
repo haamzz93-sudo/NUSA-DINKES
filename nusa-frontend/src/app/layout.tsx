@@ -29,7 +29,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" suppressHydrationWarning className={`${ibmPlexSans.variable} ${ibmPlexMono.variable}`}>
+    <html lang="id" data-scroll-behavior="smooth" suppressHydrationWarning className={`${ibmPlexSans.variable} ${ibmPlexMono.variable}`}>
       <body className="antialiased min-h-screen bg-[#f4f8fc] dark:bg-[#08101c] text-slate-900 dark:text-slate-100 transition-colors duration-200 font-sans">
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
           <AuthProvider>

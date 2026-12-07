@@ -14,6 +14,13 @@ class MedGemmaController extends Controller
         return response()->json($medGemma->getStatus());
     }
 
+    public function logs(MedGemmaService $medGemma): JsonResponse
+    {
+        return response()->json([
+            'logs' => $medGemma->getAgentLogs(),
+        ]);
+    }
+
     public function analyze(Request $request, MedGemmaService $medGemma): JsonResponse
     {
         @set_time_limit(180);
@@ -32,7 +39,10 @@ class MedGemmaController extends Controller
             $imageBase64 = base64_encode(file_get_contents($file->getRealPath()));
         }
 
-        $result = $medGemma->runClinicalAgent($validated['prompt'], $imageBase64, $imageMime);
+        $actor = $request->attributes->get('nusa_user');
+        $actorName = $actor?->name;
+
+        $result = $medGemma->runClinicalAgent($validated['prompt'], $imageBase64, $imageMime, $actorName);
 
         if (!($result['ok'] ?? false)) {
             return response()->json([
@@ -47,4 +57,3 @@ class MedGemmaController extends Controller
         ]);
     }
 }
-

@@ -15,9 +15,36 @@ import {
   RefreshCw,
   ExternalLink,
   FolderSync,
+  Bot,
+  FileSpreadsheet,
 } from "lucide-react";
 import Link from "next/link";
 import { fetchApi } from "@/lib/api";
+
+interface MedGemmaAuditLog {
+  id: string;
+  timestamp: string;
+  actor: string;
+  provider: string;
+  model: string;
+  endpoint: string;
+  http_status: number | null;
+  duration_ms: number;
+  status: string;
+  tools_called: string[];
+  tool_trace: Array<{ step: number; tool: string; args: Record<string, unknown>; result: Record<string, unknown> }>;
+  prompt_preview: string;
+  error?: string | null;
+}
+
+interface AsikSyncEntry {
+  filename: string;
+  sha256: string;
+  group: string;
+  villages_updated: number;
+  source: string;
+  synced_at: string;
+}
 
 interface SyncLog {
   id: number;
@@ -70,13 +97,20 @@ export default function SatuSehatPage() {
   const [isSyncingNow, setIsSyncingNow] = useState(false);
   const [isAgentRunning, setIsAgentRunning] = useState(false);
   const [syncNotice, setSyncNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const [activeTab, setActiveTab] = useState<"fhir" | "ai_agent" | "asik_excel">("fhir");
+  const [aiLogs, setAiLogs] = useState<MedGemmaAuditLog[]>([]);
+  const [asikLogs, setAsikLogs] = useState<AsikSyncEntry[]>([]);
 
   const loadStatus = async () => {
     setIsRefreshing(true);
-    const res = await fetchApi<SatuSehatStatusResponse>("/satusehat/status");
-    if (res) {
-      setData(res);
-    }
+    const [res, aiRes, asikRes] = await Promise.all([
+      fetchApi<SatuSehatStatusResponse>("/satusehat/status"),
+      fetchApi<{ logs: MedGemmaAuditLog[] }>("/medgemma/logs"),
+      fetchApi<{ history: AsikSyncEntry[] }>("/import/asik-status"),
+    ]);
+    if (res) setData(res);
+    if (aiRes?.logs) setAiLogs(aiRes.logs);
+    if (asikRes?.history) setAsikLogs(asikRes.history);
     setIsRefreshing(false);
   };
 
@@ -287,63 +321,202 @@ export default function SatuSehatPage() {
         </div>
       </div>
 
-      {/* Audit Log Table */}
+      {/* Audit Log Tabs (FHIR, MedGemma 2 AI Agent, ASIK Excel) */}
       <div className="p-6 rounded-2xl liquid-glass border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
-        <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-          <Database className="w-4 h-4 text-teal-500" />
-          Log Pertukaran Resource FHIR
-        </h2>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-100 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 font-semibold border-b border-slate-200 dark:border-slate-700">
-              <tr>
-                <th className="py-3 px-4">Arah</th>
-                <th className="py-3 px-4">Resource FHIR</th>
-                <th className="py-3 px-4">Resource ID</th>
-                <th className="py-3 px-4">Pasien</th>
-                <th className="py-3 px-4">Ringkasan Payload</th>
-                <th className="py-3 px-4">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200/60 dark:divide-slate-800">
-              {data.logs.map((log) => (
-                <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                  <td className="py-3 px-4">
-                    {log.sync_direction === "PULL" ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300 text-[10px] font-bold">
-                        <ArrowDownLeft className="w-3 h-3" /> GET
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300 text-[10px] font-bold">
-                        <ArrowUpRight className="w-3 h-3" /> PUSH
-                      </span>
-                    )}
-                  </td>
-                  <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">{log.resource_type}</td>
-                  <td className="py-3 px-4 font-mono text-[11px] text-slate-600 dark:text-slate-400">
-                    {log.resource_id}
-                  </td>
-                  <td className="py-3 px-4 text-slate-800 dark:text-slate-200">{log.patient_name || "-"}</td>
-                  <td className="py-3 px-4 font-mono text-[10px] text-slate-500 max-w-xs truncate">
-                    {JSON.stringify(log.payload_summary)}
-                  </td>
-                  <td className="py-3 px-4">
-                    {log.status === "SUCCESS" ? (
-                      <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> {log.status}
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400 font-semibold">
-                        <XCircle className="w-3.5 h-3.5" /> {log.status}
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200/70 dark:border-slate-800 pb-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveTab("fhir")}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
+                activeTab === "fhir"
+                  ? "bg-sky-600 text-white shadow-sm"
+                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-sky-50"
+              }`}
+            >
+              <Database className="w-3.5 h-3.5" />
+              <span>Log FHIR SATUSEHAT ({data.logs.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("ai_agent")}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
+                activeTab === "ai_agent"
+                  ? "bg-sky-600 text-white shadow-sm"
+                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-sky-50"
+              }`}
+            >
+              <Bot className="w-3.5 h-3.5" />
+              <span>Bukti AI Agent MedGemma 2 ({aiLogs.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("asik_excel")}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
+                activeTab === "asik_excel"
+                  ? "bg-sky-600 text-white shadow-sm"
+                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-sky-50"
+              }`}
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              <span>Bukti Excel ASIK ({asikLogs.length})</span>
+            </button>
+          </div>
+          {activeTab === "ai_agent" && (
+            <Link
+              href="/medgemma"
+              className="text-xs font-bold text-sky-600 dark:text-sky-400 hover:underline"
+            >
+              Uji MedGemma 2 Sekarang →
+            </Link>
+          )}
         </div>
+
+        {activeTab === "fhir" && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-100 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 font-semibold border-b border-slate-200 dark:border-slate-700">
+                <tr>
+                  <th className="py-3 px-4">Arah</th>
+                  <th className="py-3 px-4">Resource FHIR</th>
+                  <th className="py-3 px-4">Resource ID</th>
+                  <th className="py-3 px-4">Pasien</th>
+                  <th className="py-3 px-4">Ringkasan Payload</th>
+                  <th className="py-3 px-4">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200/60 dark:divide-slate-800">
+                {data.logs.map((log) => (
+                  <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td className="py-3 px-4">
+                      {log.sync_direction === "PULL" ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300 text-[10px] font-bold">
+                          <ArrowDownLeft className="w-3 h-3" /> GET
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300 text-[10px] font-bold">
+                          <ArrowUpRight className="w-3 h-3" /> PUSH
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">{log.resource_type}</td>
+                    <td className="py-3 px-4 font-mono text-[11px] text-slate-600 dark:text-slate-400">
+                      {log.resource_id}
+                    </td>
+                    <td className="py-3 px-4 text-slate-800 dark:text-slate-200">{log.patient_name || "-"}</td>
+                    <td className="py-3 px-4 font-mono text-[10px] text-slate-500 max-w-xs truncate">
+                      {JSON.stringify(log.payload_summary)}
+                    </td>
+                    <td className="py-3 px-4">
+                      {log.status === "SUCCESS" ? (
+                        <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
+                          <CheckCircle2 className="w-3.5 h-3.5" /> {log.status}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400 font-semibold">
+                          <XCircle className="w-3.5 h-3.5" /> {log.status}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {activeTab === "ai_agent" && (
+          <div className="space-y-3">
+            {aiLogs.length === 0 ? (
+              <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                Belum ada log eksekusi MedGemma 2. Jalankan skenario di{" "}
+                <Link href="/medgemma" className="text-sky-600 font-bold underline">
+                  MedGemma 2 AI Agent
+                </Link>{" "}
+                untuk melihat bukti pemanggilan tool SQLite/FHIR secara live.
+              </div>
+            ) : (
+              aiLogs.map((item) => (
+                <div
+                  key={item.id}
+                  className="p-4 rounded-xl bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 space-y-2 text-xs"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          item.status === "LIVE_AI_VERIFIED"
+                            ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                            : "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300"
+                        }`}
+                      >
+                        {item.status} • HTTP {item.http_status ?? "-"}
+                      </span>
+                      <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
+                        {item.provider} / {item.model}
+                      </span>
+                      <span className="text-slate-500">({item.duration_ms} ms)</span>
+                    </div>
+                    <span className="font-mono text-[11px] text-slate-500">
+                      {item.actor} • {item.timestamp}
+                    </span>
+                  </div>
+                  <p className="text-slate-700 dark:text-slate-300 font-medium">{item.prompt_preview}</p>
+                  {item.tools_called.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {item.tools_called.map((t, i) => (
+                        <span
+                          key={i}
+                          className="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300 font-mono text-[10px] font-bold"
+                        >
+                          tool: {t}()
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {item.tool_trace.length > 0 && (
+                    <pre className="p-2.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-mono text-[10px] text-slate-600 dark:text-slate-300 overflow-x-auto">
+                      {JSON.stringify(item.tool_trace, null, 2)}
+                    </pre>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        )}
+
+        {activeTab === "asik_excel" && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-100 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 font-semibold border-b border-slate-200 dark:border-slate-700">
+                <tr>
+                  <th className="py-3 px-4">File Excel ASIK</th>
+                  <th className="py-3 px-4">Klaster</th>
+                  <th className="py-3 px-4">Desa Diperbarui</th>
+                  <th className="py-3 px-4">Sumber</th>
+                  <th className="py-3 px-4">SHA-256</th>
+                  <th className="py-3 px-4">Waktu Sync</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200/60 dark:divide-slate-800">
+                {asikLogs.map((a, idx) => (
+                  <tr key={`${a.sha256}-${idx}`}>
+                    <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">{a.filename}</td>
+                    <td className="py-3 px-4 uppercase font-mono">{a.group}</td>
+                    <td className="py-3 px-4 font-mono">{a.villages_updated} Desa</td>
+                    <td className="py-3 px-4">
+                      <span className="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300 text-[10px] font-bold">
+                        {a.source}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 font-mono text-[10px] text-slate-500">{a.sha256.slice(0, 14)}...</td>
+                    <td className="py-3 px-4 font-mono text-[11px] text-slate-500">{a.synced_at}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
     </AuthGuard>

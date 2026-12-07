@@ -17,26 +17,28 @@ Route::prefix('v1')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::post('/auth/change-password', [AuthController::class, 'changePassword']);
 
-    Route::get('/admin/settings', [AdminController::class, 'getSettings']);
-    Route::post('/admin/settings', [AdminController::class, 'updateSettings']);
-    Route::post('/admin/users', [AdminController::class, 'createUser']);
-
     Route::get('/gis/jiwan-choropleth', [GisController::class, 'jiwanChoropleth']);
-
-    Route::post('/patients/scan-match', [PatientController::class, 'scanMatch']);
-    Route::post('/patients/save-screening', [PatientController::class, 'saveScreening']);
-
-    Route::get('/tatalaksana', [TatalaksanaController::class, 'index']);
-
     Route::get('/tbc', [TbcController::class, 'index']);
     Route::post('/tbc/scan-toraks', [TbcController::class, 'scanToraks']);
 
-    Route::get('/satusehat/status', [SatuSehatController::class, 'status']);
-    Route::post('/satusehat/sync-now', [SatuSehatController::class, 'syncNow']);
+    Route::middleware('nusa.auth')->group(function () {
+        Route::get('/admin/settings', [AdminController::class, 'getSettings']);
+        Route::post('/admin/settings', [AdminController::class, 'updateSettings']);
+        Route::post('/admin/users', [AdminController::class, 'createUser']);
 
-    Route::get('/import/asik-status', [ImportAsikController::class, 'status']);
-    Route::post('/import/asik-excel', [ImportAsikController::class, 'import']);
+        Route::post('/patients/scan-match', [PatientController::class, 'scanMatch']);
+        Route::post('/patients/save-screening', [PatientController::class, 'saveScreening']);
 
-    Route::get('/medgemma/status', [MedGemmaController::class, 'status']);
-    Route::post('/medgemma/analyze', [MedGemmaController::class, 'analyze']);
+        Route::get('/tatalaksana', [TatalaksanaController::class, 'index']);
+
+        Route::get('/satusehat/status', [SatuSehatController::class, 'status']);
+        Route::post('/satusehat/sync-now', [SatuSehatController::class, 'syncNow']);
+
+        Route::get('/import/asik-status', [ImportAsikController::class, 'status']);
+        Route::post('/import/asik-excel', [ImportAsikController::class, 'import']);
+
+        Route::get('/medgemma/status', [MedGemmaController::class, 'status']);
+        Route::get('/medgemma/logs', [MedGemmaController::class, 'logs']);
+        Route::post('/medgemma/analyze', [MedGemmaController::class, 'analyze']);
+    });
 });
