@@ -28,6 +28,7 @@ Route::prefix('v1')->group(function () {
 
         Route::post('/patients/scan-match', [PatientController::class, 'scanMatch']);
         Route::post('/patients/save-screening', [PatientController::class, 'saveScreening']);
+        Route::delete('/patients/screenings/{id}', [PatientController::class, 'deleteScreening']);
 
         Route::get('/tatalaksana', [TatalaksanaController::class, 'index']);
 

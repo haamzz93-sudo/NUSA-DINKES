@@ -24,8 +24,9 @@ import {
   ChevronUp,
   Info,
   AlertTriangle,
+  Trash2,
 } from "lucide-react";
-import { fetchApi } from "@/lib/api";
+import { fetchApi, fetchApiWithStatus } from "@/lib/api";
 
 interface FhirCondition {
   id: string | null;
@@ -94,6 +95,19 @@ interface OcrPatient {
   };
 }
 
+interface TatalaksanaQueueItem {
+  id: number;
+  nik: string;
+  name: string;
+  birth_date: string | null;
+  gender: string | null;
+  village_name: string | null;
+  last_service_date: string | null;
+  exam_result: string | null;
+  cluster: string | null;
+  status: string;
+}
+
 const SAMPLE_KTP: Record<string, OcrPatient> = {
   ivan: {
     nik: "3519081110920002",
@@ -127,22 +141,6 @@ const SAMPLE_KTP: Record<string, OcrPatient> = {
       layananTerakhir: "21 Sep 2026",
       hasilPemeriksaan: "Tingkat Aktivitas Fisik & Hipertensi Derajat 1",
       prioritas: "Monitoring Tensi & Prolanis",
-    },
-  },
-  baru: {
-    nik: "3519082205980004",
-    nama: "SITI NURHALIZA",
-    tglLahir: "22 Mei 1998",
-    birthDateIso: "1998-05-22",
-    jenisKelamin: "Perempuan",
-    desa: "Bukur",
-    rtRw: "003 / 001",
-    alamat: "Dusun Bukur Krajan, RT 003 / RW 001, Desa Bukur, Kec. Jiwan",
-    asikMatch: {
-      status: false,
-      layananTerakhir: "-",
-      hasilPemeriksaan: "Belum ada riwayat pemeriksaan sebelumnya (Skrining CKG Awal)",
-      prioritas: "Skrining Preventif CKG Baru",
     },
   },
 };
@@ -194,8 +192,27 @@ export default function OcrScannerPage() {
   const [medGemmaBusy, setMedGemmaBusy] = useState(false);
   const [medGemmaAdvice, setMedGemmaAdvice] = useState<string | null>(null);
 
+  // Real ASIK prior-sick patients & manual officer validation & delete state
+  const [realPatients, setRealPatients] = useState<TatalaksanaQueueItem[]>([]);
+  const [loadingRealPatients, setLoadingRealPatients] = useState(true);
+  const [officerValidated, setOfficerValidated] = useState(false);
+  const [deletingScreeningId, setDeletingScreeningId] = useState<number | null>(null);
+
   useEffect(() => {
+    let active = true;
+    (async () => {
+      setLoadingRealPatients(true);
+      const res = await fetchApi<{ data?: TatalaksanaQueueItem[] }>("/tatalaksana");
+      if (active && res?.data) {
+        const withHistory = res.data.filter(
+          (item) => item.exam_result && item.exam_result.trim() !== ""
+        );
+        setRealPatients(withHistory.slice(0, 6));
+      }
+      if (active) setLoadingRealPatients(false);
+    })();
     return () => {
+      active = false;
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
@@ -317,10 +334,65 @@ export default function OcrScannerPage() {
     setIsSaved(false);
     setSyncMessage("");
     setMedGemmaAdvice(null);
+    setOfficerValidated(false);
+    setOfficerValidated(false);
 
     setTimeout(() => {
       runBackendMatch({ ...SAMPLE_KTP[key] });
     }, 600);
+  };
+
+  const handleSelectRealPatient = (item: TatalaksanaQueueItem) => {
+    stopSpeech();
+    setIsScanning(true);
+    setScanStatusText("Memuat data pasien real ASIK & Lookup NIK ke SATUSEHAT LIVE_FHIR...");
+    setPatient(null);
+    setIsSaved(false);
+    setSyncMessage("");
+    setMedGemmaAdvice(null);
+    setOfficerValidated(false);
+
+    const village = item.village_name || "Jiwan";
+    const constructed: OcrPatient = {
+      nik: item.nik,
+      nama: item.name.toUpperCase(),
+      tglLahir: item.birth_date || "-",
+      birthDateIso: item.birth_date || "1990-01-01",
+      jenisKelamin:
+        item.gender === "P" || item.gender?.toLowerCase() === "perempuan"
+          ? "Perempuan"
+          : "Laki-laki",
+      desa: village,
+      rtRw: "001 / 001",
+      alamat: `Desa ${village}, Kec. Jiwan, Kab. Madiun`,
+      queueId: item.id,
+      asikMatch: {
+        status: true,
+        confidence: 100,
+        layananTerakhir: item.last_service_date || "-",
+        hasilPemeriksaan: item.exam_result || "Riwayat Tatalaksana ASIK",
+        prioritas: item.cluster || "Tatalaksana Klaster",
+      },
+    };
+
+    setTimeout(() => {
+      runBackendMatch(constructed);
+    }, 450);
+  };
+
+  const handleDeleteScreening = async (screeningId: number) => {
+    setDeletingScreeningId(screeningId);
+    const res = await fetchApiWithStatus<{ message?: string }>(
+      `/patients/screenings/${screeningId}`,
+      { method: "DELETE" }
+    );
+    if (res.ok && patient) {
+      setPatient({
+        ...patient,
+        priorScreenings: (patient.priorScreenings || []).filter((r) => r.id !== screeningId),
+      });
+    }
+    setDeletingScreeningId(null);
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -334,6 +406,7 @@ export default function OcrScannerPage() {
     setIsSaved(false);
     setSyncMessage("");
     setMedGemmaAdvice(null);
+    setOfficerValidated(false);
 
     try {
       const { createWorker } = await import("tesseract.js");
@@ -378,18 +451,24 @@ export default function OcrScannerPage() {
           .join("\n")
       : "";
     const prompt = `Pasien ${patient.nama} (NIK ${patient.nik}, Desa ${patient.desa}). Riwayat sebelumnya: ${patient.asikMatch.hasilPemeriksaan}.\nJawaban wawancara triase:\n${qaSummary}\nVital sign hari ini: Tensi ${sistolik}/${diastolik} mmHg, GDS ${gds} mg/dL, Diagnosis awal: ${diagnosa}, Triase Petugas: ${verifiedTriage.toUpperCase()}.\nBerikan validasi klinis singkat & edukasi untuk pasien dalam bahasa Indonesia.`;
-    const res = await fetchApi<{ answer?: string; error?: string }>("/medgemma/analyze", {
+    const res = await fetchApiWithStatus<{
+      result?: { answer?: string; error?: string };
+      message?: string;
+    }>("/medgemma/analyze", {
       method: "POST",
       body: JSON.stringify({ prompt, village: patient.desa }),
     });
     setMedGemmaAdvice(
-      res?.answer || res?.error || "MedGemma 2 sedang sibuk atau belum merespons. Cek halaman /medgemma."
+      res.data?.result?.answer ||
+        res.data?.result?.error ||
+        res.data?.message ||
+        `MedGemma 2 gagal merespons (HTTP ${res.status || "ERR"}). Cek halaman /medgemma.`
     );
     setMedGemmaBusy(false);
   };
 
   const handleSaveAndSync = async () => {
-    if (!patient) return;
+    if (!patient || !officerValidated) return;
     setIsSyncing(true);
 
     const res = await fetchApi<{
@@ -560,53 +639,71 @@ export default function OcrScannerPage() {
                 )}
               </div>
 
-              {/* Sample Patient Buttons (Prior History vs New Patient) */}
+              {/* Real ASIK Patients with Prior History */}
               <div className="space-y-2.5 pt-1">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Uji Cepat (Bandingkan Pasien Lama vs Pasien Baru)
+                  Contoh Pasien Real Puskesmas Jiwan (Sudah Pernah Sakit)
                 </p>
-                <div className="grid grid-cols-1 gap-2">
-                  {[
-                    {
-                      key: "ivan",
-                      name: "IVAN PANDU RAHARJO",
-                      sub: "11 Okt 1992 • Desa Sambirejo",
-                      badge: "Ada Riwayat (GDS)",
-                      badgeCls: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
-                    },
-                    {
-                      key: "herli",
-                      name: "HERLI BAYU SUBEKTI",
-                      sub: "03 Okt 1992 • Desa Jiwan",
-                      badge: "Ada Riwayat (HT)",
-                      badgeCls: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
-                    },
-                    {
-                      key: "baru",
-                      name: "SITI NURHALIZA",
-                      sub: "22 Mei 1998 • Desa Bukur",
-                      badge: "Belum Pernah Sakit",
-                      badgeCls: "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300",
-                    },
-                  ].map((item) => (
-                    <button
-                      key={item.key}
-                      onClick={() => handleSimulateScan(item.key)}
-                      disabled={isScanning}
-                      className="w-full text-left p-3 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 hover:border-sky-500 dark:hover:border-sky-400 hover:bg-sky-50/60 dark:hover:bg-sky-950/30 active:scale-[0.99] text-xs transition-all flex items-center justify-between group"
-                    >
-                      <div>
-                        <span className="font-bold text-slate-900 dark:text-white group-hover:text-sky-700 dark:group-hover:text-sky-300 block">
-                          {item.name}
+                {loadingRealPatients ? (
+                  <p className="text-xs text-slate-500 py-2">Memuat pasien real dari database ASIK...</p>
+                ) : realPatients.length > 0 ? (
+                  <div className="grid grid-cols-1 gap-2 max-h-60 overflow-y-auto pr-1">
+                    {realPatients.map((item) => (
+                      <button
+                        key={item.id}
+                        onClick={() => handleSelectRealPatient(item)}
+                        disabled={isScanning}
+                        className="w-full text-left p-3 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 hover:border-sky-500 dark:hover:border-sky-400 hover:bg-sky-50/60 dark:hover:bg-sky-950/30 active:scale-[0.99] text-xs transition-all flex items-center justify-between gap-2 group"
+                      >
+                        <div className="min-w-0">
+                          <span className="font-bold text-slate-900 dark:text-white group-hover:text-sky-700 dark:group-hover:text-sky-300 block truncate">
+                            {item.name}
+                          </span>
+                          <span className="text-[11px] text-slate-500 block truncate">
+                            {item.birth_date || "-"} • Desa {item.village_name || "Jiwan"}
+                          </span>
+                        </div>
+                        <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 shrink-0 max-w-[145px] truncate">
+                          {item.exam_result || "Ada Riwayat"}
                         </span>
-                        <span className="text-[11px] text-slate-500">{item.sub}</span>
-                      </div>
-                      <span className={`text-[10px] font-mono px-2.5 py-0.5 rounded-full font-semibold ${item.badgeCls}`}>
-                        {item.badge}
-                      </span>
-                    </button>
-                  ))}
-                </div>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-2">
+                    {[
+                      {
+                        key: "ivan",
+                        name: "IVAN PANDU RAHARJO",
+                        sub: "11 Okt 1992 • Desa Sambirejo",
+                        badge: "Ada Riwayat (GDS)",
+                      },
+                      {
+                        key: "herli",
+                        name: "HERLI BAYU SUBEKTI",
+                        sub: "03 Okt 1992 • Desa Jiwan",
+                        badge: "Ada Riwayat (HT)",
+                      },
+                    ].map((item) => (
+                      <button
+                        key={item.key}
+                        onClick={() => handleSimulateScan(item.key)}
+                        disabled={isScanning}
+                        className="w-full text-left p-3 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 hover:border-sky-500 dark:hover:border-sky-400 hover:bg-sky-50/60 dark:hover:bg-sky-950/30 active:scale-[0.99] text-xs transition-all flex items-center justify-between group"
+                      >
+                        <div>
+                          <span className="font-bold text-slate-900 dark:text-white group-hover:text-sky-700 dark:group-hover:text-sky-300 block">
+                            {item.name}
+                          </span>
+                          <span className="text-[11px] text-slate-500">{item.sub}</span>
+                        </div>
+                        <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                          {item.badge}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -725,12 +822,12 @@ export default function OcrScannerPage() {
 
                       {patient.priorScreenings && patient.priorScreenings.length > 0 ? (
                         <div className="space-y-1.5">
-                          {patient.priorScreenings.slice(0, 3).map((rec) => (
+                          {patient.priorScreenings.slice(0, 5).map((rec) => (
                             <div
                               key={rec.id}
-                              className="p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/60 border border-amber-200/60 dark:border-amber-800/40 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-[11px]"
+                              className="p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/60 border border-amber-200/60 dark:border-amber-800/40 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-[11px]"
                             >
-                              <div>
+                              <div className="min-w-0">
                                 <p className="font-bold text-slate-900 dark:text-white">
                                   {rec.diagnosis_icd10 || "Pemeriksaan Umum"}
                                 </p>
@@ -738,8 +835,20 @@ export default function OcrScannerPage() {
                                   {rec.medical_action || "Tidak ada catatan tindakan."}
                                 </p>
                               </div>
-                              <div className="font-mono text-[10px] text-slate-500 shrink-0">
-                                Tensi: {rec.systolic ?? "-"}/{rec.diastolic ?? "-"} • GDS: {rec.blood_glucose_random ?? "-"} mg/dL
+                              <div className="flex items-center gap-2 shrink-0">
+                                <span className="font-mono text-[10px] text-slate-500">
+                                  Tensi: {rec.systolic ?? "-"}/{rec.diastolic ?? "-"} • GDS: {rec.blood_glucose_random ?? "-"} mg/dL
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteScreening(rec.id)}
+                                  disabled={deletingScreeningId === rec.id}
+                                  title="Hapus riwayat uji coba / beta ini"
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:hover:bg-rose-900/60 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/60 text-[10px] font-semibold transition-colors disabled:opacity-50"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                  <span>{deletingScreeningId === rec.id ? "..." : "Hapus"}</span>
+                                </button>
                               </div>
                             </div>
                           ))}
@@ -992,7 +1101,7 @@ export default function OcrScannerPage() {
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sky-600 hover:bg-sky-700 active:scale-95 text-white text-[11px] font-bold transition-all shadow-sm"
                         >
                           <Bot className={`w-3.5 h-3.5 ${medGemmaBusy ? "animate-bounce" : ""}`} />
-                          <span>{medGemmaBusy ? "MedGemma 2 Menganalisis..." : "Validasi MedGemma 2"}</span>
+                          <span>{medGemmaBusy ? "MedGemma 2 Menganalisis..." : "Cek MedGemma 2"}</span>
                         </button>
                       </div>
 
@@ -1075,14 +1184,30 @@ export default function OcrScannerPage() {
                       </div>
                     </div>
 
+                    {/* Mandatory Manual Validation by Health Worker */}
+                    <label className="flex items-start gap-2.5 p-3 rounded-2xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/60 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={officerValidated}
+                        onChange={(e) => setOfficerValidated(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500"
+                      />
+                      <span className="text-[11px] leading-relaxed text-slate-700 dark:text-slate-200">
+                        <strong className="text-slate-900 dark:text-white">Validasi Petugas Kesehatan (Wajib):</strong>{" "}
+                        Saya telah memeriksa hasil Cek MedGemma 2, tanda vital (Tensi &amp; GDS), serta diagnosis ICD-10 pasien sebelum menyimpan ke NUSA &amp; SATUSEHAT.
+                      </span>
+                    </label>
+
                     {/* Save & Sync CTA */}
                     <div className="pt-1">
                       <button
                         onClick={handleSaveAndSync}
-                        disabled={isSyncing || isSaved}
+                        disabled={isSyncing || isSaved || !officerValidated}
                         className={`w-full py-3 px-5 rounded-full font-bold text-xs flex items-center justify-center gap-2 transition-all active:scale-[0.99] shadow-md ${
                           isSaved
                             ? "bg-emerald-600 text-white shadow-emerald-600/20"
+                            : !officerValidated
+                            ? "bg-slate-300 dark:bg-slate-700 text-slate-500 dark:text-slate-400 cursor-not-allowed shadow-none"
                             : "bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-700 hover:to-blue-700 text-white shadow-sky-600/20"
                         }`}
                       >

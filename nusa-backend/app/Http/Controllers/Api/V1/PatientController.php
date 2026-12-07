@@ -171,4 +171,17 @@ class PatientController extends Controller
             'satusehat_sync' => $syncResult,
         ], 201);
     }
+
+    public function deleteScreening(int $id): JsonResponse
+    {
+        $record = ScreeningRecord::find($id);
+        if (!$record) {
+            return response()->json(['message' => 'Riwayat skrining tidak ditemukan.'], 404);
+        }
+        $record->delete();
+
+        return response()->json([
+            'message' => 'Riwayat skrining uji coba/beta berhasil dihapus dari database.',
+        ]);
+    }
 }
