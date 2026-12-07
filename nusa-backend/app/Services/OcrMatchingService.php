@@ -9,8 +9,19 @@ class OcrMatchingService
     /**
      * Match OCR extracted name, birth_date, and village against ASIK Tatalaksana Queue.
      */
-    public function findBestQueueMatch(string $name, ?string $birthDate = null, ?string $village = null): ?array
+    public function findBestQueueMatch(string $name, ?string $birthDate = null, ?string $village = null, ?string $nik = null): ?array
     {
+        if (!empty($nik)) {
+            $byNik = TatalaksanaQueue::where('nik', $nik)->orderByDesc('id')->first();
+            if ($byNik) {
+                return [
+                    'matched' => true,
+                    'confidence' => 100.0,
+                    'queue' => $byNik,
+                ];
+            }
+        }
+
         $normalizedInput = strtoupper(trim($name));
         $candidates = TatalaksanaQueue::where('status', 'belum')->get();
 

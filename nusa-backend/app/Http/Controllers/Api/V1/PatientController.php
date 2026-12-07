@@ -30,11 +30,12 @@ class PatientController extends Controller
             'address_line' => 'nullable|string',
         ]);
 
-        // 1. Match against ASIK Tatalaksana Queue
+        // 1. Match against ASIK Tatalaksana Queue (NIK exact first, then fuzzy name/birth/village)
         $queueMatch = $matcher->findBestQueueMatch(
             $validated['name'],
             $validated['birth_date'] ?? null,
-            $validated['village_name'] ?? null
+            $validated['village_name'] ?? null,
+            $validated['nik']
         );
 
         // 2. Pull patient IHS & status from SATUSEHAT

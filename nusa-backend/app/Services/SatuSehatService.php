@@ -139,6 +139,49 @@ class SatuSehatService
             if ($response->successful()) {
                 $resource = $response->json('entry.0.resource');
                 $ihsId = $resource['id'] ?? null;
+                $conditions = [];
+                $observations = [];
+
+                if ($ihsId) {
+                    try {
+                        $condRes = Http::timeout(10)->withToken($auth['token'])->get("{$this->fhirUrl}/Condition", [
+                            'subject' => "Patient/{$ihsId}",
+                            '_count' => 10,
+                        ]);
+                        if ($condRes->successful()) {
+                            foreach ($condRes->json('entry') ?? [] as $entry) {
+                                $c = $entry['resource'] ?? [];
+                                $coding = $c['code']['coding'][0] ?? [];
+                                $conditions[] = [
+                                    'id' => $c['id'] ?? null,
+                                    'code' => $coding['code'] ?? null,
+                                    'display' => $coding['display'] ?? ($c['code']['text'] ?? null),
+                                    'recordedDate' => $c['recordedDate'] ?? null,
+                                ];
+                            }
+                        }
+
+                        $obsRes = Http::timeout(10)->withToken($auth['token'])->get("{$this->fhirUrl}/Observation", [
+                            'subject' => "Patient/{$ihsId}",
+                            '_count' => 10,
+                        ]);
+                        if ($obsRes->successful()) {
+                            foreach ($obsRes->json('entry') ?? [] as $entry) {
+                                $o = $entry['resource'] ?? [];
+                                $coding = $o['code']['coding'][0] ?? [];
+                                $observations[] = [
+                                    'id' => $o['id'] ?? null,
+                                    'display' => $coding['display'] ?? ($o['code']['text'] ?? null),
+                                    'value' => $o['valueQuantity']['value'] ?? ($o['valueString'] ?? null),
+                                    'unit' => $o['valueQuantity']['unit'] ?? null,
+                                    'effectiveDateTime' => $o['effectiveDateTime'] ?? null,
+                                ];
+                            }
+                        }
+                    } catch (\Throwable $e) {
+                        // Keep patient lookup successful even if secondary Condition/Observation pull fails
+                    }
+                }
 
                 SatuSehatSyncLog::create([
                     'patient_name' => $resource['name'][0]['text'] ?? null,
@@ -150,6 +193,8 @@ class SatuSehatService
                         'nik' => $nik,
                         'endpoint' => $endpoint,
                         'http_status' => $response->status(),
+                        'conditions_count' => count($conditions),
+                        'observations_count' => count($observations),
                         'mode' => 'LIVE_FHIR',
                     ],
                 ]);
@@ -160,6 +205,8 @@ class SatuSehatService
                     'ihs_id' => $ihsId,
                     'http_status' => $response->status(),
                     'resource' => $resource,
+                    'conditions' => $conditions,
+                    'observations' => $observations,
                 ];
             }
 
@@ -230,7 +277,8 @@ class SatuSehatService
             ];
         }
 
-        $patientRef = $patient->satusehat_ihs_id ? "Patient/{$patient->satusehat_ihs_id}" : null;
+        $resolvedIhsId = $patient->ihs_id ?: $patient->satusehat_ihs_id;
+        $patientRef = $resolvedIhsId ? "Patient/{$resolvedIhsId}" : null;
         $obsId = null;
         $condId = null;
         $obsStatus = 0;
