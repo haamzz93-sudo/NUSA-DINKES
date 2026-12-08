@@ -201,12 +201,23 @@ def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 8):
         used_custom = True
 
     if used_custom:
-        # First click search on the current default filter (e.g. Anemia)
-        if click_search():
-            scrape_both_tabs("Skrining CKG")
+        # Step A: Select 'Tahun program' -> '2026'
+        try:
+            tahun_trigger = page.locator("text=Tahun program").first
+            if tahun_trigger.is_visible(timeout=2000):
+                tahun_trigger.click()
+                page.wait_for_timeout(500)
+                opt_2026 = page.locator("div:text-is('2026'), li:text-is('2026'), [role='option']:has-text('2026')").last
+                if opt_2026.is_visible(timeout=1500):
+                    opt_2026.click()
+                    page.wait_for_timeout(400)
+                    log_dbg("Selected Tahun program = 2026")
+        except Exception as te:
+            log_dbg(f"Tahun program select err: {te}")
 
         # Full deduplicated list of screening categories from SehatIndonesiaku /ckg-tatalaksana/daftar-list
         all_categories = [
+            "Anemia",
             "Calon Pengantin",
             "Faktor Risiko Hepatitis",
             "Faktor Risiko TB - Layanan Nakes",
@@ -276,7 +287,7 @@ def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 8):
             "Tindak Lanjut Penurunan Kognitif",
             "Tingkat Aktivitas Fisik",
         ]
-        current_cat = "Anemia"
+        current_cat = "Kelompok skrining"
         total_cats = len(all_categories)
         for idx, target_cat in enumerate(all_categories, start=1):
             try:
@@ -284,37 +295,28 @@ def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 8):
                     "SCRAPING_INDIVIDU",
                     f"Menarik Tatalaksana ({idx}/{total_cats}): {target_cat} ({len(all_rows)} pasien terkumpul)...",
                 )
-                search_btn_ref = page.locator("button:has-text('Tampilkan pencarian')").first
-                trigger = page.locator("div[role='combobox'], [aria-haspopup='listbox']").nth(1)
-                if not trigger.is_visible(timeout=500):
-                    trigger = page.locator(f"text={current_cat}").first
-                if not trigger.is_visible(timeout=500):
-                    # 2nd child element in the same filter bar as 'Tampilkan pencarian'
-                    trigger = search_btn_ref.locator("xpath=../*").nth(1)
+                trigger = page.locator(f"text={current_cat}").first
+                if not trigger.is_visible(timeout=800):
+                    trigger = page.locator("div[role='combobox'], [aria-haspopup='listbox']").nth(1)
                 if not trigger.is_visible(timeout=1000):
-                    bar_txt = ""
-                    try:
-                        bar_txt = search_btn_ref.locator("xpath=..").inner_text()
-                    except Exception:
-                        pass
-                    log_dbg(f"Custom dropdown trigger not found (current={current_cat}, bar={bar_txt!r})")
+                    log_dbg(f"Custom dropdown trigger not found (current={current_cat})")
                     break
                 trigger.click()
                 page.wait_for_timeout(450)
 
                 # Use the 'Cari kelompok skrining' search input inside dropdown if visible
                 search_inp = page.locator("input[placeholder*='Cari kelompok skrining']").first
-                if search_inp.is_visible(timeout=800):
+                if search_inp.is_visible(timeout=900):
                     search_inp.fill(target_cat)
                     page.wait_for_timeout(350)
 
                 opt = page.locator(
                     f"[role='option']:has-text('{target_cat}'), li:has-text('{target_cat}'), div:text-is('{target_cat}')"
-                ).first
+                ).last
                 if opt.is_visible(timeout=900):
                     opt.click()
                     current_cat = target_cat
-                    page.wait_for_timeout(350)
+                    page.wait_for_timeout(400)
                     if click_search():
                         scrape_both_tabs(target_cat)
                 else:
