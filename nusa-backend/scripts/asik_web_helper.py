@@ -62,7 +62,10 @@ def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 8):
         wait_until="domcontentloaded",
         timeout=30000,
     )
-    page.wait_for_timeout(2500)
+    try:
+        page.locator("button:has-text('Tampilkan pencarian')").first.wait_for(state="visible", timeout=15000)
+    except Exception:
+        page.wait_for_timeout(4000)
     log_dbg(f"Opened {page.url}")
 
     def wait_for_table_settle():
@@ -281,11 +284,20 @@ def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 8):
                     "SCRAPING_INDIVIDU",
                     f"Menarik Tatalaksana ({idx}/{total_cats}): {target_cat} ({len(all_rows)} pasien terkumpul)...",
                 )
+                search_btn_ref = page.locator("button:has-text('Tampilkan pencarian')").first
                 trigger = page.locator("div[role='combobox'], [aria-haspopup='listbox']").nth(1)
-                if not trigger.is_visible(timeout=800):
+                if not trigger.is_visible(timeout=500):
                     trigger = page.locator(f"text={current_cat}").first
+                if not trigger.is_visible(timeout=500):
+                    # 2nd child element in the same filter bar as 'Tampilkan pencarian'
+                    trigger = search_btn_ref.locator("xpath=../*").nth(1)
                 if not trigger.is_visible(timeout=1000):
-                    log_dbg(f"Custom dropdown trigger not found (current={current_cat})")
+                    bar_txt = ""
+                    try:
+                        bar_txt = search_btn_ref.locator("xpath=..").inner_text()
+                    except Exception:
+                        pass
+                    log_dbg(f"Custom dropdown trigger not found (current={current_cat}, bar={bar_txt!r})")
                     break
                 trigger.click()
                 page.wait_for_timeout(450)
