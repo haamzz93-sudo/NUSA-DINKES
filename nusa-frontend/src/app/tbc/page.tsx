@@ -170,7 +170,7 @@ export default function TbcScanToraksPage() {
       demam ? "Demam / Keringat Malam (Ya)" : "Demam / Keringat Malam (Tidak)",
       bbTurun ? "Berat Badan Turun (Ya)" : "Berat Badan Turun (Tidak)",
     ].join(", ");
-    const prompt = `Pasien TBC: ${record.patient_name} (Usia ${age} thn, Desa ${desa}, ${kecamatan}). Hasil Foto Toraks AI: ${record.ai_classification} (Skor ${record.ai_confidence}%). Skoring Gejala Klinis: ${gejalaList}. Berikan analisis klinis singkat & langkah tatalaksana/rujukan TCM sesuai pedoman Kemenkes RI.`;
+    const prompt = `Pasien TBC: ${record.patient_name} (Usia ${age} thn, Desa ${desa}, ${kecamatan}). Hasil Foto Toraks AI: ${record.toraks_result} (Skor ${record.ai_confidence}%). Skoring Gejala Klinis: ${gejalaList}. Berikan analisis klinis singkat & langkah tatalaksana/rujukan TCM sesuai pedoman Kemenkes RI.`;
     const endpoint = engine === "gemini" ? "/tbc/analyze-cluster" : "/medgemma/analyze";
     const aiRes = await fetchApi<{
       analysis?: string;
