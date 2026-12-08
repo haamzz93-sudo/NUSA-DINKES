@@ -218,19 +218,21 @@ def main():
                 return
 
             context = browser.contexts[0]
-            # Pick the most recent SehatIndonesiaku tab (or newest tab)
-            page = None
-            for pg in reversed(context.pages):
-                if "sehatindonesiaku.kemkes.go.id" in pg.url.lower():
-                    page = pg
-                    break
-            if page is None:
-                page = context.pages[-1] if context.pages else context.new_page()
-            if "/laporan-ckg" not in page.url.lower() and "/auth/login" not in page.url.lower():
-                try:
-                    page.goto("https://sehatindonesiaku.kemkes.go.id/laporan-ckg", wait_until="domcontentloaded", timeout=30000)
-                except Exception:
-                    pass
+
+            def pick_best_page():
+                # 1. Prefer any tab already logged in on sehatindonesiaku (not /auth/)
+                for pg in context.pages:
+                    u = (pg.url or "").lower()
+                    if "sehatindonesiaku.kemkes.go.id" in u and "/auth/" not in u:
+                        return pg
+                # 2. Otherwise any sehatindonesiaku tab
+                for pg in reversed(context.pages):
+                    u = (pg.url or "").lower()
+                    if "sehatindonesiaku.kemkes.go.id" in u:
+                        return pg
+                return context.pages[-1] if context.pages else context.new_page()
+
+            page = pick_best_page()
             try:
                 page.bring_to_front()
             except Exception:
@@ -239,8 +241,9 @@ def main():
             deadline = time.time() + 180
             logged_in = False
             while time.time() < deadline:
-                url = page.url.lower()
-                if "/laporan-ckg" in url and "/auth/login" not in url:
+                page = pick_best_page()
+                url = (page.url or "").lower()
+                if "/laporan-ckg" in url and "/auth/" not in url:
                     try:
                         unduh_btn = page.get_by_role("button", name="Unduh").first
                         if unduh_btn.is_visible(timeout=2000):
@@ -248,15 +251,18 @@ def main():
                             break
                     except Exception:
                         pass
-                elif "/auth/login" in url:
+                elif "/auth/" in url:
                     write_status(
                         "WAITING_USER_LOGIN",
                         "Silakan masukkan Email, Kata sandi, dan CAPTCHA di jendela Edge/Chrome yang terbuka lalu klik Masuk.",
                     )
-                else:
-                    if "/auth/" not in url and "sehatindonesiaku.kemkes.go.id" in url:
-                        write_status("NAVIGATING", "Login terdeteksi! Mengarahkan ke /laporan-ckg...")
+                elif "sehatindonesiaku.kemkes.go.id" in url:
+                    write_status("NAVIGATING", "Login terdeteksi! Mengarahkan ke /laporan-ckg...")
+                    try:
+                        page.bring_to_front()
                         page.goto("https://sehatindonesiaku.kemkes.go.id/laporan-ckg", wait_until="domcontentloaded", timeout=30000)
+                    except Exception:
+                        pass
                 time.sleep(2)
 
             if not logged_in:
