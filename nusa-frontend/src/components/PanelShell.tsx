@@ -57,10 +57,10 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
       : "Petugas Nakes";
 
   return (
-    <div className="relative min-h-screen flex bg-[#f4f8fc]/90 dark:bg-[#08101c]/95">
+    <div className="relative min-h-screen flex bg-sky-50/40 dark:bg-[#08101c]/95">
       <div
-        className="fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat opacity-25 dark:opacity-10 pointer-events-none"
-        style={{ backgroundImage: "url('/nusa-bg.jpg')" }}
+        className="fixed inset-0 z-0 bg-cover bg-center bg-no-repeat opacity-75 dark:opacity-20 pointer-events-none"
+        style={{ backgroundImage: "url('/nusa-panel-bg.jpg')" }}
       />
       {/* Animated Mobile Sidebar Backdrop */}
       <AnimatePresence>
@@ -175,7 +175,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="relative z-10 flex-1 flex flex-col min-w-0">
         {/* Sticky Top Clinical Blue Header */}
         <header className="sticky top-0 z-30 h-14 bg-sky-600/95 backdrop-blur-md text-white px-4 sm:px-6 flex items-center justify-between shadow-sm shrink-0">
           <div className="flex items-center gap-3">
