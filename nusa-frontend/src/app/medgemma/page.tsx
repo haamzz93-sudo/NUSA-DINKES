@@ -11,7 +11,7 @@ import {
   Wrench,
   RefreshCw,
   Stethoscope,
-  Sparkles,
+  Cpu,
 } from "lucide-react";
 import { AuthGuard } from "@/components/AuthGuard";
 import { fetchApi } from "@/lib/api";
@@ -195,7 +195,7 @@ export default function MedGemmaAgentPage() {
                 onClick={() => setPrompt(p)}
                 className="text-[11px] px-3 py-1.5 rounded-full bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/50 dark:hover:bg-sky-900/50 text-sky-800 dark:text-sky-200 border border-sky-200 dark:border-sky-800 transition-all text-left"
               >
-                <Sparkles className="w-3 h-3 inline mr-1" />
+                <Cpu className="w-3 h-3 inline mr-1" />
                 Skenario {idx + 1}
               </button>
             ))}

@@ -13,7 +13,7 @@ import {
   Upload,
   FileCheck,
   Bot,
-  Sparkles,
+  Cpu,
   Activity,
   MapPin,
   UserCheck,
@@ -518,7 +518,7 @@ export default function OcrScannerPage() {
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
             <div className="space-y-1.5">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200 border border-sky-200/80 dark:border-sky-800">
-                <Sparkles className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+                <Cpu className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
                 <span>Smart-Triage Satu Meja • OCR + MedGemma 2 + Audio Avatar + LIVE_FHIR</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">

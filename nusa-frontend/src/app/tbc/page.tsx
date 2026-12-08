@@ -15,7 +15,7 @@ import {
   ArrowRight,
   ShieldCheck,
   Flame,
-  Sparkles,
+  Cpu,
   Trash2,
   Database,
 } from "lucide-react";
@@ -593,7 +593,7 @@ export default function TbcScanToraksPage() {
                 <div className="p-3.5 rounded-xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[11px] font-bold text-sky-900 dark:text-sky-200 flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-sky-600" />
+                      <Cpu className="w-3.5 h-3.5 text-sky-600" />
                       Analisis AI (Gejala Klinis + Foto Toraks)
                     </span>
                     <button
@@ -704,7 +704,7 @@ export default function TbcScanToraksPage() {
               disabled={medgemmaLoading}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white transition disabled:opacity-60 cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <Cpu className="w-3.5 h-3.5" />
               {medgemmaLoading && analysisSource === "MedGemma 2" ? "Menganalisis..." : "Cek MedGemma 2"}
             </button>
             <Link
@@ -793,7 +793,7 @@ export default function TbcScanToraksPage() {
         {medgemmaAnalysis && (
           <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs text-slate-800 dark:text-slate-200 whitespace-pre-line">
             <div className="font-bold text-amber-800 dark:text-amber-300 mb-1 flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4" />
+              <Cpu className="w-4 h-4" />
               Rekomendasi {analysisSource} • Klaster TBC Kec. Jiwan
             </div>
             {medgemmaAnalysis}
