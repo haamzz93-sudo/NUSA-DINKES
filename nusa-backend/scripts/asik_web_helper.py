@@ -48,7 +48,7 @@ def launch_visible_browser(exe_path: str):
     ctypes.windll.shell32.ShellExecuteW(None, "open", exe_path, args, None, 1)
 
 
-def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 8):
+def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 25):
     """Scrape individual patient rows from /ckg-tatalaksana/daftar-list using the logged-in Edge session."""
     all_rows = []
     seen_keys = set()
@@ -70,11 +70,12 @@ def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 8):
 
     def wait_for_table_settle():
         try:
-            page.get_by_text("Lihat Detail", exact=True).first.wait_for(
-                state="visible", timeout=7000
+            page.wait_for_function(
+                "() => document.body.innerText.includes('Lihat Detail') || document.body.innerText.includes('Belum ada data')",
+                timeout=6000,
             )
         except Exception:
-            page.wait_for_timeout(1500)
+            page.wait_for_timeout(800)
 
     def extract_current_table(status_label: str, fallback_category: str):
         js_rows = page.evaluate(
@@ -134,25 +135,32 @@ def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 8):
         return added
 
     def collect_paginated(status_label: str, fallback_category: str):
+        # Fast-skip if page already shows 'Belum ada data'
+        try:
+            if page.evaluate("() => document.body.innerText.includes('Belum ada data') && !document.body.innerText.includes('Lihat Detail')"):
+                return
+        except Exception:
+            pass
+
         for page_idx in range(max_pages_per_tab):
             added = extract_current_table(status_label, fallback_category)
             if added == 0 and page_idx == 0:
                 break
             try:
                 next_btn = page.locator("button:has-text('>'), a:has-text('>'), div:text-is('>')").last
-                if not next_btn.is_visible(timeout=800) or next_btn.is_disabled():
+                if not next_btn.is_visible(timeout=600) or next_btn.is_disabled():
                     break
                 next_btn.click()
-                page.wait_for_timeout(1500)
+                page.wait_for_timeout(800)
                 wait_for_table_settle()
             except Exception:
                 break
 
     def click_search():
         search_btn = page.get_by_text("Tampilkan pencarian", exact=True).last
-        if search_btn.is_visible(timeout=3000):
+        if search_btn.is_visible(timeout=2000):
             search_btn.click()
-            page.wait_for_timeout(1500)
+            page.wait_for_timeout(600)
             wait_for_table_settle()
             return True
         return False
@@ -161,22 +169,28 @@ def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 8):
         # Tab 1: Belum Pencatatan Tatalaksana
         try:
             belum_tab = page.locator(":text('Belum Pencatatan Tatalaksana')").first
-            if belum_tab.is_visible(timeout=1500):
-                belum_tab.click()
-                page.wait_for_timeout(1000)
-                wait_for_table_settle()
+            if belum_tab.is_visible(timeout=1000):
+                tab_txt = (belum_tab.inner_text() or "").strip()
+                if not (tab_txt.endswith(" 0") or tab_txt.endswith("\n0")):
+                    belum_tab.click()
+                    page.wait_for_timeout(400)
+                    wait_for_table_settle()
+                    collect_paginated("belum", cat_label)
+            else:
+                collect_paginated("belum", cat_label)
         except Exception:
-            pass
-        collect_paginated("belum", cat_label)
+            collect_paginated("belum", cat_label)
 
         # Tab 2: Selesai Pencatatan Tatalaksana
         try:
             selesai_tab = page.locator(":text('Selesai Pencatatan Tatalaksana')").first
-            if selesai_tab.is_visible(timeout=1500):
-                selesai_tab.click()
-                page.wait_for_timeout(1200)
-                wait_for_table_settle()
-                collect_paginated("selesai", cat_label)
+            if selesai_tab.is_visible(timeout=1000):
+                tab_txt = (selesai_tab.inner_text() or "").strip()
+                if not (tab_txt.endswith(" 0") or tab_txt.endswith("\n0")):
+                    selesai_tab.click()
+                    page.wait_for_timeout(400)
+                    wait_for_table_settle()
+                    collect_paginated("selesai", cat_label)
         except Exception:
             pass
 
