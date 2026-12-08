@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\TatalaksanaQueue;
 use App\Models\TbcScreening;
+use App\Models\Village;
 use App\Services\MedGemmaService;
 use App\Services\SatuSehatService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 
 class TbcController extends Controller
 {
@@ -18,13 +21,54 @@ class TbcController extends Controller
             ->groupBy('kecamatan')
             ->get();
 
+        $tatalaksanaTbTotal = TatalaksanaQueue::where('exam_result', 'like', '%TB%')->count();
+        $tatalaksanaTbBelum = TatalaksanaQueue::where('exam_result', 'like', '%TB%')->where('status', 'belum')->count();
+
+        $villages = Village::all();
+        $screeningsByDesa = TbcScreening::selectRaw('LOWER(COALESCE(desa, "")) as desa_key, COUNT(*) as total, SUM(CASE WHEN toraks_result != "Normal" THEN 1 ELSE 0 END) as suspect_count')
+            ->groupBy('desa_key')
+            ->get()
+            ->keyBy('desa_key');
+
+        $tatalaksanaByDesa = TatalaksanaQueue::where('exam_result', 'like', '%TB%')
+            ->selectRaw('LOWER(COALESCE(village_name, "")) as desa_key, COUNT(*) as total, SUM(CASE WHEN status = "belum" THEN 1 ELSE 0 END) as belum_count')
+            ->groupBy('desa_key')
+            ->get()
+            ->keyBy('desa_key');
+
+        $byVillage = $villages->map(function ($v) use ($screeningsByDesa, $tatalaksanaByDesa) {
+            $key = strtolower(trim($v->name));
+            $scr = $screeningsByDesa->get($key);
+            $tat = $tatalaksanaByDesa->get($key);
+            $toraksTotal = (int) ($scr->total ?? 0);
+            $toraksSuspect = (int) ($scr->suspect_count ?? 0);
+            $tatRisk = (int) ($tat->total ?? 0);
+            $tatBelum = (int) ($tat->belum_count ?? 0);
+            $totalBurden = $toraksSuspect + $tatRisk;
+
+            return [
+                'village_id' => $v->id,
+                'name' => $v->name,
+                'lat' => (float) $v->center_lat,
+                'lng' => (float) $v->center_lng,
+                'toraks_total' => $toraksTotal,
+                'toraks_suspect' => $toraksSuspect,
+                'tatalaksana_tb_risk' => $tatRisk,
+                'tatalaksana_tb_belum' => $tatBelum,
+                'total_tb_burden' => $totalBurden,
+            ];
+        })->sortByDesc('total_tb_burden')->values();
+
         return response()->json([
             'summary' => [
                 'total_scanned' => TbcScreening::count(),
                 'suspect_or_active' => TbcScreening::where('toraks_result', '!=', 'Normal')->count(),
                 'normal' => TbcScreening::where('toraks_result', 'Normal')->count(),
+                'tatalaksana_tb_risk' => $tatalaksanaTbTotal,
+                'tatalaksana_tb_belum' => $tatalaksanaTbBelum,
             ],
             'by_kecamatan' => $byKecamatan,
+            'by_village' => $byVillage,
             'data' => $items,
         ]);
     }
@@ -101,8 +145,14 @@ class TbcController extends Controller
             $file = $request->file('xray_image');
             $mime = $file->getMimeType() ?: 'image/jpeg';
             $b64 = base64_encode(file_get_contents($file->getRealPath()));
-            $prompt = "Analisis foto rontgen toraks pasien {$record->patient_name} (usia {$record->age} th, desa {$record->desa}, Kec. {$record->kecamatan}). Gejala: batuk>=2mgg=" . ($record->batuk_2_minggu ? 'ya' : 'tidak') . ", demam/keringat malam=" . ($record->demam_keringat_malam ? 'ya' : 'tidak') . ", BB turun=" . ($record->berat_badan_turun ? 'ya' : 'tidak') . ". Cek epidemiologi desa & berikan ringkasan radiologi + rekomendasi tatalaksana TB Kemenkes.";
-            $medgemmaResult = $medGemma->runClinicalAgent($prompt, $b64, $mime);
+            $prompt = "Analisis foto rontgen toraks pasien {$record->patient_name} (usia {$record->age} th, desa {$record->desa}, Kec. {$record->kecamatan}). Gejala: batuk>=2mgg=" . ($record->batuk_2_minggu ? 'ya' : 'tidak') . ", demam/keringat malam=" . ($record->demam_keringat_malam ? 'ya' : 'tidak') . ", BB turun=" . ($record->berat_badan_turun ? 'ya' : 'tidak') . ". Berikan ringkasan radiologi singkat + rekomendasi tatalaksana TB Kemenkes dalam bahasa Indonesia.";
+
+            $geminiText = $this->callGemini($prompt, $b64, $mime);
+            if ($geminiText !== null) {
+                $medgemmaResult = ['provider' => 'gemini-2.5-flash', 'analysis' => $geminiText];
+            } else {
+                $medgemmaResult = $medGemma->runClinicalAgent($prompt, $b64, $mime);
+            }
         }
 
         return response()->json([
@@ -111,5 +161,60 @@ class TbcController extends Controller
             'medgemma' => $medgemmaResult,
             'data' => $record->fresh(),
         ], 201);
+    }
+
+    public function analyzeCluster(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'prompt' => 'required|string|max:4000',
+        ]);
+
+        $geminiText = $this->callGemini($validated['prompt']);
+        if ($geminiText !== null) {
+            return response()->json([
+                'provider' => 'gemini-2.5-flash',
+                'analysis' => $geminiText,
+            ]);
+        }
+
+        return response()->json([
+            'provider' => 'fallback',
+            'analysis' => "GEMINI_API_KEY belum diisi di .env. Sementara ini gunakan prioritas pelacakan kontak serumah (Klaster 4) pada desa dengan beban kasus tertinggi, rujuk suspek ke pemeriksaan TCM (GeneXpert) Puskesmas Jiwan, dan jadwalkan edukasi etika batuk.",
+        ]);
+    }
+
+    private function callGemini(string $prompt, ?string $base64Image = null, ?string $mimeType = null): ?string
+    {
+        $apiKey = env('GEMINI_API_KEY');
+        if (empty($apiKey)) {
+            return null;
+        }
+
+        $parts = [['text' => $prompt]];
+        if ($base64Image && $mimeType) {
+            $parts[] = [
+                'inlineData' => [
+                    'mimeType' => $mimeType,
+                    'data' => $base64Image,
+                ],
+            ];
+        }
+
+        try {
+            $response = Http::withoutVerifying()->timeout(25)->post(
+                "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={$apiKey}",
+                [
+                    'contents' => [['parts' => $parts]],
+                ]
+            );
+
+            if ($response->successful()) {
+                return $response->json('candidates.0.content.parts.0.text');
+            }
+        } catch (\Throwable $e) {
+            return null;
+        }
+
+        return null;
     }
 }
