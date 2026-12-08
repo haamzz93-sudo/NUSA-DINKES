@@ -170,7 +170,7 @@ export default function TbcScanToraksPage() {
       demam ? "Demam / Keringat Malam (Ya)" : "Demam / Keringat Malam (Tidak)",
       bbTurun ? "Berat Badan Turun (Ya)" : "Berat Badan Turun (Tidak)",
     ].join(", ");
-    const prompt = `Pasien TBC: ${record.patient_name} (Usia ${age} thn, Desa ${desa}, ${kecamatan}). Hasil Foto Toraks AI: ${record.toraks_result} (Skor ${record.ai_confidence}%). Skoring Gejala Klinis: ${gejalaList}. Berikan analisis klinis singkat & langkah tatalaksana/rujukan TCM sesuai pedoman Kemenkes RI.`;
+    const prompt = `Pasien TBC: ${record.patient_name} (Usia ${age} thn, Desa ${desa}, ${kecamatan}). Hasil Foto Toraks AI: ${record.toraks_result} (Skor ${record.ai_confidence}%). Skoring Gejala Klinis: ${gejalaList}. Berikan analisis klinis singkat (maksimal 4 poin ringkas) & langkah tatalaksana/rujukan TCM sesuai pedoman Kemenkes RI dalam Bahasa Indonesia yang rapi tanpa simbol LaTeX.`;
     const endpoint = engine === "gemini" ? "/tbc/analyze-cluster" : "/medgemma/analyze";
     const aiRes = await fetchApi<{
       analysis?: string;
@@ -566,11 +566,46 @@ export default function TbcScanToraksPage() {
                       {patientAiBusy ? "Menganalisis..." : "Cek MedGemma 2"}
                     </button>
                   </div>
-                  <p className="text-xs text-slate-700 dark:text-slate-300 whitespace-pre-line">
-                    {patientAiBusy
-                      ? "Menghubungi AI untuk membaca skor gejala & citra toraks..."
-                      : patientAiAdvice || "Analisis AI otomatis sedang disiapkan..."}
-                  </p>
+                  <div className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 leading-relaxed">
+                    {patientAiBusy ? (
+                      <p>Menghubungi AI untuk membaca skor gejala &amp; citra toraks...</p>
+                    ) : patientAiAdvice ? (
+                      patientAiAdvice
+                        .replace(/\$\\ge\$/g, "≥")
+                        .replace(/\\ge/g, "≥")
+                        .replace(/\*\s+\*\*/g, "\n• **")
+                        .replace(/\s+###\s+/g, "\n### ")
+                        .replace(/\s+---\s+/g, "\n")
+                        .split("\n")
+                        .map((l) => l.trim())
+                        .filter(Boolean)
+                        .map((line, i) => {
+                          if (line.startsWith("###")) {
+                            return (
+                              <p key={i} className="font-bold text-sky-900 dark:text-sky-200 pt-1">
+                                {line.replace(/^#+\s*/, "").replace(/\*\*/g, "")}
+                              </p>
+                            );
+                          }
+                          const parts = line.split(/(\*\*[^*]+\*\*)/g);
+                          return (
+                            <p key={i} className={line.startsWith("•") || /^\d+\./.test(line) ? "pl-2" : ""}>
+                              {parts.map((part, j) =>
+                                part.startsWith("**") && part.endsWith("**") ? (
+                                  <strong key={j} className="font-semibold text-slate-900 dark:text-white">
+                                    {part.slice(2, -2)}
+                                  </strong>
+                                ) : (
+                                  part
+                                )
+                              )}
+                            </p>
+                          );
+                        })
+                    ) : (
+                      <p>Analisis AI otomatis sedang disiapkan...</p>
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex items-center justify-between pt-2 text-[11px]">
