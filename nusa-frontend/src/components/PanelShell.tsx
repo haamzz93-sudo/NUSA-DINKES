@@ -84,7 +84,11 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
             href="/dashboard"
             className="font-bold text-base tracking-tight flex items-center gap-2 whitespace-nowrap group"
           >
-            <Activity className="w-5 h-5 text-sky-200 shrink-0 group-hover:scale-105 transition-transform" />
+            <img
+              src="/nusa-logo.jpg"
+              alt="Logo NUSA Sehati"
+              className="w-7 h-7 rounded-lg object-cover bg-white shrink-0 group-hover:scale-105 transition-transform"
+            />
             <span>NUSA Sehati</span>
           </Link>
           <button

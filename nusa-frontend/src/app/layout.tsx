@@ -21,6 +21,10 @@ export const metadata: Metadata = {
   title: "NUSA Sehati - Dinas Kesehatan Kab. Madiun",
   description:
     "Platform Kesehatan Terpadu Masyarakat & Tenaga Kesehatan Dinas Kesehatan Kab. Madiun terintegrasi SATUSEHAT",
+  icons: {
+    icon: "/nusa-logo.jpg",
+    apple: "/nusa-logo.jpg",
+  },
 };
 
 export default function RootLayout({

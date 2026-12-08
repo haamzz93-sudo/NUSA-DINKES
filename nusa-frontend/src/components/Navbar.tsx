@@ -118,9 +118,11 @@ export function Navbar() {
             href={user ? "/dashboard" : "/"}
             className="flex items-center gap-2.5 group shrink-0 pl-1"
           >
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-sky-600 to-blue-700 flex items-center justify-center text-white shadow-sm group-hover:scale-105 group-active:scale-95 transition-transform">
-              <Activity className="w-4 h-4" />
-            </div>
+            <img
+              src="/nusa-logo.jpg"
+              alt="Logo NUSA Sehati"
+              className="w-8 h-8 rounded-full object-cover bg-white shadow-sm border border-sky-200/80 group-hover:scale-105 group-active:scale-95 transition-transform"
+            />
             <div className="leading-tight">
               <div className="flex items-center gap-1.5">
                 <span className="font-bold text-sm tracking-tight text-slate-900 dark:text-white">
