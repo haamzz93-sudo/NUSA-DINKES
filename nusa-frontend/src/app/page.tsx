@@ -60,14 +60,23 @@ export default function PublicLandingPage() {
         className="fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat opacity-80 dark:opacity-20 pointer-events-none"
         style={{ backgroundImage: "url('/nusa-bg.jpg')" }}
       />
-      <div className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-14">
-      {/* Interactive Medical Hero (BioDigital / BodyInteract / BukuSaku inspired) */}
-      <motion.section
+
+      {/* Dedicated Hero Band with its own background */}
+      <section
         id="hero"
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
+        className="relative w-full border-b border-sky-200/70 dark:border-sky-900/60 overflow-hidden"
+      >
+        <div
+          className="absolute inset-0 -z-10 bg-cover bg-center bg-no-repeat opacity-95 dark:opacity-20 pointer-events-none"
+          style={{ backgroundImage: "url('/nusa-hero-bg.jpg')" }}
+        />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+          {/* Interactive Medical Hero (BioDigital / BodyInteract / BukuSaku inspired) */}
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
       >
         <div className="lg:col-span-6 space-y-5">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200 text-xs font-bold border border-sky-200 dark:border-sky-800">
@@ -119,8 +128,11 @@ export default function PublicLandingPage() {
         <div className="lg:col-span-6">
           <AnatomyHeroVisual />
         </div>
-      </motion.section>
+          </motion.div>
+        </div>
+      </section>
 
+      <div className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-14">
       {/* Self-Check TBC Section (Public, managed by Staff/Admin) */}
       <SelfTbcCheck />
 
