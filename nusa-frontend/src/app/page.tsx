@@ -61,10 +61,10 @@ export default function PublicLandingPage() {
         style={{ backgroundImage: "url('/nusa-bg.jpg')" }}
       />
 
-      {/* Dedicated Hero Band with its own background */}
+      {/* Dedicated 16:9 Hero Band with its own background */}
       <section
         id="hero"
-        className="relative w-full border-b border-sky-200/70 dark:border-sky-900/60 overflow-hidden"
+        className="relative w-full min-h-[calc(100vh-5.5rem)] lg:aspect-[16/9] lg:max-h-[820px] flex items-center border-b border-sky-200/70 dark:border-sky-900/60 overflow-hidden"
       >
         <div
           className="absolute inset-0 -z-10 bg-cover bg-center bg-no-repeat opacity-95 dark:opacity-20 pointer-events-none"
@@ -132,9 +132,16 @@ export default function PublicLandingPage() {
         </div>
       </section>
 
-      <div className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-14">
+      <div className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
       {/* Self-Check TBC Section (Public, managed by Staff/Admin) */}
-      <SelfTbcCheck />
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.12 }}
+        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <SelfTbcCheck />
+      </motion.div>
 
       {/* 4-Step Patient Flow */}
       <motion.section
@@ -254,48 +261,6 @@ export default function PublicLandingPage() {
         <JiwanMap />
       </motion.section>
       </div>
-
-      {/* Matching Homepage Footer */}
-      <footer className="mt-10 border-t border-sky-300/40 dark:border-sky-800/60 bg-gradient-to-r from-sky-800 via-sky-900 to-blue-950 text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div className="flex items-center gap-3">
-            <img
-              src="/nusa-logo.jpg"
-              alt="Logo NUSA Sehati"
-              className="w-10 h-10 rounded-xl object-cover bg-white shadow-sm"
-            />
-            <div>
-              <p className="font-bold text-sm tracking-tight">
-                NUSA Sehati • Dinas Kesehatan Kab. Madiun
-              </p>
-              <p className="text-xs text-sky-200">
-                Puskesmas Jiwan • Integrasi SATUSEHAT Kemenkes RI &amp; Surveilans TBC
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-4 text-xs text-sky-100">
-            <a href="#hero" className="hover:text-white transition-colors">
-              Beranda
-            </a>
-            <a href="#cek-tbc" className="hover:text-white transition-colors">
-              Cek Mandiri TBC
-            </a>
-            <a href="#jadwal-ckg" className="hover:text-white transition-colors">
-              Jadwal CKG
-            </a>
-            <a href="#peta-kesehatan" className="hover:text-white transition-colors">
-              Peta Kesehatan
-            </a>
-            <Link
-              href="/login"
-              className="px-3.5 py-1.5 rounded-full bg-white text-sky-800 font-bold hover:bg-sky-50 transition-colors"
-            >
-              Login Petugas
-            </Link>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }
