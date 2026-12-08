@@ -48,7 +48,7 @@ def launch_visible_browser(exe_path: str):
     ctypes.windll.shell32.ShellExecuteW(None, "open", exe_path, args, None, 1)
 
 
-def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 25):
+def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 150):
     """Scrape individual patient rows from /ckg-tatalaksana/daftar-list using the logged-in Edge session."""
     all_rows = []
     seen_keys = set()
@@ -94,6 +94,7 @@ def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 25):
                     if (
                         genderText.includes('perempuan') ||
                         genderText === 'p' ||
+                        genderHtml.includes('women') ||
                         genderHtml.includes('female') ||
                         genderHtml.includes('venus') ||
                         genderHtml.includes('ec4899') ||
@@ -134,6 +135,8 @@ def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 25):
         log_dbg(f"Extracted {added} rows (tab={status_label}, cat={fallback_category})")
         return added
 
+    page_size_state = {"bumped": False}
+
     def collect_paginated(status_label: str, fallback_category: str):
         # Fast-skip if page already shows 'Belum ada data'
         try:
@@ -142,16 +145,45 @@ def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 25):
         except Exception:
             pass
 
+        # Bump page size from 10 to 20 once for 2x faster pagination
+        if not page_size_state["bumped"]:
+            try:
+                sz_trigger = page.get_by_text("10", exact=True).last
+                if sz_trigger.is_visible(timeout=500):
+                    sz_trigger.click()
+                    page.wait_for_timeout(300)
+                    opt_20 = page.get_by_text("20", exact=True).last
+                    if opt_20.is_visible(timeout=600):
+                        opt_20.click()
+                        page.wait_for_timeout(900)
+                        wait_for_table_settle()
+                        page_size_state["bumped"] = True
+            except Exception:
+                pass
+
         for page_idx in range(max_pages_per_tab):
             added = extract_current_table(status_label, fallback_category)
             if added == 0 and page_idx == 0:
                 break
+            # Check if pagination summary already reached end (e.g., "1-20 dari 20" or "281-284 dari 284")
+            try:
+                at_end = page.evaluate(
+                    """() => {
+                        const m = document.body.innerText.match(/(\\d+)-(\\d+)\\s+dari\\s+(\\d+)/i);
+                        if (!m) return false;
+                        return parseInt(m[2], 10) >= parseInt(m[3], 10);
+                    }"""
+                )
+                if at_end:
+                    break
+            except Exception:
+                pass
             try:
                 next_btn = page.locator("button:has-text('>'), a:has-text('>'), div:text-is('>')").last
                 if not next_btn.is_visible(timeout=600) or next_btn.is_disabled():
                     break
                 next_btn.click()
-                page.wait_for_timeout(800)
+                page.wait_for_timeout(650)
                 wait_for_table_settle()
             except Exception:
                 break
