@@ -22,8 +22,9 @@ export const metadata: Metadata = {
   description:
     "Platform Kesehatan Terpadu Masyarakat & Tenaga Kesehatan Dinas Kesehatan Kab. Madiun terintegrasi SATUSEHAT",
   icons: {
-    icon: "/nusa-logo.jpg",
-    apple: "/nusa-logo.jpg",
+    icon: "/nusa-logo.jpg?v=2",
+    shortcut: "/nusa-logo.jpg?v=2",
+    apple: "/nusa-logo.jpg?v=2",
   },
 };
 

@@ -12,8 +12,13 @@ import {
   FileSpreadsheet,
   Upload,
   RefreshCw,
+  Eye,
+  EyeOff,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 import { AuthGuard } from "@/components/AuthGuard";
+import { CustomSelect } from "@/components/CustomSelect";
 import { fetchApi, fetchApiWithStatus } from "@/lib/api";
 
 interface StaffUser {
@@ -56,6 +61,17 @@ export default function AdminPanelPage() {
     MEDGEMMA_API_KEY: "",
   });
   const [users, setUsers] = useState<StaffUser[]>([]);
+  const [showClientSecret, setShowClientSecret] = useState(false);
+  const [showMedgemmaKey, setShowMedgemmaKey] = useState(false);
+  const [editingUser, setEditingUser] = useState<{
+    id: number;
+    name: string;
+    email: string;
+    role: string;
+    faskes: string;
+    jabatan: string;
+    password: string;
+  } | null>(null);
   const [savingEnv, setSavingEnv] = useState(false);
   const [envNotice, setEnvNotice] = useState("");
 
@@ -226,14 +242,14 @@ export default function AdminPanelPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block font-semibold mb-1">SATUSEHAT_ENV</label>
-                <select
+                <CustomSelect
                   value={envForm.SATUSEHAT_ENV}
-                  onChange={(e) => setEnvForm({ ...envForm, SATUSEHAT_ENV: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
-                >
-                  <option value="staging">staging (Sandbox)</option>
-                  <option value="production">production (Live Kemenkes)</option>
-                </select>
+                  onChange={(val) => setEnvForm({ ...envForm, SATUSEHAT_ENV: val })}
+                  options={[
+                    { value: "staging", label: "staging (Sandbox)" },
+                    { value: "production", label: "production (Live Kemenkes)" },
+                  ]}
+                />
               </div>
               <div>
                 <label className="block font-semibold mb-1">SATUSEHAT_ORG_ID (IHS)</label>
@@ -261,13 +277,23 @@ export default function AdminPanelPage() {
                   <KeyRound className="w-3.5 h-3.5 text-yellow-600" />
                   <span>SATUSEHAT_CLIENT_SECRET</span>
                 </label>
-                <input
-                  type="text"
-                  placeholder="Masukkan Client Secret resmi Puskesmas Jiwan..."
-                  value={envForm.SATUSEHAT_CLIENT_SECRET}
-                  onChange={(e) => setEnvForm({ ...envForm, SATUSEHAT_CLIENT_SECRET: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
-                />
+                <div className="relative">
+                  <input
+                    type={showClientSecret ? "text" : "password"}
+                    placeholder="Masukkan Client Secret resmi Puskesmas Jiwan..."
+                    value={envForm.SATUSEHAT_CLIENT_SECRET}
+                    onChange={(e) => setEnvForm({ ...envForm, SATUSEHAT_CLIENT_SECRET: e.target.value })}
+                    className="w-full px-3 py-2 pr-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowClientSecret((v) => !v)}
+                    title={showClientSecret ? "Sembunyikan Secret" : "Lihat Secret"}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
+                  >
+                    {showClientSecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
 
               <div className="sm:col-span-2">
@@ -324,15 +350,15 @@ export default function AdminPanelPage() {
 
               <div>
                 <label className="block font-semibold mb-1">MEDGEMMA_PROVIDER</label>
-                <select
+                <CustomSelect
                   value={envForm.MEDGEMMA_PROVIDER || "ollama"}
-                  onChange={(e) => setEnvForm({ ...envForm, MEDGEMMA_PROVIDER: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
-                >
-                  <option value="ollama">ollama (Lokal / VPS Ollama)</option>
-                  <option value="huggingface">huggingface (HF Router / Inference)</option>
-                  <option value="openai_compatible">openai_compatible (vLLM / LiteLLM VPS)</option>
-                </select>
+                  onChange={(val) => setEnvForm({ ...envForm, MEDGEMMA_PROVIDER: val })}
+                  options={[
+                    { value: "ollama", label: "ollama (Lokal / VPS Ollama)" },
+                    { value: "huggingface", label: "huggingface (HF Router / Inference)" },
+                    { value: "openai_compatible", label: "openai_compatible (vLLM / LiteLLM VPS)" },
+                  ]}
+                />
               </div>
 
               <div>
@@ -370,26 +396,26 @@ export default function AdminPanelPage() {
 
               <div>
                 <label className="block font-semibold mb-1">APP_ENV</label>
-                <select
+                <CustomSelect
                   value={envForm.APP_ENV}
-                  onChange={(e) => setEnvForm({ ...envForm, APP_ENV: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
-                >
-                  <option value="local">local</option>
-                  <option value="staging">staging</option>
-                  <option value="production">production</option>
-                </select>
+                  onChange={(val) => setEnvForm({ ...envForm, APP_ENV: val })}
+                  options={[
+                    { value: "local", label: "local" },
+                    { value: "staging", label: "staging" },
+                    { value: "production", label: "production" },
+                  ]}
+                />
               </div>
               <div>
                 <label className="block font-semibold mb-1">APP_DEBUG</label>
-                <select
+                <CustomSelect
                   value={envForm.APP_DEBUG}
-                  onChange={(e) => setEnvForm({ ...envForm, APP_DEBUG: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
-                >
-                  <option value="true">true</option>
-                  <option value="false">false</option>
-                </select>
+                  onChange={(val) => setEnvForm({ ...envForm, APP_DEBUG: val })}
+                  options={[
+                    { value: "true", label: "true" },
+                    { value: "false", label: "false" },
+                  ]}
+                />
               </div>
             </div>
 
@@ -456,15 +482,15 @@ export default function AdminPanelPage() {
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className="block font-semibold mb-1">Peran</label>
-                <select
+                <CustomSelect
                   value={newRole}
-                  onChange={(e) => setNewRole(e.target.value as "nakes" | "admin" | "kemenkes")}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
-                >
-                  <option value="nakes">Pegawai Nakes</option>
-                  <option value="admin">Admin Dinkes</option>
-                  <option value="kemenkes">Kemenkes RI</option>
-                </select>
+                  onChange={(val) => setNewRole(val as "nakes" | "admin" | "kemenkes")}
+                  options={[
+                    { value: "nakes", label: "Pegawai Nakes" },
+                    { value: "admin", label: "Admin Dinkes" },
+                    { value: "kemenkes", label: "Kemenkes RI" },
+                  ]}
+                />
               </div>
               <div>
                 <label className="block font-semibold mb-1">Faskes</label>
@@ -514,6 +540,7 @@ export default function AdminPanelPage() {
                   <th className="py-3 px-4">Email</th>
                   <th className="py-3 px-4">Peran</th>
                   <th className="py-3 px-4">Jabatan / Faskes</th>
+                  <th className="py-3 px-4 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-green-100 dark:divide-green-900/50">
@@ -535,11 +562,138 @@ export default function AdminPanelPage() {
                     <td className="py-3 px-4 text-slate-600 dark:text-slate-300">
                       {u.jabatan} • {u.faskes}
                     </td>
+                    <td className="py-3 px-4 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEditingUser({
+                              id: u.id,
+                              name: u.name,
+                              email: u.email,
+                              role: u.role,
+                              faskes: u.faskes || "Puskesmas Jiwan",
+                              jabatan: u.jabatan || "Perawat / Bidan",
+                              password: "",
+                            })
+                          }
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-semibold cursor-pointer"
+                        >
+                          <Pencil className="w-3 h-3" /> Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (!confirm(`Hapus akun ${u.name} (${u.email})?`)) return;
+                            const res = await fetchApiWithStatus<{ message?: string }>(`/admin/users/${u.id}`, {
+                              method: "DELETE",
+                            });
+                            if (res.ok) {
+                              setEnvNotice(res.data?.message || "Akun pegawai dihapus.");
+                              loadSettings();
+                            } else {
+                              setEnvNotice(res.data?.message || "Gagal menghapus akun.");
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-900 text-[11px] font-semibold cursor-pointer"
+                        >
+                          <Trash2 className="w-3 h-3" /> Hapus
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+
+          {editingUser && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const res = await fetchApiWithStatus<{ message?: string }>(`/admin/users/${editingUser.id}`, {
+                  method: "PUT",
+                  body: JSON.stringify(editingUser),
+                });
+                if (res.ok) {
+                  setEnvNotice(res.data?.message || "Akun pegawai diperbarui.");
+                  setEditingUser(null);
+                  loadSettings();
+                } else {
+                  setEnvNotice(res.data?.message || "Gagal memperbarui akun.");
+                }
+              }}
+              className="mt-4 p-4 rounded-xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 space-y-3 text-xs"
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-amber-900 dark:text-amber-200">
+                  Edit Akun Pegawai: {editingUser.name}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setEditingUser(null)}
+                  className="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 font-semibold cursor-pointer"
+                >
+                  Batal
+                </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <input
+                  type="text"
+                  required
+                  placeholder="Nama Lengkap"
+                  value={editingUser.name}
+                  onChange={(e) => setEditingUser({ ...editingUser, name: e.target.value })}
+                  className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                />
+                <input
+                  type="email"
+                  required
+                  placeholder="Email"
+                  value={editingUser.email}
+                  onChange={(e) => setEditingUser({ ...editingUser, email: e.target.value })}
+                  className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                />
+                <CustomSelect
+                  value={editingUser.role}
+                  onChange={(val) => setEditingUser({ ...editingUser, role: val })}
+                  options={[
+                    { value: "nakes", label: "Pegawai Nakes" },
+                    { value: "admin", label: "Admin Dinkes" },
+                    { value: "kemenkes", label: "Tim Monev Kemenkes" },
+                  ]}
+                />
+                <input
+                  type="text"
+                  required
+                  placeholder="Faskes"
+                  value={editingUser.faskes}
+                  onChange={(e) => setEditingUser({ ...editingUser, faskes: e.target.value })}
+                  className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                />
+                <input
+                  type="text"
+                  placeholder="Jabatan"
+                  value={editingUser.jabatan}
+                  onChange={(e) => setEditingUser({ ...editingUser, jabatan: e.target.value })}
+                  className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                />
+                <input
+                  type="password"
+                  placeholder="Password baru (opsional)"
+                  value={editingUser.password}
+                  onChange={(e) => setEditingUser({ ...editingUser, password: e.target.value })}
+                  className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                />
+              </div>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold cursor-pointer"
+              >
+                Simpan Perubahan Akun
+              </button>
+            </form>
+          )}
         </div>
 
         {/* Auto-Sync Excel SehatIndonesiaku (ASIK) */}

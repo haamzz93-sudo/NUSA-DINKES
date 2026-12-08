@@ -1,6 +1,7 @@
 "use client";
 
 import { AuthGuard } from "@/components/AuthGuard";
+import { CustomSelect } from "@/components/CustomSelect";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -328,34 +329,35 @@ export default function TatalaksanaPage() {
                     </button>
                   ))}
 
-                  <select
+                  <CustomSelect
                     value={examFilter}
-                    onChange={(e) => {
-                      setExamFilter(e.target.value);
+                    onChange={(val) => {
+                      setExamFilter(val);
                       setPage(1);
                     }}
-                    className="px-3 py-1.5 rounded-xl text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200"
-                  >
-                    <option value="semua">Semua Penyakit / Skrining ({categories.length})</option>
-                    {categories.map((cat) => (
-                      <option key={cat.exam_result} value={cat.exam_result}>
-                        {cat.exam_result} ({cat.total})
-                      </option>
-                    ))}
-                  </select>
+                    className="min-w-[240px] text-xs"
+                    options={[
+                      { value: "semua", label: `Semua Penyakit / Skrining (${categories.length})` },
+                      ...categories.map((cat) => ({
+                        value: cat.exam_result,
+                        label: `${cat.exam_result} (${cat.total})`,
+                      })),
+                    ]}
+                  />
 
-                  <select
+                  <CustomSelect
                     value={nikFilter}
-                    onChange={(e) => {
-                      setNikFilter(e.target.value as "all" | "has_nik" | "unknown_nik");
+                    onChange={(val) => {
+                      setNikFilter(val as "all" | "has_nik" | "unknown_nik");
                       setPage(1);
                     }}
-                    className="px-3 py-1.5 rounded-xl text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200"
-                  >
-                    <option value="all">Semua NIK</option>
-                    <option value="has_nik">Hanya Yang Ada NIK</option>
-                    <option value="unknown_nik">NIK Belum Diketahui</option>
-                  </select>
+                    className="min-w-[170px] text-xs"
+                    options={[
+                      { value: "all", label: "Semua NIK" },
+                      { value: "has_nik", label: "Hanya Yang Ada NIK" },
+                      { value: "unknown_nik", label: "NIK Belum Diketahui" },
+                    ]}
+                  />
                 </div>
 
                 <div className="relative w-full lg:w-72">
@@ -509,38 +511,37 @@ export default function TatalaksanaPage() {
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <Filter className="w-4 h-4 text-slate-400" />
-                  <select
+                  <CustomSelect
                     value={villageFilter}
-                    onChange={(e) => setVillageFilter(e.target.value)}
-                    className="px-3 py-1.5 rounded-xl text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200"
-                  >
-                    <option value="semua">Semua Desa (14 Desa)</option>
-                    {allVillageNames.map((v) => (
-                      <option key={v} value={v}>
-                        Desa {v}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setVillageFilter}
+                    className="min-w-[180px] text-xs"
+                    options={[
+                      { value: "semua", label: "Semua Desa (14 Desa)" },
+                      ...allVillageNames.map((v) => ({ value: v, label: `Desa ${v}` })),
+                    ]}
+                  />
 
-                  <select
+                  <CustomSelect
                     value={klasterFilter}
-                    onChange={(e) => setKlasterFilter(e.target.value as "semua" | "dewasa" | "lansia")}
-                    className="px-3 py-1.5 rounded-xl text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200"
-                  >
-                    <option value="semua">Klaster: Dewasa + Lansia</option>
-                    <option value="dewasa">Klaster Dewasa Saja</option>
-                    <option value="lansia">Klaster Lansia Saja</option>
-                  </select>
+                    onChange={(val) => setKlasterFilter(val as "semua" | "dewasa" | "lansia")}
+                    className="min-w-[190px] text-xs"
+                    options={[
+                      { value: "semua", label: "Klaster: Dewasa + Lansia" },
+                      { value: "dewasa", label: "Klaster Dewasa Saja" },
+                      { value: "lansia", label: "Klaster Lansia Saja" },
+                    ]}
+                  />
 
-                  <select
+                  <CustomSelect
                     value={diseaseFilter}
-                    onChange={(e) => setDiseaseFilter(e.target.value as "semua" | "dm" | "ht")}
-                    className="px-3 py-1.5 rounded-xl text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200"
-                  >
-                    <option value="semua">Penyakit: DM &amp; Hipertensi</option>
-                    <option value="dm">Fokus Diabetes Melitus (DM)</option>
-                    <option value="ht">Fokus Hipertensi (HT)</option>
-                  </select>
+                    onChange={(val) => setDiseaseFilter(val as "semua" | "dm" | "ht")}
+                    className="min-w-[200px] text-xs"
+                    options={[
+                      { value: "semua", label: "Penyakit: DM & Hipertensi" },
+                      { value: "dm", label: "Fokus Diabetes Melitus (DM)" },
+                      { value: "ht", label: "Fokus Hipertensi (HT)" },
+                    ]}
+                  />
                 </div>
 
                 <div className="relative w-full lg:w-64">
