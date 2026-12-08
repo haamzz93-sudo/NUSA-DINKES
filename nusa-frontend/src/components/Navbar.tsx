@@ -110,7 +110,7 @@ export function Navbar() {
         initial={{ y: -14, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: "spring", stiffness: 320, damping: 28 }}
-        className="pointer-events-auto max-w-6xl mx-auto rounded-full liquid-glass px-3 sm:px-5 py-2 shadow-[0_12px_36px_-10px_rgba(2,132,199,0.18)] border border-sky-200/70 dark:border-sky-500/20"
+        className="pointer-events-auto max-w-6xl mx-auto rounded-full bg-gradient-to-r from-sky-700 via-sky-800 to-blue-800 text-white px-3 sm:px-5 py-2 shadow-[0_12px_36px_-10px_rgba(2,132,199,0.4)] border border-sky-400/30"
       >
         <div className="flex items-center justify-between gap-3">
           {/* Brand Pill */}
@@ -125,21 +125,21 @@ export function Navbar() {
             />
             <div className="leading-tight">
               <div className="flex items-center gap-1.5">
-                <span className="font-bold text-sm tracking-tight text-slate-900 dark:text-white">
-                  NUSA <span className="text-sky-600 dark:text-sky-400">Sehati</span>
+                <span className="font-bold text-sm tracking-tight text-white">
+                  NUSA <span className="text-sky-200">Sehati</span>
                 </span>
-                <span className="hidden sm:inline-block text-[9px] uppercase font-bold px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300">
+                <span className="hidden sm:inline-block text-[9px] uppercase font-bold px-1.5 py-0.5 rounded-full bg-white/20 text-white">
                   Dinkes
                 </span>
               </div>
-              <p className="text-[10px] text-slate-500 dark:text-slate-400 hidden md:block">
+              <p className="text-[10px] text-sky-100 hidden md:block">
                 Kab. Madiun • Jiwan
               </p>
             </div>
           </Link>
 
           {/* Center Dynamic Navigation Pills */}
-          <nav className="relative hidden lg:flex items-center gap-1 bg-slate-100/80 dark:bg-slate-800/60 p-1 rounded-full border border-slate-200/70 dark:border-slate-700/60">
+          <nav className="relative hidden lg:flex items-center gap-1 bg-white/15 p-1 rounded-full border border-white/20">
             {user ? (
               <>
                 {STAFF_NAV_ITEMS.map((item) => {
@@ -151,15 +151,15 @@ export function Navbar() {
                       href={item.href}
                       className={`relative whitespace-nowrap flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
                         isActive
-                          ? "text-white"
-                          : "text-slate-600 dark:text-slate-300 hover:text-sky-700 dark:hover:text-sky-300"
+                          ? "text-sky-800 font-bold"
+                          : "text-sky-100 hover:text-white"
                       }`}
                     >
                       {isActive && (
                         <motion.span
                           layoutId="dynamic-island-pill"
                           transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                          className="absolute inset-0 rounded-full bg-sky-600 shadow-sm z-0"
+                          className="absolute inset-0 rounded-full bg-white shadow-sm z-0"
                         />
                       )}
                       <span className="relative z-10 flex items-center gap-1.5">
@@ -204,15 +204,15 @@ export function Navbar() {
                       onClick={(e) => handlePublicNavClick(e, item.id)}
                       className={`relative whitespace-nowrap flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
                         isActive
-                          ? "text-white"
-                          : "text-slate-600 dark:text-slate-300 hover:text-sky-700 dark:hover:text-sky-300"
+                          ? "text-sky-800 font-bold"
+                          : "text-sky-100 hover:text-white"
                       }`}
                     >
                       {isActive && (
                         <motion.span
                           layoutId="dynamic-island-public"
                           transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                          className="absolute inset-0 rounded-full bg-sky-600 shadow-sm z-0"
+                          className="absolute inset-0 rounded-full bg-white shadow-sm z-0"
                         />
                       )}
                       <span className="relative z-10 flex items-center gap-1.5">
@@ -250,7 +250,7 @@ export function Navbar() {
             ) : (
               <Link
                 href="/login"
-                className="hidden sm:inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-sky-600 hover:bg-sky-700 active:scale-95 text-white font-semibold text-xs transition-all shadow-sm"
+                className="hidden sm:inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white hover:bg-sky-50 active:scale-95 text-sky-800 font-bold text-xs transition-all shadow-sm"
               >
                 <LogIn className="w-3.5 h-3.5" />
                 <span>Login Petugas</span>
