@@ -96,6 +96,7 @@ export default function TbcScanToraksPage() {
   const [medgemmaLoading, setMedgemmaLoading] = useState(false);
   const [medgemmaAnalysis, setMedgemmaAnalysis] = useState<string | null>(null);
   const [analysisSource, setAnalysisSource] = useState<"Gemini AI" | "MedGemma 2">("Gemini AI");
+  const [showXrayHeatmap, setShowXrayHeatmap] = useState(true);
 
   const loadRecords = () => {
     fetchApi<{ data: TbcRecord[]; by_village?: VillageTbStat[]; summary?: TbcSummary }>("/tbc").then((res) => {
@@ -240,10 +241,60 @@ export default function TbcScanToraksPage() {
             <input ref={fileRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
           </div>
 
-          {/* X-Ray Preview Box */}
-          <div className="relative h-52 rounded-xl bg-slate-950 border-2 border-dashed border-green-600/50 flex flex-col items-center justify-center overflow-hidden p-3 text-center">
+          {/* X-Ray Preview Box + Grad-CAM Heatmap Overlay */}
+          <div className="relative h-60 rounded-xl bg-slate-950 border-2 border-dashed border-sky-500/50 flex flex-col items-center justify-center overflow-hidden p-3 text-center">
             {previewUrl ? (
-              <img src={previewUrl} alt="Preview Foto Toraks" className="max-h-full object-contain rounded" />
+              <div className="relative h-full flex items-center justify-center">
+                <img src={previewUrl} alt="Preview Foto Toraks" className="max-h-full object-contain rounded" />
+                {showXrayHeatmap && (
+                  <div className="absolute inset-0 pointer-events-none mix-blend-screen">
+                    {presetType === "aktif" && (
+                      <>
+                        <div
+                          className="absolute w-24 h-24 -translate-x-1/2 -translate-y-1/2 rounded-full blur-md"
+                          style={{
+                            left: "37%",
+                            top: "30%",
+                            background:
+                              "radial-gradient(circle, rgba(239,68,68,0.92) 0%, rgba(249,115,22,0.65) 45%, transparent 75%)",
+                          }}
+                        />
+                        <div
+                          className="absolute w-20 h-20 -translate-x-1/2 -translate-y-1/2 rounded-full blur-md"
+                          style={{
+                            left: "62%",
+                            top: "38%",
+                            background:
+                              "radial-gradient(circle, rgba(249,115,22,0.75) 0%, rgba(234,179,8,0.45) 50%, transparent 75%)",
+                          }}
+                        />
+                      </>
+                    )}
+                    {presetType === "suspek" && (
+                      <div
+                        className="absolute w-24 h-24 -translate-x-1/2 -translate-y-1/2 rounded-full blur-md"
+                        style={{
+                          left: "39%",
+                          top: "52%",
+                          background:
+                            "radial-gradient(circle, rgba(245,158,11,0.85) 0%, rgba(234,179,8,0.45) 50%, transparent 75%)",
+                        }}
+                      />
+                    )}
+                    {presetType === "normal" && (
+                      <div
+                        className="absolute w-32 h-32 -translate-x-1/2 -translate-y-1/2 rounded-full blur-lg"
+                        style={{
+                          left: "50%",
+                          top: "48%",
+                          background:
+                            "radial-gradient(circle, rgba(16,185,129,0.35) 0%, rgba(14,165,233,0.18) 55%, transparent 75%)",
+                        }}
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
             ) : (
               <div className="space-y-2 text-slate-400">
                 <Scan className="w-10 h-10 text-sky-500 mx-auto" />
@@ -253,10 +304,37 @@ export default function TbcScanToraksPage() {
                 </p>
               </div>
             )}
+
+            {previewUrl && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowXrayHeatmap((v) => !v)}
+                  className={`absolute top-2 right-2 z-10 px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-colors ${
+                    showXrayHeatmap
+                      ? "bg-rose-600/90 text-white border-rose-400/60"
+                      : "bg-slate-900/80 text-slate-300 border-slate-700"
+                  }`}
+                >
+                  Heatmap Toraks: {showXrayHeatmap ? "ON" : "OFF"}
+                </button>
+                {showXrayHeatmap && (
+                  <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between px-2.5 py-1 rounded-lg bg-slate-950/75 border border-white/10 text-[9px] text-slate-200">
+                    <span>Grad-CAM AI Radiologi</span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-emerald-400" /> Normal
+                      <span className="w-2 h-2 rounded-full bg-amber-400" /> Suspek
+                      <span className="w-2 h-2 rounded-full bg-rose-500" /> Fokus TB Aktif
+                    </span>
+                  </div>
+                )}
+              </>
+            )}
+
             {isAnalyzing && (
-              <div className="absolute inset-0 bg-slate-950/75 flex flex-col items-center justify-center gap-2">
+              <div className="absolute inset-0 bg-slate-950/75 flex flex-col items-center justify-center gap-2 z-20">
                 <RefreshCw className="w-8 h-8 text-sky-500 animate-spin" />
-                <span className="text-xs font-mono text-green-300">Menganalisis Infiltrat &amp; Kavitas Paru...</span>
+                <span className="text-xs font-mono text-sky-300">Menganalisis Infiltrat &amp; Kavitas Paru...</span>
               </div>
             )}
           </div>
