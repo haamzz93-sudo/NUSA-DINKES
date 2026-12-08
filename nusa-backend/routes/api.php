@@ -31,6 +31,7 @@ Route::prefix('v1')->group(function () {
         Route::delete('/patients/screenings/{id}', [PatientController::class, 'deleteScreening']);
 
         Route::get('/tatalaksana', [TatalaksanaController::class, 'index']);
+        Route::get('/tatalaksana/agregat', [TatalaksanaController::class, 'agregat']);
 
         Route::get('/satusehat/status', [SatuSehatController::class, 'status']);
         Route::post('/satusehat/sync-now', [SatuSehatController::class, 'syncNow']);

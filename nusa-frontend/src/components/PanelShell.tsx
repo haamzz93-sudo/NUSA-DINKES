@@ -43,7 +43,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
     { href: "/tbc", label: "TBC Scan Toraks", icon: Stethoscope, roles: ["admin", "nakes", "kemenkes"] },
     { href: "/medgemma", label: "MedGemma 2 AI Agent", icon: Bot, roles: ["admin", "nakes", "kemenkes"] },
     { href: "/gis", label: "Peta GIS Kab. Madiun", icon: MapPin, roles: ["admin", "nakes", "kemenkes"] },
-    { href: "/tatalaksana", label: "Data Tatalaksana", icon: FileText, roles: ["admin", "nakes", "kemenkes"] },
+    { href: "/tatalaksana", label: "Data Tatalaksana & Agregat", icon: FileText, roles: ["admin", "nakes", "kemenkes"] },
     { href: "/satusehat", label: "SATUSEHAT FHIR", icon: Database, roles: ["admin", "nakes", "kemenkes"] },
     { href: "/admin", label: "Pengaturan .env & User", icon: Settings, roles: ["admin"] },
   ].filter((item) => !user || item.roles.includes(user.role));

@@ -202,11 +202,85 @@ def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 8):
         if click_search():
             scrape_both_tabs("Skrining CKG")
 
-        # Then try opening the 2nd custom dropdown (default shows 'Anemia') and picking key categories
-        priority_cats = ["Gizi", "Gigi", "Hipertensi", "Tekanan Darah", "Diabetes", "Gula Darah"]
+        # Full deduplicated list of screening categories from SehatIndonesiaku /ckg-tatalaksana/daftar-list
+        all_categories = [
+            "Calon Pengantin",
+            "Faktor Risiko Hepatitis",
+            "Faktor Risiko TB - Layanan Nakes",
+            "Faktor Risiko TB - Mandiri",
+            "Fibrosis/Sirosis Hati",
+            "Frambusia",
+            "Frambusia Anak Sekolah",
+            "Gangguan Fungsional Lansia",
+            "Gigi",
+            "Gigi Anak",
+            "Gizi",
+            "Gizi (IMT)",
+            "Gula Darah Anak",
+            "Gula Darah Dewasa Lansia",
+            "Gula Darah Remaja",
+            "Hasil Perilaku Merokok",
+            "Hasil Skrining Telinga dan Mata",
+            "Hepatitis",
+            "Hepatitis B Anak",
+            "Imunisasi HPV",
+            "Jantung",
+            "Jaringan Periodontal",
+            "Kanker Leher Rahim",
+            "Kanker Leher Rahim HPV-DNA",
+            "Kanker Paru",
+            "Kanker Payudara",
+            "Kebugaran Jasmani",
+            "Kesehatan Jiwa",
+            "Kesehatan Jiwa 1",
+            "Kesehatan Jiwa 2",
+            "Kesehatan Jiwa Dewasa",
+            "Kesehatan Reproduksi",
+            "Kolesterol",
+            "Kusta",
+            "Kusta Anak Sekolah",
+            "Lanjutan Gejala Depresi",
+            "Malaria",
+            "Pemeriksaan Bayi Kuning",
+            "Pemeriksaan Hepatitis",
+            "Pemeriksaan HIV",
+            "Pemeriksaan Jantung Bawaan",
+            "Pemeriksaan Kanker Usus",
+            "Pemeriksaan Lanjutan Malnutrisi",
+            "Pemeriksaan Lanjutan Mobilitas",
+            "Pemeriksaan Sifilis",
+            "Pemeriksaan TB",
+            "Penilaian Warna Kulit dan Warna Tinja",
+            "Penyakit Paru Obstruktif Kronis (PPOK)",
+            "Perilaku Merokok",
+            "Perkembangan",
+            "Perkembangan Lanjutan (GPPH)",
+            "Perkembangan Lanjutan (KMPE)",
+            "Pertumbuhan",
+            "Riwayat Imunisasi Hepatitis B",
+            "Riwayat Imunisasi Tetanus(Status T)",
+            "Skabies",
+            "Skrining Berat Lahir",
+            "Skrining Fungsi Ginjal",
+            "Skrining Perkembangan Lanjutan",
+            "Skrining SHK, G6PD, HAK",
+            "Status Imunisasi Rutin Balita",
+            "Talasemia",
+            "Tekanan Darah Anak dan Remaja",
+            "Tekanan Darah Dewasa Lansia",
+            "Telinga dan Mata",
+            "Tes Konfirmasi Pemeriksaan SHK, G6PD, HAK",
+            "Tindak Lanjut Penurunan Kognitif",
+            "Tingkat Aktivitas Fisik",
+        ]
         current_cat = "Anemia"
-        for target_cat in priority_cats:
+        total_cats = len(all_categories)
+        for idx, target_cat in enumerate(all_categories, start=1):
             try:
+                write_status(
+                    "SCRAPING_INDIVIDU",
+                    f"Menarik Tatalaksana ({idx}/{total_cats}): {target_cat} ({len(all_rows)} pasien terkumpul)...",
+                )
                 trigger = page.locator("div[role='combobox'], [aria-haspopup='listbox']").nth(1)
                 if not trigger.is_visible(timeout=800):
                     trigger = page.locator(f"text={current_cat}").first
@@ -214,20 +288,32 @@ def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 8):
                     log_dbg(f"Custom dropdown trigger not found (current={current_cat})")
                     break
                 trigger.click()
-                page.wait_for_timeout(600)
-                opt = page.locator(f"[role='option']:has-text('{target_cat}'), li:has-text('{target_cat}'), div:text-is('{target_cat}')").first
-                if opt.is_visible(timeout=1000):
+                page.wait_for_timeout(450)
+
+                # Use the 'Cari kelompok skrining' search input inside dropdown if visible
+                search_inp = page.locator("input[placeholder*='Cari kelompok skrining']").first
+                if search_inp.is_visible(timeout=800):
+                    search_inp.fill(target_cat)
+                    page.wait_for_timeout(350)
+
+                opt = page.locator(
+                    f"[role='option']:has-text('{target_cat}'), li:has-text('{target_cat}'), div:text-is('{target_cat}')"
+                ).first
+                if opt.is_visible(timeout=900):
                     opt.click()
                     current_cat = target_cat
-                    page.wait_for_timeout(400)
+                    page.wait_for_timeout(350)
                     if click_search():
                         scrape_both_tabs(target_cat)
                 else:
-                    # Close dropdown if option not found
                     page.keyboard.press("Escape")
-                    page.wait_for_timeout(300)
+                    page.wait_for_timeout(200)
             except Exception as ce:
                 log_dbg(f"Custom cat {target_cat} err: {ce}")
+                try:
+                    page.keyboard.press("Escape")
+                except Exception:
+                    pass
 
     try:
         dbg_path = os.path.join(BASE_DIR, "storage", "app", "asik_tatalaksana_debug.log")
