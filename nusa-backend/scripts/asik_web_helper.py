@@ -68,14 +68,25 @@ def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 150):
         page.wait_for_timeout(4000)
     log_dbg(f"Opened {page.url}")
 
+    def dismiss_warning_modal():
+        try:
+            ok_btn = page.get_by_text("Ok", exact=True).last
+            if ok_btn.is_visible(timeout=250):
+                ok_btn.click()
+                page.wait_for_timeout(300)
+        except Exception:
+            pass
+
     def wait_for_table_settle():
+        dismiss_warning_modal()
         try:
             page.wait_for_function(
-                "() => document.body.innerText.includes('Lihat Detail') || document.body.innerText.includes('Belum ada data')",
+                "() => document.body.innerText.includes('Lihat Detail') || document.body.innerText.includes('Belum ada data') || document.body.innerText.includes('Gagal memuat data')",
                 timeout=6000,
             )
         except Exception:
             page.wait_for_timeout(800)
+        dismiss_warning_modal()
 
     def extract_current_table(status_label: str, fallback_category: str):
         js_rows = page.evaluate(
@@ -337,6 +348,7 @@ def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 150):
         total_cats = len(all_categories)
         for idx, target_cat in enumerate(all_categories, start=1):
             try:
+                dismiss_warning_modal()
                 write_status(
                     "SCRAPING_INDIVIDU",
                     f"Menarik Tatalaksana ({idx}/{total_cats}): {target_cat} ({len(all_rows)} pasien terkumpul)...",
