@@ -14,8 +14,31 @@ import {
   RefreshCw,
   ArrowRight,
   ShieldCheck,
+  Flame,
+  Sparkles,
 } from "lucide-react";
 import { fetchApi } from "@/lib/api";
+import { CustomSelect } from "@/components/CustomSelect";
+
+interface VillageTbStat {
+  village_id: number;
+  name: string;
+  lat: number;
+  lng: number;
+  toraks_total: number;
+  toraks_suspect: number;
+  tatalaksana_tb_risk: number;
+  tatalaksana_tb_belum: number;
+  total_tb_burden: number;
+}
+
+interface TbcSummary {
+  total_scanned: number;
+  suspect_or_active: number;
+  normal: number;
+  tatalaksana_tb_risk?: number;
+  tatalaksana_tb_belum?: number;
+}
 
 interface TbcRecord {
   id: number;
@@ -68,13 +91,60 @@ export default function TbcScanToraksPage() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [latestResult, setLatestResult] = useState<TbcRecord | null>(null);
   const [records, setRecords] = useState<TbcRecord[]>([]);
+  const [villageStats, setVillageStats] = useState<VillageTbStat[]>([]);
+  const [summary, setSummary] = useState<TbcSummary | null>(null);
+  const [medgemmaLoading, setMedgemmaLoading] = useState(false);
+  const [medgemmaAnalysis, setMedgemmaAnalysis] = useState<string | null>(null);
+  const [analysisSource, setAnalysisSource] = useState<"Gemini AI" | "MedGemma 2">("Gemini AI");
 
   const loadRecords = () => {
-    fetchApi<{ data: TbcRecord[] }>("/tbc").then((res) => {
+    fetchApi<{ data: TbcRecord[]; by_village?: VillageTbStat[]; summary?: TbcSummary }>("/tbc").then((res) => {
       if (res?.data) {
         setRecords(res.data);
       }
+      if (res?.by_village) {
+        setVillageStats(res.by_village);
+      }
+      if (res?.summary) {
+        setSummary(res.summary);
+      }
     });
+  };
+
+  const handleClusterAnalysis = async (engine: "gemini" | "medgemma") => {
+    setMedgemmaLoading(true);
+    setMedgemmaAnalysis(null);
+    setAnalysisSource(engine === "gemini" ? "Gemini AI" : "MedGemma 2");
+    try {
+      const topVillages = villageStats
+        .filter((v) => v.total_tb_burden > 0)
+        .slice(0, 5)
+        .map((v) => `${v.name}: ${v.total_tb_burden} kasus (Toraks Suspek=${v.toraks_suspect}, ASIK TB Risiko=${v.tatalaksana_tb_risk}, Belum Tatalaksana=${v.tatalaksana_tb_belum})`)
+        .join("; ");
+      const prompt = `Analisis epidemiologi Heatmap TBC Puskesmas Jiwan (14 Desa). Ringkasan: Total Scan Toraks=${summary?.total_scanned ?? 0}, Suspek/Aktif=${summary?.suspect_or_active ?? 0}, Faktor Risiko TB Mandiri ASIK=${summary?.tatalaksana_tb_risk ?? 0} (Belum Tatalaksana=${summary?.tatalaksana_tb_belum ?? 0}). Klaster tertinggi: ${topVillages || "Belum ada kasus"}. Berikan 3 rekomendasi prioritas pelacakan kontak & tatalaksana TB Kemenkes.`;
+      const endpoint = engine === "gemini" ? "/tbc/analyze-cluster" : "/medgemma/analyze";
+      const res = await fetchApi<{
+        analysis?: string;
+        reply?: string;
+        message?: string;
+        result?: { answer?: string; error?: string };
+      }>(endpoint, {
+        method: "POST",
+        body: JSON.stringify({ prompt, village: "Jiwan" }),
+      });
+      setMedgemmaAnalysis(
+        res?.result?.answer ||
+          res?.result?.error ||
+          res?.analysis ||
+          res?.reply ||
+          res?.message ||
+          `Analisis ${engine === "gemini" ? "Gemini AI" : "MedGemma 2"} selesai.`
+      );
+    } catch {
+      setMedgemmaAnalysis(`Gagal menghubungi ${engine === "gemini" ? "Gemini AI" : "MedGemma 2"}. Pastikan layanan aktif.`);
+    } finally {
+      setMedgemmaLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -247,17 +317,11 @@ export default function TbcScanToraksPage() {
               <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
                 Kecamatan (Kab. Madiun)*
               </label>
-              <select
+              <CustomSelect
                 value={kecamatan}
-                onChange={(e) => setKecamatan(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
-              >
-                {KECAMATAN_MADIUN.map((k) => (
-                  <option key={k} value={k}>
-                    Kec. {k}
-                  </option>
-                ))}
-              </select>
+                onChange={setKecamatan}
+                options={KECAMATAN_MADIUN.map((k) => ({ value: k, label: `Kec. ${k}` }))}
+              />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
@@ -394,6 +458,133 @@ export default function TbcScanToraksPage() {
             )}
           </div>
         </div>
+      </div>
+
+      {/* Heatmap TBC 14 Desa Kec. Jiwan */}
+      <div className="p-6 rounded-2xl liquid-glass border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <Flame className="w-5 h-5 text-rose-600" />
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                Heatmap TBC 14 Desa • Kec. Jiwan (Data Real SQLite)
+              </h3>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+              Gabungan data <strong>Scan Toraks TBC</strong> &amp; <strong>Faktor Risiko TB - Mandiri (ASIK)</strong> per desa.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleClusterAnalysis("medgemma")}
+              disabled={medgemmaLoading}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white transition disabled:opacity-60 cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              {medgemmaLoading && analysisSource === "MedGemma 2" ? "Menganalisis..." : "Cek MedGemma 2"}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleClusterAnalysis("medgemma")}
+              disabled={medgemmaLoading}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition disabled:opacity-60 cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              {medgemmaLoading && analysisSource === "MedGemma 2" ? "Menganalisis..." : "Cek MedGemma 2"}
+            </button>
+            <Link
+              href="/gis"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white transition"
+            >
+              <MapPin className="w-3.5 h-3.5" />
+              Peta Spasial GIS
+            </Link>
+          </div>
+        </div>
+
+        {/* Summary Strip */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+          <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50">
+            <span className="text-[11px] text-rose-700 dark:text-rose-300 font-semibold">Faktor Risiko TB (ASIK)</span>
+            <p className="text-xl font-extrabold text-rose-900 dark:text-rose-100 mt-0.5">
+              {summary?.tatalaksana_tb_risk ?? 0}
+            </p>
+          </div>
+          <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50">
+            <span className="text-[11px] text-amber-700 dark:text-amber-300 font-semibold">Belum Tatalaksana TB</span>
+            <p className="text-xl font-extrabold text-amber-900 dark:text-amber-100 mt-0.5">
+              {summary?.tatalaksana_tb_belum ?? 0}
+            </p>
+          </div>
+          <div className="p-3 rounded-xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-900/50">
+            <span className="text-[11px] text-sky-700 dark:text-sky-300 font-semibold">Total Scan Toraks</span>
+            <p className="text-xl font-extrabold text-sky-900 dark:text-sky-100 mt-0.5">
+              {summary?.total_scanned ?? 0}
+            </p>
+          </div>
+          <div className="p-3 rounded-xl bg-orange-50 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-900/50">
+            <span className="text-[11px] text-orange-700 dark:text-orange-300 font-semibold">Suspek / TB Aktif</span>
+            <p className="text-xl font-extrabold text-orange-900 dark:text-orange-100 mt-0.5">
+              {summary?.suspect_or_active ?? 0}
+            </p>
+          </div>
+        </div>
+
+        {/* 14-Desa Heatmap Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-2.5">
+          {villageStats.map((v) => {
+            const burden = v.total_tb_burden;
+            const tone =
+              burden >= 20
+                ? "bg-rose-600 text-white border-rose-700"
+                : burden >= 5
+                ? "bg-orange-500 text-white border-orange-600"
+                : burden >= 1
+                ? "bg-amber-100 text-amber-950 border-amber-300 dark:bg-amber-900/50 dark:text-amber-100 dark:border-amber-700"
+                : "bg-emerald-50 text-emerald-900 border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-200 dark:border-emerald-900/50";
+            return (
+              <div
+                key={v.village_id}
+                className={`p-3 rounded-xl border transition shadow-xs ${tone}`}
+                title={`${v.name}: ${burden} kasus (Toraks Suspek: ${v.toraks_suspect}, ASIK TB: ${v.tatalaksana_tb_risk})`}
+              >
+                <div className="text-[11px] font-bold truncate">{v.name}</div>
+                <div className="text-lg font-extrabold mt-1">{burden}</div>
+                <div className="text-[10px] opacity-85 mt-0.5">
+                  ASIK: {v.tatalaksana_tb_risk} • Toraks: {v.toraks_suspect}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Legend */}
+        <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-600 dark:text-slate-400">
+          <span className="font-semibold">Skala Intensitas TBC:</span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded bg-emerald-200 border border-emerald-400" /> 0 Kasus
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded bg-amber-300 border border-amber-500" /> 1–4 Kasus
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded bg-orange-500" /> 5–19 Kasus
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded bg-rose-600" /> &ge; 20 Kasus (Klaster Tinggi)
+          </span>
+        </div>
+
+        {medgemmaAnalysis && (
+          <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs text-slate-800 dark:text-slate-200 whitespace-pre-line">
+            <div className="font-bold text-amber-800 dark:text-amber-300 mb-1 flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4" />
+              Rekomendasi {analysisSource} • Klaster TBC Kec. Jiwan
+            </div>
+            {medgemmaAnalysis}
+          </div>
+        )}
       </div>
 
       {/* Live History Table */}
