@@ -48,23 +48,37 @@ def launch_visible_browser(exe_path: str):
     ctypes.windll.shell32.ShellExecuteW(None, "open", exe_path, args, None, 1)
 
 
-def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 10):
+def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 8):
     """Scrape individual patient rows from /ckg-tatalaksana/daftar-list using the logged-in Edge session."""
     all_rows = []
     seen_keys = set()
+    debug_lines = []
+
+    def log_dbg(msg: str):
+        debug_lines.append(f"[{datetime.now().strftime('%H:%M:%S')}] {msg}")
 
     page.goto(
         "https://sehatindonesiaku.kemkes.go.id/ckg-tatalaksana/daftar-list",
         wait_until="domcontentloaded",
         timeout=30000,
     )
-    page.wait_for_timeout(2000)
+    page.wait_for_timeout(2500)
+    log_dbg(f"Opened {page.url}")
+
+    def wait_for_table_settle():
+        try:
+            page.locator("button:has-text('Lihat Detail'), a:has-text('Lihat Detail')").first.wait_for(
+                state="visible", timeout=7000
+            )
+        except Exception:
+            page.wait_for_timeout(1500)
 
     def extract_current_table(status_label: str, fallback_category: str):
         js_rows = page.evaluate(
             """() => {
-                const rows = Array.from(document.querySelectorAll('table tbody tr'));
-                return rows.map(tr => {
+                const trs = Array.from(document.querySelectorAll('table tr'));
+                return trs.map(tr => {
+                    if (tr.querySelector('th')) return null;
                     const tds = Array.from(tr.querySelectorAll('td'));
                     if (tds.length < 6) return null;
                     const nik = (tds[0]?.innerText || '').trim();
@@ -113,79 +127,114 @@ def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 10):
                 }
             )
             added += 1
+        log_dbg(f"Extracted {added} rows (tab={status_label}, cat={fallback_category})")
         return added
 
     def collect_paginated(status_label: str, fallback_category: str):
-        # Try bumping page size to 50/100 if a select exists
-        try:
-            size_sel = page.locator("select").last
-            if size_sel.is_visible(timeout=1000):
-                opts = size_sel.locator("option").all_inner_texts()
-                for pref in ("100", "50", "25"):
-                    if pref in [o.strip() for o in opts]:
-                        size_sel.select_option(label=pref)
-                        page.wait_for_timeout(1200)
-                        break
-        except Exception:
-            pass
-
-        for _ in range(max_pages_per_tab):
-            extract_current_table(status_label, fallback_category)
+        for page_idx in range(max_pages_per_tab):
+            added = extract_current_table(status_label, fallback_category)
+            if added == 0 and page_idx == 0:
+                break
             try:
                 next_btn = page.locator("button:has-text('>'), a:has-text('>')").last
                 if not next_btn.is_visible(timeout=800) or next_btn.is_disabled():
                     break
                 next_btn.click()
-                page.wait_for_timeout(1200)
+                page.wait_for_timeout(1500)
+                wait_for_table_settle()
             except Exception:
                 break
 
-    # Discover screening categories from native <select> or custom dropdown
-    categories_to_try = []
+    def click_search():
+        search_btn = page.locator("button:has-text('Tampilkan pencarian')").first
+        if search_btn.is_visible(timeout=3000):
+            search_btn.click()
+            page.wait_for_timeout(1500)
+            wait_for_table_settle()
+            return True
+        return False
+
+    def scrape_both_tabs(cat_label: str):
+        # Tab 1: Belum Pencatatan Tatalaksana
+        try:
+            belum_tab = page.locator(":text('Belum Pencatatan Tatalaksana')").first
+            if belum_tab.is_visible(timeout=1500):
+                belum_tab.click()
+                page.wait_for_timeout(1000)
+                wait_for_table_settle()
+        except Exception:
+            pass
+        collect_paginated("belum", cat_label)
+
+        # Tab 2: Selesai Pencatatan Tatalaksana
+        try:
+            selesai_tab = page.locator(":text('Selesai Pencatatan Tatalaksana')").first
+            if selesai_tab.is_visible(timeout=1500):
+                selesai_tab.click()
+                page.wait_for_timeout(1200)
+                wait_for_table_settle()
+                collect_paginated("selesai", cat_label)
+        except Exception:
+            pass
+
+    # 1. Try native <select> first, else custom dropdowns (e.g. clicking 'Anemia' box)
+    used_custom = False
     try:
         selects = page.locator("select")
         if selects.count() >= 2:
-            opts = selects.nth(1).locator("option").all_inner_texts()
-            categories_to_try = [o.strip() for o in opts if o.strip() and "pilih" not in o.strip().lower()]
+            opts = [o.strip() for o in selects.nth(1).locator("option").all_inner_texts() if o.strip()]
+            log_dbg(f"Native select opts: {opts}")
+            for cat in opts[:8]:
+                if "pilih" in cat.lower():
+                    continue
+                selects.nth(1).select_option(label=cat)
+                page.wait_for_timeout(400)
+                if click_search():
+                    scrape_both_tabs(cat)
+        else:
+            used_custom = True
+    except Exception as e:
+        log_dbg(f"Native select error: {e}")
+        used_custom = True
+
+    if used_custom:
+        # First click search on the current default filter (e.g. Anemia)
+        if click_search():
+            scrape_both_tabs("Skrining CKG")
+
+        # Then try opening the 2nd custom dropdown (default shows 'Anemia') and picking key categories
+        priority_cats = ["Gizi", "Gigi", "Hipertensi", "Tekanan Darah", "Diabetes", "Gula Darah"]
+        current_cat = "Anemia"
+        for target_cat in priority_cats:
+            try:
+                trigger = page.locator("div[role='combobox'], [aria-haspopup='listbox']").nth(1)
+                if not trigger.is_visible(timeout=800):
+                    trigger = page.locator(f"text={current_cat}").first
+                if not trigger.is_visible(timeout=1000):
+                    log_dbg(f"Custom dropdown trigger not found (current={current_cat})")
+                    break
+                trigger.click()
+                page.wait_for_timeout(600)
+                opt = page.locator(f"[role='option']:has-text('{target_cat}'), li:has-text('{target_cat}'), div:text-is('{target_cat}')").first
+                if opt.is_visible(timeout=1000):
+                    opt.click()
+                    current_cat = target_cat
+                    page.wait_for_timeout(400)
+                    if click_search():
+                        scrape_both_tabs(target_cat)
+                else:
+                    # Close dropdown if option not found
+                    page.keyboard.press("Escape")
+                    page.wait_for_timeout(300)
+            except Exception as ce:
+                log_dbg(f"Custom cat {target_cat} err: {ce}")
+
+    try:
+        dbg_path = os.path.join(BASE_DIR, "storage", "app", "asik_tatalaksana_debug.log")
+        with open(dbg_path, "w", encoding="utf-8") as df:
+            df.write("\n".join(debug_lines) + f"\nTotal scraped: {len(all_rows)}\n")
     except Exception:
         pass
-
-    if not categories_to_try:
-        # Fallback: click the "Tampilkan pencarian" button with default/current filter first
-        categories_to_try = ["Default"]
-
-    for cat in categories_to_try[:8]:
-        try:
-            if cat != "Default" and page.locator("select").count() >= 2:
-                page.locator("select").nth(1).select_option(label=cat)
-                page.wait_for_timeout(400)
-
-            search_btn = page.get_by_role("button", name="Tampilkan pencarian").first
-            if search_btn.is_visible(timeout=2000):
-                search_btn.click()
-                page.wait_for_timeout(1800)
-
-            # Tab 1: Belum Pencatatan Tatalaksana
-            try:
-                belum_tab = page.locator("button:has-text('Belum Pencatatan Tatalaksana'), [role='tab']:has-text('Belum Pencatatan Tatalaksana')").first
-                if belum_tab.is_visible(timeout=1500):
-                    belum_tab.click()
-                    page.wait_for_timeout(1000)
-            except Exception:
-                pass
-            collect_paginated("belum", cat if cat != "Default" else "Skrining CKG")
-
-            # Tab 2: Selesai Pencatatan Tatalaksana
-            try:
-                selesai_tab = page.locator("button:has-text('Selesai Pencatatan Tatalaksana'), [role='tab']:has-text('Selesai Pencatatan Tatalaksana')").first
-                if selesai_tab.is_visible(timeout=1500):
-                    selesai_tab.click()
-                    page.wait_for_timeout(1200)
-                    collect_paginated("selesai", cat if cat != "Default" else "Skrining CKG")
-            except Exception:
-                pass
-        except Exception:
-            continue
 
     return all_rows
 
