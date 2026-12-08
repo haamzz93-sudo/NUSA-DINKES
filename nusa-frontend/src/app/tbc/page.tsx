@@ -96,7 +96,9 @@ export default function TbcScanToraksPage() {
   const [medgemmaLoading, setMedgemmaLoading] = useState(false);
   const [medgemmaAnalysis, setMedgemmaAnalysis] = useState<string | null>(null);
   const [analysisSource, setAnalysisSource] = useState<"Gemini AI" | "MedGemma 2">("Gemini AI");
-  const [showXrayHeatmap, setShowXrayHeatmap] = useState(true);
+  const [showXrayHeatmap, setShowXrayHeatmap] = useState(false);
+  const [patientAiAdvice, setPatientAiAdvice] = useState<string | null>(null);
+  const [patientAiBusy, setPatientAiBusy] = useState(false);
 
   const loadRecords = () => {
     fetchApi<{ data: TbcRecord[]; by_village?: VillageTbStat[]; summary?: TbcSummary }>("/tbc").then((res) => {
@@ -158,10 +160,44 @@ export default function TbcScanToraksPage() {
     setPreviewUrl(URL.createObjectURL(file));
   };
 
+  const runPatientClinicalAi = async (
+    record: TbcRecord,
+    engine: "gemini" | "medgemma" = "gemini"
+  ) => {
+    setPatientAiBusy(true);
+    const gejalaList = [
+      batuk ? "Batuk >= 2 Minggu (Ya)" : "Batuk >= 2 Minggu (Tidak)",
+      demam ? "Demam / Keringat Malam (Ya)" : "Demam / Keringat Malam (Tidak)",
+      bbTurun ? "Berat Badan Turun (Ya)" : "Berat Badan Turun (Tidak)",
+    ].join(", ");
+    const prompt = `Pasien TBC: ${record.patient_name} (Usia ${age} thn, Desa ${desa}, ${kecamatan}). Hasil Foto Toraks AI: ${record.ai_classification} (Skor ${record.ai_confidence}%). Skoring Gejala Klinis: ${gejalaList}. Berikan analisis klinis singkat & langkah tatalaksana/rujukan TCM sesuai pedoman Kemenkes RI.`;
+    const endpoint = engine === "gemini" ? "/tbc/analyze-cluster" : "/medgemma/analyze";
+    const aiRes = await fetchApi<{
+      analysis?: string;
+      reply?: string;
+      message?: string;
+      result?: { answer?: string; error?: string };
+    }>(endpoint, {
+      method: "POST",
+      body: JSON.stringify({ prompt, village: desa || "Jiwan" }),
+    });
+    setPatientAiAdvice(
+      aiRes?.result?.answer ||
+        aiRes?.result?.error ||
+        aiRes?.analysis ||
+        aiRes?.reply ||
+        aiRes?.message ||
+        "Analisis AI selesai."
+    );
+    setPatientAiBusy(false);
+  };
+
   const handleAnalyzeToraks = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsAnalyzing(true);
     setLatestResult(null);
+    setShowXrayHeatmap(false);
+    setPatientAiAdvice(null);
 
     const res = await fetchApi<{ data: TbcRecord }>("/tbc/scan-toraks", {
       method: "POST",
@@ -178,13 +214,13 @@ export default function TbcScanToraksPage() {
       }),
     });
 
-    setTimeout(() => {
-      setIsAnalyzing(false);
-      if (res?.data) {
-        setLatestResult(res.data);
-        loadRecords();
-      }
-    }, 800);
+    setIsAnalyzing(false);
+    if (res?.data) {
+      setLatestResult(res.data);
+      setShowXrayHeatmap(true);
+      loadRecords();
+      runPatientClinicalAi(res.data, "gemini");
+    }
   };
 
   return (
@@ -246,7 +282,7 @@ export default function TbcScanToraksPage() {
             {previewUrl ? (
               <div className="relative h-full flex items-center justify-center">
                 <img src={previewUrl} alt="Preview Foto Toraks" className="max-h-full object-contain rounded" />
-                {showXrayHeatmap && (
+                {latestResult && showXrayHeatmap && (
                   <div className="absolute inset-0 pointer-events-none mix-blend-screen">
                     {presetType === "aktif" && (
                       <>
@@ -305,7 +341,7 @@ export default function TbcScanToraksPage() {
               </div>
             )}
 
-            {previewUrl && (
+            {previewUrl && latestResult && (
               <>
                 <button
                   type="button"
@@ -512,6 +548,29 @@ export default function TbcScanToraksPage() {
                     <span>Rekomendasi Tatalaksana Klinis</span>
                   </div>
                   <p className="text-slate-700 dark:text-slate-300 leading-relaxed">{latestResult.recommendation}</p>
+                </div>
+
+                {/* Automatic AI Clinical Analysis (Gemini AI + MedGemma 2) */}
+                <div className="p-3.5 rounded-xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-sky-900 dark:text-sky-200 flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-sky-600" />
+                      Analisis AI (Gejala Klinis + Foto Toraks)
+                    </span>
+                    <button
+                      type="button"
+                      disabled={patientAiBusy}
+                      onClick={() => runPatientClinicalAi(latestResult, "medgemma")}
+                      className="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-bold disabled:opacity-50"
+                    >
+                      {patientAiBusy ? "Menganalisis..." : "Cek MedGemma 2"}
+                    </button>
+                  </div>
+                  <p className="text-xs text-slate-700 dark:text-slate-300 whitespace-pre-line">
+                    {patientAiBusy
+                      ? "Menghubungi AI untuk membaca skor gejala & citra toraks..."
+                      : patientAiAdvice || "Analisis AI otomatis sedang disiapkan..."}
+                  </p>
                 </div>
 
                 <div className="flex items-center justify-between pt-2 text-[11px]">
