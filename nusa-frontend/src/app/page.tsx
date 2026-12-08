@@ -61,16 +61,16 @@ export default function PublicLandingPage() {
         style={{ backgroundImage: "url('/nusa-bg.jpg')" }}
       />
 
-      {/* Dedicated 16:9 Hero Band with its own background */}
+      {/* Dedicated Hero Band with its own background */}
       <section
         id="hero"
-        className="relative w-full min-h-[calc(100vh-5.5rem)] lg:aspect-[16/9] lg:max-h-[820px] flex items-center border-b border-sky-200/70 dark:border-sky-900/60 overflow-hidden"
+        className="relative w-full min-h-[calc(100vh-5.5rem)] flex items-start lg:items-center border-b border-sky-200/70 dark:border-sky-900/60 overflow-hidden"
       >
         <div
           className="absolute inset-0 -z-10 bg-cover bg-center bg-no-repeat opacity-95 dark:opacity-20 pointer-events-none"
           style={{ backgroundImage: "url('/nusa-hero-bg.jpg')" }}
         />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-8 sm:pt-6 sm:pb-10 lg:-mt-4">
           {/* Interactive Medical Hero (BioDigital / BodyInteract / BukuSaku inspired) */}
           <motion.div
             initial={{ opacity: 0, y: 12 }}
