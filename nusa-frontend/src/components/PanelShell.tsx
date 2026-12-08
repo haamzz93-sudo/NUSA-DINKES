@@ -78,12 +78,12 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
 
       {/* Fixed / Sticky Height-Locked Sidebar (Never stretches on scroll) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 lg:sticky lg:top-0 lg:h-screen bg-slate-900 text-slate-200 flex flex-col transition-[width,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] shrink-0 overflow-hidden ${
+        className={`fixed inset-y-0 left-0 z-50 lg:sticky lg:top-0 lg:h-screen bg-gradient-to-b from-sky-700 via-sky-800 to-blue-900 text-white shadow-xl flex flex-col transition-[width,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] shrink-0 overflow-hidden ${
           mobileOpen ? "translate-x-0 w-64" : "-translate-x-full lg:translate-x-0"
         } ${desktopCollapsed ? "lg:w-0 lg:border-none" : "lg:w-64"}`}
       >
         {/* Top Brand Box */}
-        <div className="h-14 px-4 bg-sky-700 flex items-center justify-between text-white shrink-0">
+        <div className="h-14 px-4 bg-sky-800/80 border-b border-white/15 flex items-center justify-between text-white shrink-0">
           <Link
             href="/dashboard"
             className="font-bold text-base tracking-tight flex items-center gap-2 whitespace-nowrap group"
@@ -105,21 +105,21 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* User Online Card */}
-        <div className="p-4 border-b border-slate-800 flex items-center gap-3 shrink-0">
-          <div className="w-10 h-10 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-sky-400 shrink-0">
+        <div className="p-4 border-b border-white/15 flex items-center gap-3 shrink-0">
+          <div className="w-10 h-10 rounded-full bg-white/15 border border-white/25 flex items-center justify-center text-white shrink-0">
             <UserCircle2 className="w-6 h-6" />
           </div>
           <div className="min-w-0">
             <p className="text-xs font-bold text-white truncate">{user?.name || "Memuat..."}</p>
             <div className="flex items-center gap-1.5 mt-1">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-              <span className="text-[11px] text-slate-400 truncate">Online • {roleBadge}</span>
+              <span className="w-2 h-2 rounded-full bg-emerald-300 animate-pulse shrink-0" />
+              <span className="text-[11px] text-sky-100 truncate">Online • {roleBadge}</span>
             </div>
           </div>
         </div>
 
         {/* Navigation Header */}
-        <div className="px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 bg-slate-950/40 shrink-0">
+        <div className="px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-sky-200 bg-sky-950/30 shrink-0">
           Main Navigation
         </div>
 
@@ -135,29 +135,29 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
                 onClick={() => setMobileOpen(false)}
                 className={`relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-colors whitespace-nowrap active:scale-[0.98] ${
                   isActive
-                    ? "text-white font-semibold"
-                    : "text-slate-300 hover:bg-slate-800/70 hover:text-white"
+                    ? "text-sky-800 font-bold"
+                    : "text-sky-100 hover:bg-white/15 hover:text-white"
                 }`}
               >
                 {isActive && (
                   <motion.span
                     layoutId="sidebar-active-pill"
                     transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                    className="absolute inset-0 rounded-xl bg-sky-600/90 border-l-4 border-sky-300 shadow-sm z-0"
+                    className="absolute inset-0 rounded-xl bg-white shadow-sm z-0"
                   />
                 )}
                 <span className="relative z-10 flex items-center gap-3 min-w-0">
-                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-white" : "text-slate-400"}`} />
+                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-sky-700" : "text-sky-200"}`} />
                   <span className="truncate">{item.label}</span>
                 </span>
               </Link>
             );
           })}
 
-          <div className="pt-2 mt-2 border-t border-slate-800/80 space-y-1">
+          <div className="pt-2 mt-2 border-t border-white/15 space-y-1">
             <Link
               href="/"
-              className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-400 hover:bg-slate-800/70 hover:text-white active:scale-[0.98] transition-all whitespace-nowrap"
+              className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-sky-100 hover:bg-white/15 hover:text-white active:scale-[0.98] transition-all whitespace-nowrap"
             >
               <Home className="w-4 h-4 shrink-0" />
               <span>Landing Page Publik</span>
