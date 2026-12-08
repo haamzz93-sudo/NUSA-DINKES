@@ -340,6 +340,22 @@ def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 8):
 def main():
     os.makedirs(INBOX_DIR, exist_ok=True)
     os.makedirs(PROFILE_DIR, exist_ok=True)
+
+    # Ensure only one asik_web_helper instance runs at a time
+    pid_file = os.path.join(BASE_DIR, "storage", "app", "asik_helper.pid")
+    if os.path.exists(pid_file):
+        try:
+            old_pid = int(open(pid_file, "r", encoding="utf-8").read().strip() or "0")
+            if old_pid and old_pid != os.getpid():
+                subprocess.run(["taskkill", "/F", "/PID", str(old_pid)], capture_output=True)
+        except Exception:
+            pass
+    try:
+        with open(pid_file, "w", encoding="utf-8") as pf:
+            pf.write(str(os.getpid()))
+    except Exception:
+        pass
+
     write_status("STARTING", "Membuka jendela Microsoft Edge/Chrome ke sehatindonesiaku.kemkes.go.id/laporan-ckg...")
 
     exe = find_browser_exe()
@@ -393,7 +409,8 @@ def main():
                 if "/laporan-ckg" in url and "/auth/" not in url:
                     try:
                         unduh_btn = page.get_by_role("button", name="Unduh").first
-                        if unduh_btn.is_visible(timeout=2000):
+                        modal_open = page.locator(".modal-content").first
+                        if unduh_btn.is_visible(timeout=1500) or modal_open.is_visible(timeout=500):
                             logged_in = True
                             break
                     except Exception:
