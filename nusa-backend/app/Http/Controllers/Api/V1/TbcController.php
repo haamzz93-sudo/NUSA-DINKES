@@ -85,6 +85,7 @@ class TbcController extends Controller
             'demam_keringat_malam' => 'boolean',
             'berat_badan_turun' => 'boolean',
             'preset_type' => 'nullable|in:normal,suspek,aktif',
+            'preview_only' => 'boolean',
         ]);
 
         $symptomScore = ($validated['batuk_2_minggu'] ?? false ? 1 : 0)
@@ -120,6 +121,29 @@ class TbcController extends Controller
                 'Tulang-tulang toraks intak',
             ];
             $recommendation = 'Tidak ditemukan indikasi TB Paru pada foto toraks. Lanjutkan edukasi PHBS dan kontrol bila batuk menetap > 14 hari.';
+        }
+
+        if (!empty($validated['preview_only'])) {
+            return response()->json([
+                'preview' => true,
+                'message' => 'Pratinjau hasil analisis AI siap. Klik Simpan Hasil jika ingin menyimpan ke NUSA & SATUSEHAT.',
+                'data' => [
+                    'id' => 0,
+                    'nik' => $validated['nik'] ?? null,
+                    'patient_name' => strtoupper($validated['patient_name']),
+                    'age' => $validated['age'] ?? 42,
+                    'kecamatan' => $validated['kecamatan'],
+                    'desa' => $validated['desa'] ?? null,
+                    'batuk_2_minggu' => $validated['batuk_2_minggu'] ?? false,
+                    'demam_keringat_malam' => $validated['demam_keringat_malam'] ?? false,
+                    'berat_badan_turun' => $validated['berat_badan_turun'] ?? false,
+                    'toraks_result' => $result,
+                    'ai_confidence' => $confidence,
+                    'ai_findings' => $findings,
+                    'recommendation' => $recommendation,
+                    'satusehat_synced' => false,
+                ],
+            ]);
         }
 
         $record = TbcScreening::create([
@@ -179,11 +203,21 @@ class TbcController extends Controller
 
         $hasKey = !empty(env('GEMINI_API_KEY'));
         return response()->json([
-            'provider' => 'fallback',
+            'provider' => $hasKey ? 'gemini' : 'fallback',
             'analysis' => $hasKey
                 ? 'Gemini AI sedang sibuk atau mencapai batas permintaan. Sementara ini gunakan prioritas pelacakan kontak serumah (Klaster 4) pada desa dengan beban kasus tertinggi, rujuk suspek ke pemeriksaan TCM (GeneXpert) Puskesmas Jiwan, dan jadwalkan edukasi etika batuk.'
                 : 'GEMINI_API_KEY belum diisi di .env. Sementara ini gunakan prioritas pelacakan kontak serumah (Klaster 4) pada desa dengan beban kasus tertinggi, rujuk suspek ke pemeriksaan TCM (GeneXpert) Puskesmas Jiwan, dan jadwalkan edukasi etika batuk.',
         ]);
+    }
+
+    public function destroy(int $id): JsonResponse
+    {
+        $record = TbcScreening::find($id);
+        if (!$record) {
+            return response()->json(['message' => 'Data skrining TBC tidak ditemukan.'], 404);
+        }
+        $record->delete();
+        return response()->json(['message' => 'Riwayat scan toraks TBC berhasil dihapus.']);
     }
 
     private function callGemini(string $prompt, ?string $base64Image = null, ?string $mimeType = null): ?string

@@ -16,6 +16,8 @@ import {
   ShieldCheck,
   Flame,
   Sparkles,
+  Trash2,
+  Database,
 } from "lucide-react";
 import { fetchApi } from "@/lib/api";
 import { CustomSelect } from "@/components/CustomSelect";
@@ -99,6 +101,9 @@ export default function TbcScanToraksPage() {
   const [showXrayHeatmap, setShowXrayHeatmap] = useState(false);
   const [patientAiAdvice, setPatientAiAdvice] = useState<string | null>(null);
   const [patientAiBusy, setPatientAiBusy] = useState(false);
+  const [isSavingResult, setIsSavingResult] = useState(false);
+  const [isSavedResult, setIsSavedResult] = useState(false);
+  const [deletingTbcId, setDeletingTbcId] = useState<number | null>(null);
 
   const loadRecords = () => {
     fetchApi<{ data: TbcRecord[]; by_village?: VillageTbStat[]; summary?: TbcSummary }>("/tbc").then((res) => {
@@ -198,6 +203,7 @@ export default function TbcScanToraksPage() {
     setLatestResult(null);
     setShowXrayHeatmap(false);
     setPatientAiAdvice(null);
+    setIsSavedResult(false);
 
     const res = await fetchApi<{ data: TbcRecord }>("/tbc/scan-toraks", {
       method: "POST",
@@ -211,6 +217,7 @@ export default function TbcScanToraksPage() {
         demam_keringat_malam: demam,
         berat_badan_turun: bbTurun,
         preset_type: presetType,
+        preview_only: true,
       }),
     });
 
@@ -218,9 +225,41 @@ export default function TbcScanToraksPage() {
     if (res?.data) {
       setLatestResult(res.data);
       setShowXrayHeatmap(true);
-      loadRecords();
       runPatientClinicalAi(res.data, "gemini");
     }
+  };
+
+  const handleSaveToraksResult = async () => {
+    if (!latestResult || isSavingResult || isSavedResult) return;
+    setIsSavingResult(true);
+    const res = await fetchApi<{ data: TbcRecord }>("/tbc/scan-toraks", {
+      method: "POST",
+      body: JSON.stringify({
+        nik,
+        patient_name: patientName,
+        age: Number(age) || 40,
+        kecamatan,
+        desa,
+        batuk_2_minggu: batuk,
+        demam_keringat_malam: demam,
+        berat_badan_turun: bbTurun,
+        preset_type: presetType,
+        preview_only: false,
+      }),
+    });
+    setIsSavingResult(false);
+    if (res?.data) {
+      setLatestResult(res.data);
+      setIsSavedResult(true);
+      loadRecords();
+    }
+  };
+
+  const handleDeleteTbc = async (id: number) => {
+    setDeletingTbcId(id);
+    await fetchApi(`/tbc/${id}`, { method: "DELETE" });
+    setDeletingTbcId(null);
+    loadRecords();
   };
 
   return (
@@ -491,7 +530,7 @@ export default function TbcScanToraksPage() {
             ) : (
               <>
                 <Scan className="w-4 h-4 text-sky-200" />
-                <span>ANALISIS FOTO TORAKS &amp; SIMPAN HASIL</span>
+                <span>ANALISIS FOTO TORAKS (AI)</span>
               </>
             )}
           </button>
@@ -608,10 +647,22 @@ export default function TbcScanToraksPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-2 text-[11px]">
-                  <span className="text-sky-600 dark:text-green-400 font-semibold flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Tersimpan &amp; Sinkron SATUSEHAT (DiagnosticReport)
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-[11px]">
+                  {isSavedResult ? (
+                    <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5" /> Tersimpan &amp; Sinkron SATUSEHAT (DiagnosticReport)
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleSaveToraksResult}
+                      disabled={isSavingResult}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition-colors disabled:opacity-50"
+                    >
+                      <Database className="w-3.5 h-3.5" />
+                      <span>{isSavingResult ? "Menyimpan..." : "SIMPAN HASIL KE NUSA & SATUSEHAT"}</span>
+                    </button>
+                  )}
                   <Link href="/gis" className="font-bold text-sky-800 dark:text-sky-200 hover:underline flex items-center gap-1">
                     Cek di Peta GIS <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
@@ -764,6 +815,7 @@ export default function TbcScanToraksPage() {
                 <th className="py-3 px-4">Hasil Scan Toraks</th>
                 <th className="py-3 px-4">Skor AI</th>
                 <th className="py-3 px-4">Rekomendasi</th>
+                <th className="py-3 px-4 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-green-100 dark:divide-green-900/50">
@@ -791,6 +843,17 @@ export default function TbcScanToraksPage() {
                     {r.ai_confidence}%
                   </td>
                   <td className="py-3 px-4 text-slate-600 dark:text-slate-300 max-w-md">{r.recommendation}</td>
+                  <td className="py-3 px-4 text-right">
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteTbc(r.id)}
+                      disabled={deletingTbcId === r.id}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-[10px] font-semibold disabled:opacity-50"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      <span>{deletingTbcId === r.id ? "..." : "Hapus"}</span>
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
