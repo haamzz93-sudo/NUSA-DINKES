@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\AggregateDiseaseStat;
+use App\Models\TatalaksanaQueue;
 use App\Models\Village;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\File;
 use Symfony\Component\Process\Process;
 
@@ -137,6 +139,110 @@ class AsikImportService
         ];
     }
 
+    protected function parseIndonesianDate(?string $raw): ?string
+    {
+        $raw = trim((string) $raw);
+        if ($raw === '' || $raw === '-') {
+            return null;
+        }
+        $months = [
+            'jan' => '01', 'januari' => '01',
+            'feb' => '02', 'februari' => '02',
+            'mar' => '03', 'maret' => '03',
+            'apr' => '04', 'april' => '04',
+            'mei' => '05',
+            'jun' => '06', 'juni' => '06',
+            'jul' => '07', 'juli' => '07',
+            'agt' => '08', 'agu' => '08', 'agustus' => '08',
+            'sep' => '09', 'september' => '09',
+            'okt' => '10', 'oktober' => '10',
+            'nov' => '11', 'november' => '11',
+            'des' => '12', 'desember' => '12',
+        ];
+        if (preg_match('/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/', $raw, $m)) {
+            $mon = $months[strtolower($m[2])] ?? null;
+            if ($mon) {
+                return sprintf('%04d-%02d-%02d', (int) $m[3], (int) $mon, (int) $m[1]);
+            }
+        }
+        try {
+            return Carbon::parse($raw)->format('Y-m-d');
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    public function importTatalaksanaJson(string $jsonPath): array
+    {
+        if (!File::exists($jsonPath)) {
+            return ['ok' => false, 'error' => 'File JSON Tatalaksana tidak ditemukan.'];
+        }
+        $payload = json_decode(File::get($jsonPath), true);
+        $rows = is_array($payload['rows'] ?? null) ? $payload['rows'] : [];
+        $upserted = 0;
+
+        foreach ($rows as $row) {
+            $name = strtoupper(trim((string) ($row['name'] ?? '')));
+            if ($name === '') {
+                continue;
+            }
+            $nik = trim((string) ($row['nik'] ?? 'Belum diketahui'));
+            if ($nik === '') {
+                $nik = 'Belum diketahui';
+            }
+            $birthDate = $this->parseIndonesianDate($row['birth_date_raw'] ?? null);
+            $lastService = $this->parseIndonesianDate($row['last_service_date_raw'] ?? null);
+            $gender = ($row['gender'] ?? 'Laki-laki') === 'Perempuan' ? 'Perempuan' : 'Laki-laki';
+            $examResult = trim((string) ($row['exam_result'] ?? 'Skrining CKG'));
+            $status = ($row['status'] ?? 'belum') === 'selesai' ? 'selesai' : 'belum';
+
+            $existing = TatalaksanaQueue::where('name', $name)
+                ->where('birth_date', $birthDate)
+                ->where('exam_result', $examResult)
+                ->first();
+
+            if ($existing) {
+                $updates = ['status' => $status, 'gender' => $gender];
+                if ($lastService) {
+                    $updates['last_service_date'] = $lastService;
+                }
+                if ($nik !== 'Belum diketahui' && ($existing->nik === 'Belum diketahui' || !$existing->nik)) {
+                    $updates['nik'] = $nik;
+                }
+                $existing->update($updates);
+            } else {
+                TatalaksanaQueue::create([
+                    'nik' => $nik,
+                    'name' => $name,
+                    'birth_date' => $birthDate,
+                    'gender' => $gender,
+                    'village_name' => 'Jiwan',
+                    'last_service_date' => $lastService,
+                    'exam_result' => $examResult,
+                    'cluster' => 'Tatalaksana ASIK',
+                    'status' => $status,
+                ]);
+            }
+            $upserted++;
+        }
+
+        $entry = [
+            'filename' => basename($jsonPath),
+            'sha256' => hash_file('sha256', $jsonPath),
+            'group' => 'tatalaksana_individu',
+            'villages_updated' => $upserted,
+            'source' => 'ASIK_TATALAKSANA_WEB',
+            'synced_at' => now()->toIso8601String(),
+        ];
+        $this->appendHistory($entry);
+
+        return [
+            'ok' => true,
+            'entry' => $entry,
+            'upserted' => $upserted,
+        ];
+    }
+
     public function syncInbox(): array
     {
         $inbox = $this->getInboxPath();
@@ -202,6 +308,25 @@ class AsikImportService
                     'filename' => basename($filePath),
                     'error' => $res['error'] ?? 'Unknown error',
                 ];
+            }
+        }
+
+        $tatalaksanaJson = $inbox . DIRECTORY_SEPARATOR . 'asik_tatalaksana_individu.json';
+        if (File::exists($tatalaksanaJson)) {
+            $tHash = hash_file('sha256', $tatalaksanaJson);
+            if (in_array($tHash, $knownHashes, true)) {
+                $skipped[] = basename($tatalaksanaJson);
+            } else {
+                $tRes = $this->importTatalaksanaJson($tatalaksanaJson);
+                if ($tRes['ok'] ?? false) {
+                    $imported[] = $tRes['entry'];
+                    $knownHashes[] = $tHash;
+                } else {
+                    $errors[] = [
+                        'filename' => basename($tatalaksanaJson),
+                        'error' => $tRes['error'] ?? 'Tatalaksana JSON import error',
+                    ];
+                }
             }
         }
 
