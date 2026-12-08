@@ -232,9 +232,9 @@ export function Navbar() {
                   href="/dashboard"
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sky-50 dark:bg-sky-950/60 border border-sky-200/80 dark:border-sky-800 text-[11px] hover:bg-sky-100 dark:hover:bg-sky-900/60 active:scale-95 transition-all"
                 >
-                  <ShieldCheck className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
-                  <span className="font-semibold text-slate-800 dark:text-slate-100 max-w-[110px] truncate">
-                    {user.name.split(",")[0]}
+                  <ShieldCheck className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
+                  <span className="font-semibold text-slate-800 dark:text-slate-100 max-w-[160px] truncate whitespace-nowrap">
+                    {user.role === "admin" ? "Admin Dinkes" : user.name.split(",")[0]}
                   </span>
                 </Link>
                 <button
