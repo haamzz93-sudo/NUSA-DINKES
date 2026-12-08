@@ -55,7 +55,12 @@ export default function PublicLandingPage() {
   const { user } = useAuth();
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-14">
+    <div className="relative min-h-screen">
+      <div
+        className="fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat opacity-35 dark:opacity-15 pointer-events-none"
+        style={{ backgroundImage: "url('/nusa-bg.jpg')" }}
+      />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-14">
       {/* Interactive Medical Hero (BioDigital / BodyInteract / BukuSaku inspired) */}
       <motion.section
         id="hero"
@@ -236,6 +241,7 @@ export default function PublicLandingPage() {
 
         <JiwanMap />
       </motion.section>
+      </div>
     </div>
   );
 }

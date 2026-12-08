@@ -57,7 +57,11 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
       : "Petugas Nakes";
 
   return (
-    <div className="min-h-screen flex bg-[#f4f8fc] dark:bg-[#08101c]">
+    <div className="relative min-h-screen flex bg-[#f4f8fc]/90 dark:bg-[#08101c]/95">
+      <div
+        className="fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat opacity-25 dark:opacity-10 pointer-events-none"
+        style={{ backgroundImage: "url('/nusa-bg.jpg')" }}
+      />
       {/* Animated Mobile Sidebar Backdrop */}
       <AnimatePresence>
         {mobileOpen && (

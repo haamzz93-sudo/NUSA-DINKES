@@ -49,7 +49,12 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="max-w-md mx-auto px-4 py-12 space-y-6">
+    <div className="relative min-h-[calc(100vh-5rem)] flex items-center justify-center px-4 py-12">
+      <div
+        className="fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat opacity-40 dark:opacity-15 pointer-events-none"
+        style={{ backgroundImage: "url('/nusa-bg.jpg')" }}
+      />
+      <div className="w-full max-w-md space-y-6">
       <div className="p-6 sm:p-8 rounded-2xl liquid-glass border-t-4 border-t-sky-600 shadow-lg space-y-6">
         <div className="text-center space-y-2">
           <div className="w-12 h-12 rounded-2xl bg-sky-600 text-sky-200 flex items-center justify-center mx-auto shadow-md border border-sky-300/50">
@@ -150,6 +155,7 @@ export default function LoginPage() {
             </button>
           </div>
         </div>
+      </div>
       </div>
     </div>
   );
