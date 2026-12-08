@@ -63,14 +63,14 @@ def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 8):
         timeout=30000,
     )
     try:
-        page.locator("button:has-text('Tampilkan pencarian')").first.wait_for(state="visible", timeout=15000)
+        page.get_by_text("Tampilkan pencarian", exact=True).last.wait_for(state="visible", timeout=15000)
     except Exception:
         page.wait_for_timeout(4000)
     log_dbg(f"Opened {page.url}")
 
     def wait_for_table_settle():
         try:
-            page.locator("button:has-text('Lihat Detail'), a:has-text('Lihat Detail')").first.wait_for(
+            page.get_by_text("Lihat Detail", exact=True).first.wait_for(
                 state="visible", timeout=7000
             )
         except Exception:
@@ -139,7 +139,7 @@ def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 8):
             if added == 0 and page_idx == 0:
                 break
             try:
-                next_btn = page.locator("button:has-text('>'), a:has-text('>')").last
+                next_btn = page.locator("button:has-text('>'), a:has-text('>'), div:text-is('>')").last
                 if not next_btn.is_visible(timeout=800) or next_btn.is_disabled():
                     break
                 next_btn.click()
@@ -149,7 +149,7 @@ def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 8):
                 break
 
     def click_search():
-        search_btn = page.locator("button:has-text('Tampilkan pencarian')").first
+        search_btn = page.get_by_text("Tampilkan pencarian", exact=True).last
         if search_btn.is_visible(timeout=3000):
             search_btn.click()
             page.wait_for_timeout(1500)
@@ -203,11 +203,11 @@ def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 8):
     if used_custom:
         # Step A: Select 'Tahun program' -> '2026'
         try:
-            tahun_trigger = page.locator("text=Tahun program").first
+            tahun_trigger = page.get_by_text("Tahun program", exact=True).first
             if tahun_trigger.is_visible(timeout=2000):
                 tahun_trigger.click()
                 page.wait_for_timeout(500)
-                opt_2026 = page.locator("div:text-is('2026'), li:text-is('2026'), [role='option']:has-text('2026')").last
+                opt_2026 = page.get_by_text("2026", exact=True).last
                 if opt_2026.is_visible(timeout=1500):
                     opt_2026.click()
                     page.wait_for_timeout(400)
@@ -295,9 +295,7 @@ def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 8):
                     "SCRAPING_INDIVIDU",
                     f"Menarik Tatalaksana ({idx}/{total_cats}): {target_cat} ({len(all_rows)} pasien terkumpul)...",
                 )
-                trigger = page.locator(f"text={current_cat}").first
-                if not trigger.is_visible(timeout=800):
-                    trigger = page.locator("div[role='combobox'], [aria-haspopup='listbox']").nth(1)
+                trigger = page.get_by_text(current_cat, exact=True).first
                 if not trigger.is_visible(timeout=1000):
                     log_dbg(f"Custom dropdown trigger not found (current={current_cat})")
                     break
@@ -310,9 +308,7 @@ def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 8):
                     search_inp.fill(target_cat)
                     page.wait_for_timeout(350)
 
-                opt = page.locator(
-                    f"[role='option']:has-text('{target_cat}'), li:has-text('{target_cat}'), div:text-is('{target_cat}')"
-                ).last
+                opt = page.get_by_text(target_cat, exact=True).last
                 if opt.is_visible(timeout=900):
                     opt.click()
                     current_cat = target_cat
