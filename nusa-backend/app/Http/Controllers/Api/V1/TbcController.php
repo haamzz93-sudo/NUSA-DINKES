@@ -172,14 +172,17 @@ class TbcController extends Controller
         $geminiText = $this->callGemini($validated['prompt']);
         if ($geminiText !== null) {
             return response()->json([
-                'provider' => 'gemini-2.5-flash',
+                'provider' => 'gemini-3.5-flash-lite',
                 'analysis' => $geminiText,
             ]);
         }
 
+        $hasKey = !empty(env('GEMINI_API_KEY'));
         return response()->json([
             'provider' => 'fallback',
-            'analysis' => "GEMINI_API_KEY belum diisi di .env. Sementara ini gunakan prioritas pelacakan kontak serumah (Klaster 4) pada desa dengan beban kasus tertinggi, rujuk suspek ke pemeriksaan TCM (GeneXpert) Puskesmas Jiwan, dan jadwalkan edukasi etika batuk.",
+            'analysis' => $hasKey
+                ? 'Gemini AI sedang sibuk atau mencapai batas permintaan. Sementara ini gunakan prioritas pelacakan kontak serumah (Klaster 4) pada desa dengan beban kasus tertinggi, rujuk suspek ke pemeriksaan TCM (GeneXpert) Puskesmas Jiwan, dan jadwalkan edukasi etika batuk.'
+                : 'GEMINI_API_KEY belum diisi di .env. Sementara ini gunakan prioritas pelacakan kontak serumah (Klaster 4) pada desa dengan beban kasus tertinggi, rujuk suspek ke pemeriksaan TCM (GeneXpert) Puskesmas Jiwan, dan jadwalkan edukasi etika batuk.',
         ]);
     }
 
@@ -202,7 +205,7 @@ class TbcController extends Controller
 
         try {
             $response = Http::withoutVerifying()->timeout(25)->post(
-                "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={$apiKey}",
+                "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={$apiKey}",
                 [
                     'contents' => [['parts' => $parts]],
                 ]
