@@ -57,6 +57,22 @@ class ImportAsikController extends Controller
         $statusFile = storage_path('app/asik_helper_status.json');
         $userSite = (getenv('APPDATA') ?: 'C:\\Users\\User\\AppData\\Roaming') . '\\Python\\Python311\\site-packages';
 
+        // Server Linux headless (VPS) tidak punya layar desktop untuk login CAPTCHA SehatIndonesiaku
+        if (PHP_OS_FAMILY !== 'Windows' && !getenv('DISPLAY') && !getenv('WAYLAND_DISPLAY')) {
+            $msg = 'Agen Chrome ASIK membutuhkan layar desktop (mode lokal) agar petugas bisa mengisi CAPTCHA SehatIndonesiaku. Di server cloud/VPS, silakan unggah Excel (.xlsx) via Admin atau gunakan folder Google Drive Sync.';
+            @File::put($statusFile, json_encode([
+                'state' => 'ERROR',
+                'message' => $msg,
+                'files' => [],
+                'updated_at' => now()->toIso8601String(),
+            ], JSON_PRETTY_PRINT));
+
+            return response()->json([
+                'message' => $msg,
+                'headless_vps' => true,
+            ]);
+        }
+
         File::put($statusFile, json_encode([
             'state' => 'STARTING',
             'message' => 'Menyiapkan jendela browser Chrome untuk login SehatIndonesiaku...',
@@ -80,7 +96,17 @@ class ImportAsikController extends Controller
             );
             pclose(popen($psCmd, 'r'));
         } else {
-            exec('python3 ' . escapeshellarg($script) . ' > /dev/null 2>&1 &');
+            if (!function_exists('exec')) {
+                $msg = 'Fungsi exec() dinonaktifkan oleh konfigurasi PHP server. Gunakan unggah Excel (.xlsx) via Admin atau Google Drive Sync.';
+                @File::put($statusFile, json_encode([
+                    'state' => 'ERROR',
+                    'message' => $msg,
+                    'files' => [],
+                    'updated_at' => now()->toIso8601String(),
+                ], JSON_PRETTY_PRINT));
+                return response()->json(['message' => $msg]);
+            }
+            @exec('python3 ' . escapeshellarg($script) . ' > /dev/null 2>&1 &');
         }
 
         return response()->json([
