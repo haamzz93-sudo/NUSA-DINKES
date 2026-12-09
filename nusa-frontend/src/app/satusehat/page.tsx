@@ -136,6 +136,19 @@ export default function SatuSehatPage() {
   };
 
   const handleLaunchAsikBrowserAgent = async () => {
+    const isRemoteHost =
+      typeof window !== "undefined" && !["localhost", "127.0.0.1"].includes(window.location.hostname);
+
+    if (isRemoteHost) {
+      window.location.href = "nusa-asik://sync";
+      setHelperInfo({
+        state: "CLOUD_MODE",
+        message:
+          "Membuka Agen Chrome/Edge ASIK di laptop Anda (nusa-asik://sync). Klik 'Open' pada popup browser. Setelah selesai login & CAPTCHA, data otomatis dikirim ke MySQL VPS.",
+      });
+      return;
+    }
+
     setHelperBusy(true);
     setHelperInfo({
       state: "STARTING",
@@ -463,6 +476,17 @@ export default function SatuSehatPage() {
             <span>Status Agen Chrome ASIK: {helperInfo.state}</span>
           </div>
           <p>{helperInfo.message}</p>
+          {helperInfo.state === "CLOUD_MODE" && (
+            <div className="pt-1 flex flex-wrap items-center gap-2">
+              <a
+                href="nusa-asik://sync"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sky-600 hover:bg-sky-700 text-white font-bold text-[11px] transition-all"
+              >
+                <Bot className="w-3.5 h-3.5" />
+                <span>Buka Ulang Jendela Edge/Chrome Agen (nusa-asik://sync)</span>
+              </a>
+            </div>
+          )}
           {helperInfo.files && helperInfo.files.length > 0 && (
             <p className="font-mono text-[11px]">File diunduh: {helperInfo.files.join(", ")}</p>
           )}
