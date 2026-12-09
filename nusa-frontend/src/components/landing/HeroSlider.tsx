@@ -1,0 +1,220 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowRight, ChevronLeft, ChevronRight, LogIn, MapPin, Stethoscope, IdCard } from "lucide-react";
+import { LandingSettings } from "@/lib/landing";
+
+interface HeroSliderProps {
+  cms: LandingSettings;
+  isLoggedIn: boolean;
+}
+
+export function HeroSlider({ cms, isLoggedIn }: HeroSliderProps) {
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  const slides = [
+    {
+      id: "ckg-tbc",
+      badge: cms.hero_badge,
+      title: cms.hero_title,
+      highlight: cms.hero_highlight,
+      description: cms.hero_description,
+      ctaLabel: cms.hero_cta_primary,
+      ctaHref: "#cek-tbc",
+      ctaIcon: Stethoscope,
+      image: "/nusa-slide-1.jpg",
+      imageAlt: "Cek Kesehatan Gratis & Deteksi Dini TBC NUSA Sehati",
+      tag: "Klaster 4 • AI Radiologi Toraks",
+    },
+    {
+      id: "ocr-triage",
+      badge: "Layanan Cepat Puskesmas Jiwan • Tanpa Antre Panjang",
+      title: "Pendaftaran e-KTP 2 Detik &",
+      highlight: "Asisten Triase AI",
+      description:
+        "Cukup bawa e-KTP asli saat datang ke Puskesmas Jiwan atau Posyandu. Riwayat skrining otomatis terbaca dan terhubung langsung ke SATUSEHAT Kemenkes.",
+      ctaLabel: "Lihat Alur Layanan",
+      ctaHref: "#alur",
+      ctaIcon: IdCard,
+      image: "/nusa-slide-2.jpg",
+      imageAlt: "Pendaftaran e-KTP OCR & Smart-Triage NUSA Sehati",
+      tag: "Live Camera OCR • MedGemma 2",
+    },
+    {
+      id: "gis-madiun",
+      badge: "Transparansi Kesehatan Daerah • 15 Kecamatan & 14 Desa",
+      title: "Pantau Sebaran TBC, DM &",
+      highlight: "Hipertensi Real-Time",
+      description:
+        "Peta spasial GIS Kabupaten Madiun memetakan klaster risiko kesehatan per wilayah untuk mempercepat pelacakan kontak serumah dan pencegahan penyakit.",
+      ctaLabel: "Lihat Peta Kesehatan",
+      ctaHref: "#peta",
+      ctaIcon: MapPin,
+      image: "/nusa-slide-3.jpg",
+      imageAlt: "Peta Sebaran Spasial GIS Kesehatan Kabupaten Madiun",
+      tag: "GIS Kab. Madiun • Data Real ASIK",
+    },
+  ];
+
+  useEffect(() => {
+    if (paused) return;
+    const timer = setInterval(() => {
+      setIndex((prev) => (prev + 1) % slides.length);
+    }, 5500);
+    return () => clearInterval(timer);
+  }, [paused, slides.length]);
+
+  const current = slides[index];
+  const CtaIcon = current.ctaIcon;
+
+  return (
+    <div
+      className="relative"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={current.id}
+          initial={{ opacity: 0, x: 24 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -24 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
+        >
+          {/* Left Copy & Animated Buttons */}
+          <div className="lg:col-span-6 space-y-5">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-100/90 text-sky-900 dark:bg-sky-950/90 dark:text-sky-200 text-xs font-bold border border-sky-200/80 dark:border-sky-800 shadow-xs">
+              <span className="w-2 h-2 rounded-full bg-sky-600 animate-pulse" />
+              <span>{current.badge}</span>
+            </div>
+
+            <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-slate-900 dark:text-white leading-[1.15]">
+              {current.title}{" "}
+              <span className="text-sky-600 dark:text-sky-400 sm:whitespace-nowrap">
+                {current.highlight}
+              </span>
+            </h1>
+
+            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
+              {current.description}
+            </p>
+
+            {/* MentalWell-inspired animated CTA buttons */}
+            <div className="flex flex-wrap gap-3 pt-1">
+              <a
+                href={current.ctaHref}
+                className="group inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-sky-600 hover:bg-sky-700 hover:-translate-y-1 active:translate-y-0 active:scale-[0.98] text-white font-bold text-xs sm:text-sm transition-all duration-300 shadow-lg shadow-sky-600/25 hover:shadow-xl hover:shadow-sky-600/35 border border-sky-400/30"
+              >
+                <CtaIcon className="w-4 h-4 shrink-0" />
+                <span>{current.ctaLabel}</span>
+                <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1.5" />
+              </a>
+
+              <Link
+                href={isLoggedIn ? "/dashboard" : "/login"}
+                className="group inline-flex items-center gap-2 px-5 py-3.5 rounded-full liquid-glass hover:bg-sky-50 dark:hover:bg-sky-950/60 hover:-translate-y-1 active:translate-y-0 active:scale-[0.98] text-slate-800 dark:text-white font-bold text-xs sm:text-sm transition-all duration-300 shadow-sm hover:shadow-md"
+              >
+                <LogIn className="w-4 h-4 text-sky-600 dark:text-sky-400 transition-transform duration-300 group-hover:translate-x-0.5" />
+                <span>{isLoggedIn ? "Masuk Panel Petugas" : cms.hero_cta_secondary}</span>
+              </Link>
+            </div>
+
+            {/* 3 Summary Cards */}
+            <div className="grid grid-cols-3 gap-3 pt-2">
+              <div className="p-3 rounded-2xl liquid-glass hover:-translate-y-0.5 transition-transform duration-200">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                  {cms.hero_stat_1_label}
+                </span>
+                <span className="text-lg sm:text-xl font-bold font-mono text-sky-700 dark:text-sky-300">
+                  {cms.hero_stat_1_value}
+                </span>
+              </div>
+              <div className="p-3 rounded-2xl liquid-glass hover:-translate-y-0.5 transition-transform duration-200">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                  {cms.hero_stat_2_label}
+                </span>
+                <span className="text-lg sm:text-xl font-bold font-mono text-sky-700 dark:text-sky-300">
+                  {cms.hero_stat_2_value}
+                </span>
+              </div>
+              <div className="p-3 rounded-2xl liquid-glass hover:-translate-y-0.5 transition-transform duration-200">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                  {cms.hero_stat_3_label}
+                </span>
+                <span className="text-lg sm:text-xl font-bold font-mono text-slate-800 dark:text-slate-200">
+                  {cms.hero_stat_3_value}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Slide Illustration */}
+          <div className="lg:col-span-6 flex items-center justify-center">
+            <motion.div
+              initial={{ scale: 0.96, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              className="relative w-full max-w-[520px] rounded-3xl overflow-hidden liquid-glass p-2.5 shadow-2xl shadow-sky-900/10 dark:shadow-black/40"
+            >
+              <div className="relative aspect-[4/3] w-full rounded-2xl overflow-hidden bg-sky-50 dark:bg-slate-900">
+                <img
+                  src={current.image}
+                  alt={current.imageAlt}
+                  className="w-full h-full object-cover transition-transform duration-700 hover:scale-[1.03]"
+                />
+                <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between px-3.5 py-2 rounded-xl bg-slate-950/70 backdrop-blur-md border border-white/15 text-white text-[11px]">
+                  <span className="font-semibold truncate">{current.tag}</span>
+                  <span className="font-mono text-sky-300 shrink-0">
+                    {index + 1} / {slides.length}
+                  </span>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        </motion.div>
+      </AnimatePresence>
+
+      {/* Slider Controls: Prev / Dots / Next */}
+      <div className="mt-7 flex items-center justify-center lg:justify-between gap-4">
+        <div className="flex items-center gap-2">
+          {slides.map((s, idx) => (
+            <button
+              key={s.id}
+              type="button"
+              aria-label={`Slide ${idx + 1}`}
+              onClick={() => setIndex(idx)}
+              className={`h-2.5 rounded-full transition-all duration-300 cursor-pointer ${
+                idx === index
+                  ? "w-8 bg-sky-600 dark:bg-sky-400"
+                  : "w-2.5 bg-slate-300 dark:bg-slate-700 hover:bg-sky-400"
+              }`}
+            />
+          ))}
+        </div>
+
+        <div className="hidden sm:flex items-center gap-2">
+          <button
+            type="button"
+            aria-label="Slide sebelumnya"
+            onClick={() => setIndex((prev) => (prev - 1 + slides.length) % slides.length)}
+            className="p-2.5 rounded-full liquid-glass hover:bg-sky-600 hover:text-white text-slate-700 dark:text-slate-200 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            aria-label="Slide berikutnya"
+            onClick={() => setIndex((prev) => (prev + 1) % slides.length)}
+            className="p-2.5 rounded-full liquid-glass hover:bg-sky-600 hover:text-white text-slate-700 dark:text-slate-200 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 cursor-pointer"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

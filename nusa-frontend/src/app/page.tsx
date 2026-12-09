@@ -15,7 +15,7 @@ import {
   IdCard,
 } from "lucide-react";
 import JiwanMap from "@/components/gis/JiwanMap";
-import { AnatomyHeroVisual } from "@/components/landing/AnatomyHeroVisual";
+import { HeroSlider } from "@/components/landing/HeroSlider";
 import { SelfTbcCheck } from "@/components/landing/SelfTbcCheck";
 import { useAuth } from "@/lib/auth";
 import { fetchApi } from "@/lib/api";
@@ -62,65 +62,7 @@ export default function PublicLandingPage() {
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#f4f8fc]/90 via-[#f4f8fc]/65 to-transparent dark:from-[#07111f]/95 dark:via-[#0a192f]/80 dark:to-[#08101c]/65 pointer-events-none" />
         <div className="absolute inset-x-0 bottom-0 h-20 -z-10 bg-gradient-to-b from-transparent to-[#f4f8fc] dark:to-[#08101c] pointer-events-none" />
         <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 lg:py-12">
-          {/* Interactive Medical Hero (BioDigital / BodyInteract / BukuSaku inspired) */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
-      >
-        <div className="lg:col-span-6 space-y-5">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200 text-xs font-bold border border-sky-200 dark:border-sky-800">
-            <span className="w-2 h-2 rounded-full bg-sky-600 animate-pulse" />
-            <span>{cms.hero_badge}</span>
-          </div>
-
-          <h1 className="text-3xl sm:text-4xl lg:text-[40px] font-bold tracking-tight text-slate-900 dark:text-white leading-[1.15]">
-            {cms.hero_title}{" "}
-            <span className="text-sky-600 dark:text-sky-400 sm:whitespace-nowrap">{cms.hero_highlight}</span>
-          </h1>
-
-          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
-            {cms.hero_description}
-          </p>
-
-          <div className="flex flex-wrap gap-3 pt-1">
-            <a
-              href="#cek-tbc"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-sky-600 hover:bg-sky-700 hover:-translate-y-0.5 active:scale-[0.98] text-white font-bold text-xs sm:text-sm transition-all shadow-md shadow-sky-600/20"
-            >
-              <Stethoscope className="w-4 h-4" />
-              <span>{cms.hero_cta_primary}</span>
-            </a>
-            <Link
-              href={user ? "/dashboard" : "/login"}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-full liquid-glass hover:bg-sky-50 dark:hover:bg-sky-950/50 hover:-translate-y-0.5 active:scale-[0.98] text-slate-800 dark:text-white font-bold text-xs sm:text-sm transition-all"
-            >
-              <LogIn className="w-4 h-4 text-sky-600 dark:text-sky-400" />
-              <span>{user ? "Masuk Panel Petugas" : cms.hero_cta_secondary}</span>
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-3 gap-3 pt-3">
-            <div className="p-3 rounded-2xl liquid-glass">
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">{cms.hero_stat_1_label}</span>
-              <span className="text-lg sm:text-xl font-bold font-mono text-sky-700 dark:text-sky-300">{cms.hero_stat_1_value}</span>
-            </div>
-            <div className="p-3 rounded-2xl liquid-glass">
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">{cms.hero_stat_2_label}</span>
-              <span className="text-lg sm:text-xl font-bold font-mono text-sky-700 dark:text-sky-300">{cms.hero_stat_2_value}</span>
-            </div>
-            <div className="p-3 rounded-2xl liquid-glass">
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">{cms.hero_stat_3_label}</span>
-              <span className="text-lg sm:text-xl font-bold font-mono text-slate-800 dark:text-slate-200">{cms.hero_stat_3_value}</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="lg:col-span-6">
-          <AnatomyHeroVisual />
-        </div>
-          </motion.div>
+          <HeroSlider cms={cms} isLoggedIn={Boolean(user)} />
         </div>
       </section>
 
@@ -139,11 +81,12 @@ export default function PublicLandingPage() {
 
       {/* 4-Step Patient Flow */}
       <motion.section
+        id="alur"
         initial={{ opacity: 0, y: 16 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.15 }}
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        className="space-y-5"
+        className="scroll-mt-24 space-y-5"
       >
         <div>
           <span className="text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">
