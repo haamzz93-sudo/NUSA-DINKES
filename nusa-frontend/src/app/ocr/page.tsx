@@ -1101,7 +1101,7 @@ export default function OcrScannerPage() {
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sky-600 hover:bg-sky-700 active:scale-95 text-white text-[11px] font-bold transition-all shadow-sm"
                         >
                           <Bot className={`w-3.5 h-3.5 ${medGemmaBusy ? "animate-bounce" : ""}`} />
-                          <span>{medGemmaBusy ? "MedGemma 2 Menganalisis..." : "Cek MedGemma 2"}</span>
+                          <span>{medGemmaBusy ? "AI Menganalisis..." : "Cek MedGemma 2 / Gemini AI"}</span>
                         </button>
                       </div>
 

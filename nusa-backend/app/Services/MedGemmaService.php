@@ -282,6 +282,14 @@ class MedGemmaService
             ? $this->runOllamaAgent($systemPrompt, $prompt, $imageBase64)
             : $this->runOpenAiCompatibleAgent($systemPrompt, $prompt, $imageBase64, $imageMime);
 
+        if (!($res['ok'] ?? false) && !empty(env('GEMINI_API_KEY'))) {
+            $geminiRes = $this->runGeminiAgent($systemPrompt, $prompt, $imageBase64, $imageMime);
+            if ($geminiRes['ok'] ?? false) {
+                $geminiRes['fallback_from'] = $res['error'] ?? $this->provider;
+                $res = $geminiRes;
+            }
+        }
+
         $durationMs = (int) round((microtime(true) - $startedAt) * 1000);
         $toolsCalled = array_values(array_unique(array_map(
             fn ($t) => $t['tool'] ?? '',
@@ -305,6 +313,55 @@ class MedGemmaService
         ]);
 
         return $res;
+    }
+
+    protected function runGeminiAgent(string $systemPrompt, string $prompt, ?string $imageBase64, string $imageMime): array
+    {
+        $apiKey = (string) env('GEMINI_API_KEY');
+        $endpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={$apiKey}";
+        $parts = [['text' => $systemPrompt . "\n\n" . $prompt]];
+        if ($imageBase64) {
+            $parts[] = [
+                'inlineData' => [
+                    'mimeType' => $imageMime,
+                    'data' => $imageBase64,
+                ],
+            ];
+        }
+        try {
+            $resp = Http::withoutVerifying()->timeout(25)->post($endpoint, [
+                'contents' => [['parts' => $parts]],
+            ]);
+            if ($resp->successful()) {
+                $answer = (string) $resp->json('candidates.0.content.parts.0.text', '');
+                return [
+                    'ok' => $answer !== '',
+                    'provider' => 'gemini',
+                    'model' => 'gemini-3.5-flash-lite',
+                    'endpoint' => 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite',
+                    'http_status' => $resp->status(),
+                    'answer' => $answer,
+                    'tool_trace' => [],
+                    'error' => $answer === '' ? 'Respons Gemini kosong.' : null,
+                ];
+            }
+            return [
+                'ok' => false,
+                'provider' => 'gemini',
+                'model' => 'gemini-3.5-flash-lite',
+                'endpoint' => $endpoint,
+                'http_status' => $resp->status(),
+                'error' => 'Gemini HTTP ' . $resp->status(),
+            ];
+        } catch (\Throwable $e) {
+            return [
+                'ok' => false,
+                'provider' => 'gemini',
+                'model' => 'gemini-3.5-flash-lite',
+                'endpoint' => $endpoint,
+                'error' => $e->getMessage(),
+            ];
+        }
     }
 
     protected function runOllamaAgent(string $systemPrompt, string $prompt, ?string $imageBase64): array
