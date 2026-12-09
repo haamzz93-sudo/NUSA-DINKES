@@ -148,9 +148,13 @@ export default function SatuSehatPage() {
       return;
     }
     if (res.headless_vps) {
+      if (typeof window !== "undefined") {
+        window.location.href = "nusa-asik://sync";
+      }
       setHelperInfo({
         state: "CLOUD_MODE",
-        message: res.message || "Server VPS berjalan tanpa layar desktop. Gunakan Upload Excel (.xlsx) di kanan atau Google Drive Sync.",
+        message:
+          "Memanggil Agen Chrome ASIK di laptop Anda (nusa-asik://sync). Jika tidak muncul otomatis, jalankan 1x Install-Protocol-Agen-ASIK.bat atau double-click Sync-ASIK-ke-VPS.bat di laptop, atau unggah file lewat tombol hijau Upload Excel / JSON ASIK.",
       });
       setHelperBusy(false);
       return;
