@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, ChevronLeft, ChevronRight, LogIn, MapPin, Stethoscope, IdCard } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, LogIn, MapPin, Stethoscope, IdCard, ShieldCheck } from "lucide-react";
 import { LandingSettings } from "@/lib/landing";
+import { AnatomyHeroVisual } from "@/components/landing/AnatomyHeroVisual";
 
 interface HeroSliderProps {
   cms: LandingSettings;
@@ -17,7 +18,7 @@ export function HeroSlider({ cms, isLoggedIn }: HeroSliderProps) {
 
   const slides = [
     {
-      id: "ckg-tbc",
+      id: "anatomy-scanner",
       badge: cms.hero_badge,
       title: cms.hero_title,
       highlight: cms.hero_highlight,
@@ -25,6 +26,22 @@ export function HeroSlider({ cms, isLoggedIn }: HeroSliderProps) {
       ctaLabel: cms.hero_cta_primary,
       ctaHref: "#cek-tbc",
       ctaIcon: Stethoscope,
+      isAnatomy: true,
+      image: "/nusa-slide-1.jpg",
+      imageAlt: "NUSA Anatomy Scanner",
+      tag: "Interactive Mode • Klaster 4",
+    },
+    {
+      id: "ckg-tbc",
+      badge: "Deteksi Dini TBC • AI Radiologi & Grad-CAM",
+      title: "Skrining Foto Toraks AI &",
+      highlight: "Pelacakan Kontak TB",
+      description:
+        "Unggah foto rontgen toraks untuk pembacaan otomatis Gemini Vision & Heatmap Grad-CAM, langsung terhubung ke antrean Puskesmas Jiwan.",
+      ctaLabel: "Cek Mandiri TBC Sekarang",
+      ctaHref: "#cek-tbc",
+      ctaIcon: ShieldCheck,
+      isAnatomy: false,
       image: "/nusa-slide-1.jpg",
       imageAlt: "Cek Kesehatan Gratis & Deteksi Dini TBC NUSA Sehati",
       tag: "Klaster 4 • AI Radiologi Toraks",
@@ -39,6 +56,7 @@ export function HeroSlider({ cms, isLoggedIn }: HeroSliderProps) {
       ctaLabel: "Lihat Alur Layanan",
       ctaHref: "#alur",
       ctaIcon: IdCard,
+      isAnatomy: false,
       image: "/nusa-slide-2.jpg",
       imageAlt: "Pendaftaran e-KTP OCR & Smart-Triage NUSA Sehati",
       tag: "Live Camera OCR • MedGemma 2",
@@ -53,6 +71,7 @@ export function HeroSlider({ cms, isLoggedIn }: HeroSliderProps) {
       ctaLabel: "Lihat Peta Kesehatan",
       ctaHref: "#peta",
       ctaIcon: MapPin,
+      isAnatomy: false,
       image: "/nusa-slide-3.jpg",
       imageAlt: "Peta Sebaran Spasial GIS Kesehatan Kabupaten Madiun",
       tag: "GIS Kab. Madiun • Data Real ASIK",
@@ -152,28 +171,34 @@ export function HeroSlider({ cms, isLoggedIn }: HeroSliderProps) {
             </div>
           </div>
 
-          {/* Right Slide Illustration */}
+          {/* Right Slide Visual (Interactive Anatomy Scanner on Slide 1, Illustrations on Slides 2-4) */}
           <div className="lg:col-span-6 flex items-center justify-center">
-            <motion.div
-              initial={{ scale: 0.96, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-              className="relative w-full max-w-[520px] rounded-3xl overflow-hidden liquid-glass p-2.5 shadow-2xl shadow-sky-900/10 dark:shadow-black/40"
-            >
-              <div className="relative aspect-[4/3] w-full rounded-2xl overflow-hidden bg-sky-50 dark:bg-slate-900">
-                <img
-                  src={current.image}
-                  alt={current.imageAlt}
-                  className="w-full h-full object-cover transition-transform duration-700 hover:scale-[1.03]"
-                />
-                <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between px-3.5 py-2 rounded-xl bg-slate-950/70 backdrop-blur-md border border-white/15 text-white text-[11px]">
-                  <span className="font-semibold truncate">{current.tag}</span>
-                  <span className="font-mono text-sky-300 shrink-0">
-                    {index + 1} / {slides.length}
-                  </span>
-                </div>
+            {current.isAnatomy ? (
+              <div className="w-full">
+                <AnatomyHeroVisual />
               </div>
-            </motion.div>
+            ) : (
+              <motion.div
+                initial={{ scale: 0.96, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                className="relative w-full max-w-[520px] rounded-3xl overflow-hidden liquid-glass p-2.5 shadow-2xl shadow-sky-900/10 dark:shadow-black/40"
+              >
+                <div className="relative aspect-[4/3] w-full rounded-2xl overflow-hidden bg-sky-50 dark:bg-slate-900">
+                  <img
+                    src={current.image}
+                    alt={current.imageAlt}
+                    className="w-full h-full object-cover transition-transform duration-700 hover:scale-[1.03]"
+                  />
+                  <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between px-3.5 py-2 rounded-xl bg-slate-950/70 backdrop-blur-md border border-white/15 text-white text-[11px]">
+                    <span className="font-semibold truncate">{current.tag}</span>
+                    <span className="font-mono text-sky-300 shrink-0">
+                      {index + 1} / {slides.length}
+                    </span>
+                  </div>
+                </div>
+              </motion.div>
+            )}
           </div>
         </motion.div>
       </AnimatePresence>
