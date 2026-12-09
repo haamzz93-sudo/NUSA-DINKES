@@ -1,3 +1,4 @@
+import argparse
 import ctypes
 import json
 import os
@@ -23,6 +24,44 @@ def write_status(state: str, message: str, files=None):
     }
     with open(STATUS_FILE, "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2, ensure_ascii=False)
+
+
+def push_to_remote_api(api_url: str, email: str, password: str, xlsx_paths: list, tatalaksana_path: str | None):
+    import requests
+    print(f"[VPS SYNC] Login ke {api_url} sebagai {email}...")
+    login_resp = requests.post(
+        f"{api_url}/auth/login",
+        json={"email": email, "password": password},
+        timeout=30,
+    )
+    login_resp.raise_for_status()
+    token = login_resp.json().get("token")
+    if not token:
+        raise RuntimeError("Token login tidak ditemukan dari server VPS.")
+    headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
+
+    for xp in xlsx_paths:
+        if os.path.isfile(xp):
+            print(f"[VPS SYNC] Mengunggah Excel {os.path.basename(xp)}...")
+            with open(xp, "rb") as fh:
+                r = requests.post(
+                    f"{api_url}/import/asik-excel",
+                    headers=headers,
+                    files={"file": (os.path.basename(xp), fh, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")},
+                    timeout=60,
+                )
+            print(f"[VPS SYNC] Excel {os.path.basename(xp)} -> HTTP {r.status_code}")
+
+    if tatalaksana_path and os.path.isfile(tatalaksana_path):
+        print(f"[VPS SYNC] Mengunggah data Tatalaksana ({os.path.basename(tatalaksana_path)})...")
+        with open(tatalaksana_path, "rb") as fh:
+            r = requests.post(
+                f"{api_url}/import/tatalaksana-json",
+                headers=headers,
+                files={"file": (os.path.basename(tatalaksana_path), fh, "application/json")},
+                timeout=180,
+            )
+        print(f"[VPS SYNC] Tatalaksana -> HTTP {r.status_code}: {r.text[:200]}")
 
 
 def find_browser_exe():
@@ -69,13 +108,36 @@ def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 150):
     log_dbg(f"Opened {page.url}")
 
     def dismiss_warning_modal():
-        try:
-            ok_btn = page.get_by_text("Ok", exact=True).last
-            if ok_btn.is_visible(timeout=250):
-                ok_btn.click()
-                page.wait_for_timeout(300)
-        except Exception:
-            pass
+        import re
+        for _ in range(3):
+            clicked = False
+            try:
+                ok_btn = page.locator("button, [role='button'], div, span").filter(has_text=re.compile(r"^\s*(ok|oke)\s*$", re.IGNORECASE)).last
+                if ok_btn.is_visible(timeout=350):
+                    ok_btn.click(force=True)
+                    clicked = True
+            except Exception:
+                pass
+            if not clicked:
+                try:
+                    clicked = page.evaluate("""() => {
+                        const els = Array.from(document.querySelectorAll('button, [role="button"], div, span, a'));
+                        for (let i = els.length - 1; i >= 0; i--) {
+                            const el = els[i];
+                            const txt = (el.innerText || '').trim().toLowerCase();
+                            if ((txt === 'ok' || txt === 'oke') && el.offsetParent !== null) {
+                                el.click();
+                                return true;
+                            }
+                        }
+                        return false;
+                    }""")
+                except Exception:
+                    clicked = False
+            if clicked:
+                page.wait_for_timeout(400)
+            else:
+                break
 
     def wait_for_table_settle():
         dismiss_warning_modal()
@@ -149,6 +211,23 @@ def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 150):
     page_size_state = {"bumped": False}
 
     def collect_paginated(status_label: str, fallback_category: str):
+        # Reset pagination back to page 1 if a previous tab/category left it on page > 1
+        try:
+            not_page_one = page.evaluate(
+                """() => {
+                    const m = document.body.innerText.match(/(\\d+)-(\\d+)\\s+dari\\s+(\\d+)/i);
+                    return m ? parseInt(m[1], 10) > 1 : false;
+                }"""
+            )
+            if not_page_one:
+                p1_btn = page.locator("button:text-is('1'), a:text-is('1')").last
+                if p1_btn.is_visible(timeout=800):
+                    p1_btn.click()
+                    page.wait_for_timeout(600)
+                    wait_for_table_settle()
+        except Exception:
+            pass
+
         # Fast-skip if page already shows 'Belum ada data'
         try:
             if page.evaluate("() => document.body.innerText.includes('Belum ada data') && !document.body.innerText.includes('Lihat Detail')"):
@@ -491,6 +570,7 @@ def main():
 
             write_status("DOWNLOADING", "Berhasil masuk /laporan-ckg. Mengunduh Klaster Dewasa & Klaster Lansia...")
             downloaded_files = []
+            downloaded_xlsx_paths = []
 
             if not page.locator(".modal-content").first.is_visible(timeout=1500):
                 page.get_by_role("button", name="Unduh").first.click()
@@ -506,11 +586,13 @@ def main():
                     dest_path = os.path.join(INBOX_DIR, fname)
                     download.save_as(dest_path)
                     downloaded_files.append(fname)
+                    downloaded_xlsx_paths.append(dest_path)
                     page.wait_for_timeout(1200)
                 except Exception as e:
                     write_status("DOWNLOAD_WARNING", f"Peringatan saat unduh {klaster}: {e}", downloaded_files)
 
             tatalaksana_count = 0
+            tatalaksana_path = None
             try:
                 write_status(
                     "SCRAPING_INDIVIDU",
@@ -549,6 +631,22 @@ def main():
             if downloaded_files or tatalaksana_count > 0:
                 write_status("IMPORTING", f"Mengimpor {len(downloaded_files)} sumber data ke database NUSA Sehati...", downloaded_files)
                 subprocess.run(["php", "artisan", "nusa:sync-asik"], cwd=BASE_DIR, check=False)
+
+                parser = argparse.ArgumentParser(add_help=False)
+                parser.add_argument("--api-url", default=os.environ.get("NUSA_API_URL", ""))
+                parser.add_argument("--email", default=os.environ.get("NUSA_API_EMAIL", "admin@dinkes.madiun.go.id"))
+                parser.add_argument("--password", default=os.environ.get("NUSA_API_PASSWORD", "NusaDinkes2026!"))
+                cli_args, _ = parser.parse_known_args()
+
+                if cli_args.api_url:
+                    push_to_remote_api(
+                        cli_args.api_url.rstrip("/"),
+                        cli_args.email,
+                        cli_args.password,
+                        downloaded_xlsx_paths,
+                        tatalaksana_path,
+                    )
+
                 write_status("COMPLETED", f"Selesai! Data Agregat Excel & {tatalaksana_count} pasien individu Tatalaksana berhasil diimpor ke NUSA Sehati.", downloaded_files)
             else:
                 write_status("ERROR", "Tidak ada file yang berhasil terunduh dari modal Laporan CKG.")

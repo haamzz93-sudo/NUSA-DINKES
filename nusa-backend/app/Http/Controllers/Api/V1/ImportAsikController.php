@@ -127,4 +127,42 @@ class ImportAsikController extends Controller
         $data = json_decode(File::get($statusFile), true);
         return response()->json(is_array($data) ? $data : ['state' => 'IDLE', 'files' => []]);
     }
+
+    public function importTatalaksanaJson(Request $request, AsikImportService $asik): JsonResponse
+    {
+        if ($request->hasFile('file')) {
+            $request->validate([
+                'file' => 'required|file|max:51200',
+            ]);
+            $file = $request->file('file');
+            $targetPath = $asik->getInboxPath() . DIRECTORY_SEPARATOR . 'asik_tatalaksana_individu.json';
+            $file->move($asik->getInboxPath(), 'asik_tatalaksana_individu.json');
+            $res = $asik->importTatalaksanaJson($targetPath);
+        } elseif (is_array($request->input('rows'))) {
+            $targetPath = $asik->getInboxPath() . DIRECTORY_SEPARATOR . 'asik_tatalaksana_individu.json';
+            File::put($targetPath, json_encode([
+                'scraped_at' => now()->toIso8601String(),
+                'source' => 'ASIK_TATALAKSANA_WEB',
+                'total' => count($request->input('rows')),
+                'rows' => $request->input('rows'),
+            ], JSON_UNESCAPED_UNICODE));
+            $res = $asik->importTatalaksanaJson($targetPath);
+        } else {
+            return response()->json([
+                'message' => 'Harap unggah file JSON atau kirim array rows Tatalaksana.',
+            ], 422);
+        }
+
+        if (!($res['ok'] ?? false)) {
+            return response()->json([
+                'message' => 'Gagal memproses data Tatalaksana JSON.',
+                'error' => $res['error'] ?? 'Format tidak sesuai.',
+            ], 422);
+        }
+
+        return response()->json([
+            'message' => 'Data pasien individu Tatalaksana berhasil diimpor ke database.',
+            'result' => $res,
+        ]);
+    }
 }

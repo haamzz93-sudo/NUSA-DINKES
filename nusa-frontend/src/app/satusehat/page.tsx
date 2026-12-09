@@ -184,8 +184,10 @@ export default function SatuSehatPage() {
     const token = typeof window !== "undefined" ? localStorage.getItem("nusa_token") : null;
     const formData = new FormData();
     formData.append("file", file);
+    const isJson = file.name.toLowerCase().endsWith(".json");
+    const endpoint = isJson ? "/import/tatalaksana-json" : "/import/asik-excel";
     try {
-      const res = await fetch(`${apiBase}/import/asik-excel`, {
+      const res = await fetch(`${apiBase}${endpoint}`, {
         method: "POST",
         headers: {
           Accept: "application/json",
@@ -197,18 +199,20 @@ export default function SatuSehatPage() {
       if (res.ok) {
         setSyncNotice({
           ok: true,
-          text: `Berhasil impor ${file.name} (${json?.result?.villages_updated ?? 0} desa diperbarui).`,
+          text: isJson
+            ? `Berhasil impor ${file.name} (${json?.result?.upserted ?? 0} pasien Tatalaksana diperbarui).`
+            : `Berhasil impor ${file.name} (${json?.result?.villages_updated ?? 0} desa diperbarui).`,
         });
         await loadStatus();
         setActiveTab("asik_excel");
       } else {
         setSyncNotice({
           ok: false,
-          text: json?.error || json?.message || "Gagal mengimpor file Excel ASIK.",
+          text: json?.error || json?.message || "Gagal mengimpor file ASIK.",
         });
       }
     } catch {
-      setSyncNotice({ ok: false, text: "Gagal mengunggah file Excel ke server." });
+      setSyncNotice({ ok: false, text: "Gagal mengunggah file ke server." });
     }
     setUploadingExcel(false);
   };
@@ -401,10 +405,10 @@ export default function SatuSehatPage() {
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <label className="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all active:scale-95 shadow-sm">
             <Upload className={`w-3.5 h-3.5 ${uploadingExcel ? "animate-bounce" : ""}`} />
-            <span>{uploadingExcel ? "Mengimpor Excel..." : "Upload Excel ASIK (.xlsx)"}</span>
+            <span>{uploadingExcel ? "Mengimpor Data..." : "Upload Excel / JSON ASIK"}</span>
             <input
               type="file"
-              accept=".xlsx,.xls,.csv"
+              accept=".xlsx,.xls,.csv,.json"
               className="hidden"
               disabled={uploadingExcel}
               onChange={handleDirectUploadExcel}

@@ -42,6 +42,7 @@ Route::prefix('v1')->group(function () {
 
         Route::get('/import/asik-status', [ImportAsikController::class, 'status']);
         Route::post('/import/asik-excel', [ImportAsikController::class, 'import']);
+        Route::post('/import/tatalaksana-json', [ImportAsikController::class, 'importTatalaksanaJson']);
         Route::post('/import/launch-asik-helper', [ImportAsikController::class, 'launchHelper']);
         Route::get('/import/asik-helper-status', [ImportAsikController::class, 'helperStatus']);
 
