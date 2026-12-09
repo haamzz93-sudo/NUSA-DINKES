@@ -80,6 +80,57 @@ export function HeroSlider({ cms, isLoggedIn }: HeroSliderProps) {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
+      {/* Top Interactive Slide Switcher Bar (Always visible above the fold) */}
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex flex-wrap items-center gap-1.5 p-1 rounded-full liquid-glass border border-sky-200/80 dark:border-sky-800/60">
+          {[
+            { label: "01 • Scanner Anatomi", icon: Stethoscope },
+            { label: "02 • TBC AI & Grad-CAM", icon: ShieldCheck },
+            { label: "03 • e-KTP OCR 2 Detik", icon: IdCard },
+          ].map((tab, idx) => {
+            const TabIcon = tab.icon;
+            const active = idx === index;
+            return (
+              <button
+                key={tab.label}
+                type="button"
+                onClick={() => setIndex(idx)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold transition-all duration-200 cursor-pointer ${
+                  active
+                    ? "bg-sky-600 text-white shadow-sm"
+                    : "text-slate-600 dark:text-slate-300 hover:bg-sky-100/80 dark:hover:bg-sky-900/50"
+                }`}
+              >
+                <TabIcon className="w-3.5 h-3.5" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="hidden sm:flex items-center gap-1.5">
+          <button
+            type="button"
+            aria-label="Slide sebelumnya"
+            onClick={() => setIndex((prev) => (prev - 1 + slides.length) % slides.length)}
+            className="p-2 rounded-full liquid-glass hover:bg-sky-600 hover:text-white text-slate-700 dark:text-slate-200 transition-all cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <span className="text-[11px] font-mono font-bold text-slate-500 dark:text-slate-400 px-1">
+            {index + 1}/{slides.length}
+          </span>
+          <button
+            type="button"
+            aria-label="Slide berikutnya"
+            onClick={() => setIndex((prev) => (prev + 1) % slides.length)}
+            className="p-2 rounded-full liquid-glass hover:bg-sky-600 hover:text-white text-slate-700 dark:text-slate-200 transition-all cursor-pointer"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
       <AnimatePresence mode="wait">
         <motion.div
           key={current.id}
@@ -188,45 +239,21 @@ export function HeroSlider({ cms, isLoggedIn }: HeroSliderProps) {
         </motion.div>
       </AnimatePresence>
 
-      {/* Slider Controls: Prev / Dots / Next */}
-      <div className="mt-4 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
-          {slides.map((s, idx) => (
-            <button
-              key={s.id}
-              type="button"
-              aria-label={`Slide ${idx + 1}`}
-              onClick={() => setIndex(idx)}
-              className={`h-2.5 rounded-full transition-all duration-300 cursor-pointer ${
-                idx === index
-                  ? "w-8 bg-sky-600 dark:bg-sky-400"
-                  : "w-2.5 bg-slate-300 dark:bg-slate-700 hover:bg-sky-400"
-              }`}
-            />
-          ))}
-          <span className="ml-2 text-[11px] font-mono font-bold text-slate-500 dark:text-slate-400">
-            Slide {index + 1}/{slides.length}
-          </span>
-        </div>
-
-        <div className="hidden sm:flex items-center gap-2">
+      {/* Bottom Pagination Dots */}
+      <div className="mt-4 flex items-center justify-center lg:justify-start gap-2">
+        {slides.map((s, idx) => (
           <button
+            key={s.id}
             type="button"
-            aria-label="Slide sebelumnya"
-            onClick={() => setIndex((prev) => (prev - 1 + slides.length) % slides.length)}
-            className="p-2.5 rounded-full liquid-glass hover:bg-sky-600 hover:text-white text-slate-700 dark:text-slate-200 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 cursor-pointer"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            aria-label="Slide berikutnya"
-            onClick={() => setIndex((prev) => (prev + 1) % slides.length)}
-            className="p-2.5 rounded-full liquid-glass hover:bg-sky-600 hover:text-white text-slate-700 dark:text-slate-200 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 cursor-pointer"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
+            aria-label={`Slide ${idx + 1}`}
+            onClick={() => setIndex(idx)}
+            className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+              idx === index
+                ? "w-8 bg-sky-600 dark:bg-sky-400"
+                : "w-2 bg-slate-300 dark:bg-slate-700 hover:bg-sky-400"
+            }`}
+          />
+        ))}
       </div>
     </div>
   );
