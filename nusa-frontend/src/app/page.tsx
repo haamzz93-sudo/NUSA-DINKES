@@ -57,20 +57,23 @@ export default function PublicLandingPage() {
   return (
     <div className="relative min-h-screen flex flex-col">
       <div
-        className="fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat opacity-80 dark:opacity-20 pointer-events-none"
+        className="fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat opacity-70 dark:opacity-10 dark:saturate-50 pointer-events-none"
         style={{ backgroundImage: "url('/nusa-bg.jpg')" }}
       />
+      <div className="fixed inset-0 -z-10 bg-gradient-to-b from-[#f4f8fc]/45 via-[#f4f8fc]/20 to-[#f4f8fc]/70 dark:from-[#060d18]/90 dark:via-[#08101c]/85 dark:to-[#08101c]/95 pointer-events-none" />
 
       {/* Dedicated Hero Band with its own background */}
       <section
         id="hero"
-        className="scroll-mt-24 relative w-full min-h-[calc(100vh-5.5rem)] flex items-start lg:items-center border-b border-sky-200/70 dark:border-sky-900/60 overflow-hidden"
+        className="scroll-mt-24 relative w-full min-h-[calc(100vh-5.5rem)] flex items-center border-b border-sky-200/60 dark:border-sky-900/50 overflow-hidden"
       >
         <div
-          className="absolute inset-0 -z-10 bg-cover bg-center bg-no-repeat opacity-95 dark:opacity-20 pointer-events-none"
+          className="absolute inset-0 -z-10 bg-cover bg-center bg-no-repeat opacity-90 dark:opacity-15 dark:saturate-50 pointer-events-none"
           style={{ backgroundImage: "url('/nusa-hero-bg.jpg')" }}
         />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-8 sm:pt-6 sm:pb-10 lg:-mt-4">
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#f4f8fc]/90 via-[#f4f8fc]/65 to-transparent dark:from-[#07111f]/95 dark:via-[#0a192f]/80 dark:to-[#08101c]/65 pointer-events-none" />
+        <div className="absolute inset-x-0 bottom-0 h-20 -z-10 bg-gradient-to-b from-transparent to-[#f4f8fc] dark:to-[#08101c] pointer-events-none" />
+        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 lg:py-12">
           {/* Interactive Medical Hero (BioDigital / BodyInteract / BukuSaku inspired) */}
           <motion.div
             initial={{ opacity: 0, y: 12 }}
@@ -84,8 +87,9 @@ export default function PublicLandingPage() {
             <span>Dinas Kesehatan Kab. Madiun • NUSA Sehati</span>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-slate-900 dark:text-white leading-[1.15]">
-            Cek Kesehatan Gratis &amp; Deteksi Dini TBC <span className="text-sky-600 dark:text-sky-400">Kabupaten Madiun</span>
+          <h1 className="text-3xl sm:text-4xl lg:text-[40px] font-bold tracking-tight text-slate-900 dark:text-white leading-[1.15]">
+            Cek Kesehatan Gratis &amp; Deteksi Dini TBC{" "}
+            <span className="text-sky-600 dark:text-sky-400 sm:whitespace-nowrap">Kabupaten Madiun</span>
           </h1>
 
           <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
