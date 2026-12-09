@@ -26,10 +26,17 @@ import {
 } from "@/lib/landing";
 
 const ALUR_ICONS = [IdCard, Activity, Stethoscope, ShieldCheck];
+const ALUR_IMAGES = [
+  "/nusa-slide-2.jpg",
+  "/nusa-char-guide.jpg",
+  "/nusa-slide-1.jpg",
+  "/nusa-char-login.jpg",
+];
 
 export default function PublicLandingPage() {
   const { user } = useAuth();
   const [cms, setCms] = useState<LandingSettings>(DEFAULT_LANDING_SETTINGS);
+  const [activeAlur, setActiveAlur] = useState(0);
 
   useEffect(() => {
     fetchApi<{ settings?: Partial<LandingSettings> }>("/landing/settings").then((res) => {
@@ -79,7 +86,7 @@ export default function PublicLandingPage() {
         <SelfTbcCheck />
       </motion.div>
 
-      {/* 4-Step Patient Flow */}
+      {/* 4-Step Patient Flow (Interactive Character Showcase) */}
       <motion.section
         id="alur"
         initial={{ opacity: 0, y: 16 }}
@@ -88,34 +95,70 @@ export default function PublicLandingPage() {
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         className="scroll-mt-24 space-y-5"
       >
-        <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">
-            Panduan Masyarakat
-          </span>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white mt-0.5">
-            Alur Layanan Pasien di Puskesmas
-          </h2>
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">
+              Panduan Masyarakat • Klik Langkah untuk Lihat Ilustrasi
+            </span>
+            <h2 className="text-2xl font-bold text-slate-900 dark:text-white mt-0.5">
+              Alur Layanan Pasien di Puskesmas
+            </h2>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {cms.alur_items.map((item, idx) => {
-            const Icon = ALUR_ICONS[idx % ALUR_ICONS.length];
-            return (
-              <div
-                key={`${item.step}-${idx}`}
-                className="p-5 rounded-2xl liquid-glass hover:-translate-y-0.5 transition-all space-y-3"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="px-2.5 py-1 rounded-lg bg-sky-600 text-white font-mono font-bold text-xs">
-                    {item.step}
-                  </span>
-                  <Icon className="w-5 h-5 text-sky-600 dark:text-sky-400" />
-                </div>
-                <h3 className="font-bold text-sm text-slate-900 dark:text-white">{item.title}</h3>
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{item.desc}</p>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <div className="lg:col-span-5 p-3 rounded-3xl liquid-glass border border-sky-200/80 dark:border-sky-800/60 shadow-lg space-y-3">
+            <div className="aspect-[4/3] rounded-2xl overflow-hidden bg-sky-50 dark:bg-slate-900">
+              <img
+                src={ALUR_IMAGES[activeAlur % ALUR_IMAGES.length]}
+                alt={cms.alur_items[activeAlur]?.title || "Alur Layanan NUSA Sehati"}
+                className="w-full h-full object-cover transition-all duration-500"
+              />
+            </div>
+            <div className="px-2 pb-1 flex items-center justify-between gap-2 text-xs">
+              <div>
+                <p className="font-bold text-slate-900 dark:text-white">
+                  {cms.alur_items[activeAlur]?.step} • {cms.alur_items[activeAlur]?.title}
+                </p>
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2">
+                  {cms.alur_items[activeAlur]?.desc}
+                </p>
               </div>
-            );
-          })}
+            </div>
+          </div>
+
+          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {cms.alur_items.map((item, idx) => {
+              const Icon = ALUR_ICONS[idx % ALUR_ICONS.length];
+              const isSelected = idx === activeAlur;
+              return (
+                <button
+                  key={`${item.step}-${idx}`}
+                  type="button"
+                  onClick={() => setActiveAlur(idx)}
+                  onMouseEnter={() => setActiveAlur(idx)}
+                  className={`text-left p-5 rounded-2xl liquid-glass transition-all duration-200 space-y-3 cursor-pointer ${
+                    isSelected
+                      ? "ring-2 ring-sky-500 -translate-y-0.5 shadow-lg shadow-sky-600/15"
+                      : "hover:-translate-y-0.5 opacity-90 hover:opacity-100"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span
+                      className={`px-2.5 py-1 rounded-lg font-mono font-bold text-xs ${
+                        isSelected ? "bg-sky-600 text-white" : "bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200"
+                      }`}
+                    >
+                      {item.step}
+                    </span>
+                    <Icon className="w-5 h-5 text-sky-600 dark:text-sky-400" />
+                  </div>
+                  <h3 className="font-bold text-sm text-slate-900 dark:text-white">{item.title}</h3>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{item.desc}</p>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </motion.section>
 
@@ -196,14 +239,30 @@ export default function PublicLandingPage() {
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         className="scroll-mt-24 space-y-4"
       >
-        <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">
-            Transparansi Kesehatan Daerah
-          </span>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2 mt-0.5">
-            <MapPin className="w-5 h-5 text-sky-600 dark:text-sky-400" />
-            Peta Sebaran Program Kesehatan Kabupaten Madiun
-          </h2>
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">
+              Transparansi Kesehatan Daerah
+            </span>
+            <h2 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2 mt-0.5">
+              <MapPin className="w-5 h-5 text-sky-600 dark:text-sky-400" />
+              Peta Sebaran Program Kesehatan Kabupaten Madiun
+            </h2>
+          </div>
+
+          <div className="flex items-center gap-3 p-3 rounded-2xl liquid-glass border border-sky-200/80 dark:border-sky-800/60 shrink-0 max-w-sm">
+            <img
+              src="/nusa-slide-3.jpg"
+              alt="Ilustrasi Peta Spasial GIS NUSA Sehati"
+              className="w-16 h-14 rounded-xl object-cover border border-sky-200 dark:border-sky-700 shrink-0"
+            />
+            <div className="text-[11px] leading-snug">
+              <p className="font-bold text-slate-900 dark:text-white">Surveilans Spasial Real-Time</p>
+              <p className="text-slate-600 dark:text-slate-300">
+                Pantau klaster TBC, DM &amp; Hipertensi di <strong>15 Kec.</strong> &amp; <strong>14 Desa Jiwan</strong>.
+              </p>
+            </div>
+          </div>
         </div>
 
         <JiwanMap />

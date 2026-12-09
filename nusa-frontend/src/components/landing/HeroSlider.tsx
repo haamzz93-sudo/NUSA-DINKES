@@ -61,21 +61,6 @@ export function HeroSlider({ cms, isLoggedIn }: HeroSliderProps) {
       imageAlt: "Pendaftaran e-KTP OCR & Smart-Triage NUSA Sehati",
       tag: "Live Camera OCR • MedGemma 2",
     },
-    {
-      id: "gis-madiun",
-      badge: "Transparansi Kesehatan Daerah • 15 Kecamatan & 14 Desa",
-      title: "Pantau Sebaran TBC, DM &",
-      highlight: "Hipertensi Real-Time",
-      description:
-        "Peta spasial GIS Kabupaten Madiun memetakan klaster risiko kesehatan per wilayah untuk mempercepat pelacakan kontak serumah dan pencegahan penyakit.",
-      ctaLabel: "Lihat Peta Kesehatan",
-      ctaHref: "#peta",
-      ctaIcon: MapPin,
-      isAnatomy: false,
-      image: "/nusa-slide-3.jpg",
-      imageAlt: "Peta Sebaran Spasial GIS Kesehatan Kabupaten Madiun",
-      tag: "GIS Kab. Madiun • Data Real ASIK",
-    },
   ];
 
   useEffect(() => {
@@ -204,7 +189,7 @@ export function HeroSlider({ cms, isLoggedIn }: HeroSliderProps) {
       </AnimatePresence>
 
       {/* Slider Controls: Prev / Dots / Next */}
-      <div className="mt-7 flex items-center justify-center lg:justify-between gap-4">
+      <div className="mt-4 flex items-center justify-between gap-4">
         <div className="flex items-center gap-2">
           {slides.map((s, idx) => (
             <button
@@ -219,6 +204,9 @@ export function HeroSlider({ cms, isLoggedIn }: HeroSliderProps) {
               }`}
             />
           ))}
+          <span className="ml-2 text-[11px] font-mono font-bold text-slate-500 dark:text-slate-400">
+            Slide {index + 1}/{slides.length}
+          </span>
         </div>
 
         <div className="hidden sm:flex items-center gap-2">

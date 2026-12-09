@@ -153,7 +153,7 @@ export function SelfTbcCheck() {
 
   return (
     <section id="cek-tbc" className="space-y-5">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-2">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200">
             Cek Mandiri Masyarakat (Gratis)
@@ -165,6 +165,20 @@ export function SelfTbcCheck() {
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 max-w-2xl">
             Pasien dapat melakukan skrining gejala TBC dan mengunggah foto rontgen toraks secara mandiri. Hasil langsung diteruskan ke panel <strong>Petugas Kesehatan &amp; Admin Dinas Kesehatan</strong> untuk ditindaklanjuti.
           </p>
+        </div>
+
+        <div className="flex items-center gap-3 p-3 rounded-2xl liquid-glass border border-sky-200/80 dark:border-sky-800/60 shrink-0 max-w-sm">
+          <img
+            src="/nusa-char-nakes.jpg"
+            alt="Asisten AI Radiologi NUSA Sehati"
+            className="w-16 h-14 rounded-xl object-cover border border-sky-200 dark:border-sky-700 shrink-0"
+          />
+          <div className="text-[11px] leading-snug">
+            <p className="font-bold text-slate-900 dark:text-white">Asisten AI Radiologi TBC</p>
+            <p className="text-slate-600 dark:text-slate-300">
+              Unggah foto X-Ray untuk pembacaan <strong>Gemini Vision</strong> &amp; <strong>Heatmap Grad-CAM</strong>.
+            </p>
+          </div>
         </div>
       </div>
 
