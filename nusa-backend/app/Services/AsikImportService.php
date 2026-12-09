@@ -46,11 +46,14 @@ class AsikImportService
     protected function runPythonScript(string $script, array $args, int $timeout = 45): Process
     {
         $env = getenv() ?: [];
-        $userSite = (getenv('APPDATA') ?: 'C:\\Users\\User\\AppData\\Roaming') . '\\Python\\Python311\\site-packages';
-        if (is_dir($userSite)) {
-            $env['PYTHONPATH'] = $userSite;
+        $pythonBin = PHP_OS_FAMILY === 'Windows' ? 'python' : 'python3';
+        if (PHP_OS_FAMILY === 'Windows') {
+            $userSite = (getenv('APPDATA') ?: 'C:\\Users\\User\\AppData\\Roaming') . '\\Python\\Python311\\site-packages';
+            if (is_dir($userSite)) {
+                $env['PYTHONPATH'] = $userSite;
+            }
         }
-        $process = new Process(array_merge(['python', $script], $args), base_path(), $env);
+        $process = new Process(array_merge([$pythonBin, $script], $args), base_path(), $env);
         $process->setTimeout($timeout);
         $process->run();
         return $process;

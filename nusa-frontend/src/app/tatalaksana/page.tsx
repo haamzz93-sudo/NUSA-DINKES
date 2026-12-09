@@ -204,7 +204,7 @@ export default function TatalaksanaPage() {
           <div>
             <div className="flex items-center gap-2 mb-1">
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300">
-                Database Real SQLite • ASIK Puskesmas Jiwan
+                Database Real • ASIK Puskesmas Jiwan
               </span>
             </div>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
@@ -392,7 +392,7 @@ export default function TatalaksanaPage() {
                     {loadingIndividu ? (
                       <tr>
                         <td colSpan={7} className="py-8 text-center text-slate-500">
-                          Memuat data pasien real dari database SQLite...
+                          Memuat data pasien real dari database...
                         </td>
                       </tr>
                     ) : items.length === 0 ? (
@@ -596,7 +596,7 @@ export default function TatalaksanaPage() {
                     {loadingAgregat ? (
                       <tr>
                         <td colSpan={14} className="py-8 text-center text-slate-500">
-                          Memuat data agregat Excel CKG dari SQLite...
+                          Memuat data agregat Excel CKG dari database...
                         </td>
                       </tr>
                     ) : agregatRows.length === 0 ? (

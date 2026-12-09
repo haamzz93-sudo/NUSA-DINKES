@@ -17,6 +17,7 @@ import {
   FolderSync,
   Bot,
   FileSpreadsheet,
+  Upload,
 } from "lucide-react";
 import Link from "next/link";
 import { fetchApi } from "@/lib/api";
@@ -119,6 +120,7 @@ export default function SatuSehatPage() {
   const [asikLogs, setAsikLogs] = useState<AsikSyncEntry[]>([]);
   const [helperBusy, setHelperBusy] = useState(false);
   const [helperInfo, setHelperInfo] = useState<{ state: string; message: string; files?: string[] } | null>(null);
+  const [uploadingExcel, setUploadingExcel] = useState(false);
 
   const loadStatus = async () => {
     setIsRefreshing(true);
@@ -139,9 +141,17 @@ export default function SatuSehatPage() {
       state: "STARTING",
       message: "Membuka jendela Chrome ke sehatindonesiaku.kemkes.go.id/laporan-ckg...",
     });
-    const res = await fetchApi<{ message?: string }>("/import/launch-asik-helper", { method: "POST" });
+    const res = await fetchApi<{ message?: string; headless_vps?: boolean }>("/import/launch-asik-helper", { method: "POST" });
     if (!res) {
       setHelperInfo({ state: "ERROR", message: "Gagal meluncurkan Agen Chrome lokal." });
+      setHelperBusy(false);
+      return;
+    }
+    if (res.headless_vps) {
+      setHelperInfo({
+        state: "CLOUD_MODE",
+        message: res.message || "Server VPS berjalan tanpa layar desktop. Gunakan Upload Excel (.xlsx) di kanan atau Google Drive Sync.",
+      });
       setHelperBusy(false);
       return;
     }
@@ -162,6 +172,45 @@ export default function SatuSehatPage() {
         }
       }
     }, 2500);
+  };
+
+  const handleDirectUploadExcel = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploadingExcel(true);
+    setSyncNotice(null);
+    const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api/v1";
+    const token = typeof window !== "undefined" ? localStorage.getItem("nusa_token") : null;
+    const formData = new FormData();
+    formData.append("file", file);
+    try {
+      const res = await fetch(`${apiBase}/import/asik-excel`, {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: formData,
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok) {
+        setSyncNotice({
+          ok: true,
+          text: `Berhasil impor ${file.name} (${json?.result?.villages_updated ?? 0} desa diperbarui).`,
+        });
+        await loadStatus();
+        setActiveTab("asik_excel");
+      } else {
+        setSyncNotice({
+          ok: false,
+          text: json?.error || json?.message || "Gagal mengimpor file Excel ASIK.",
+        });
+      }
+    } catch {
+      setSyncNotice({ ok: false, text: "Gagal mengunggah file Excel ke server." });
+    }
+    setUploadingExcel(false);
   };
 
   const handleSyncNow = async () => {
@@ -350,6 +399,17 @@ export default function SatuSehatPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <label className="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all active:scale-95 shadow-sm">
+            <Upload className={`w-3.5 h-3.5 ${uploadingExcel ? "animate-bounce" : ""}`} />
+            <span>{uploadingExcel ? "Mengimpor Excel..." : "Upload Excel ASIK (.xlsx)"}</span>
+            <input
+              type="file"
+              accept=".xlsx,.xls,.csv"
+              className="hidden"
+              disabled={uploadingExcel}
+              onChange={handleDirectUploadExcel}
+            />
+          </label>
           <button
             type="button"
             onClick={handleLaunchAsikBrowserAgent}
@@ -357,7 +417,7 @@ export default function SatuSehatPage() {
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white text-xs font-bold transition-all active:scale-95 shadow-sm"
           >
             <Bot className={`w-3.5 h-3.5 ${helperBusy ? "animate-bounce" : ""}`} />
-            <span>{helperBusy ? "Menunggu Login & Unduh..." : "Agen Chrome ASIK (Login & Unduh)"}</span>
+            <span>{helperBusy ? "Menunggu Login & Unduh..." : "Agen Chrome ASIK (Lokal)"}</span>
           </button>
           <a
             href="https://sehatindonesiaku.kemkes.go.id/laporan-ckg"
@@ -410,7 +470,9 @@ export default function SatuSehatPage() {
               <span>Cara Kerja &amp; Bukti Data Masuk Database Real ({data.db_proof?.driver?.toUpperCase() || "SQLITE"})</span>
             </h2>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Angka di bawah dihitung langsung dari tabel database <code>nusa-backend/database/database.sqlite</code> saat ini.
+              Angka di bawah dihitung langsung dari tabel database{" "}
+              <code>{data.db_proof?.driver === "mysql" ? "MySQL (nusa_sehati)" : "nusa-backend/database/database.sqlite"}</code>{" "}
+              saat ini.
             </p>
           </div>
           {data.db_proof?.latest_patient && (

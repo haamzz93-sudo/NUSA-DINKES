@@ -701,7 +701,7 @@ export default function TbcScanToraksPage() {
             <div className="flex items-center gap-2">
               <Flame className="w-5 h-5 text-rose-600" />
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Heatmap TBC 14 Desa • Kec. Jiwan (Data Real SQLite)
+                Heatmap TBC 14 Desa • Kec. Jiwan (Data Real)
               </h3>
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
