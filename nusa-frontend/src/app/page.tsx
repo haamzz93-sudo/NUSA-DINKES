@@ -64,7 +64,7 @@ export default function PublicLandingPage() {
       {/* Dedicated Hero Band with its own background */}
       <section
         id="hero"
-        className="relative w-full min-h-[calc(100vh-5.5rem)] flex items-start lg:items-center border-b border-sky-200/70 dark:border-sky-900/60 overflow-hidden"
+        className="scroll-mt-24 relative w-full min-h-[calc(100vh-5.5rem)] flex items-start lg:items-center border-b border-sky-200/70 dark:border-sky-900/60 overflow-hidden"
       >
         <div
           className="absolute inset-0 -z-10 bg-cover bg-center bg-no-repeat opacity-95 dark:opacity-20 pointer-events-none"
@@ -135,10 +135,12 @@ export default function PublicLandingPage() {
       <div className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
       {/* Self-Check TBC Section (Public, managed by Staff/Admin) */}
       <motion.div
+        id="cek-tbc"
         initial={{ opacity: 0, y: 20 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.12 }}
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        className="scroll-mt-24"
       >
         <SelfTbcCheck />
       </motion.div>
@@ -189,7 +191,7 @@ export default function PublicLandingPage() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.15 }}
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+        className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
       >
         <div className="lg:col-span-5 p-6 rounded-2xl liquid-glass space-y-4">
           <div className="flex items-center gap-2 text-sky-600 dark:text-sky-400 font-bold text-xs uppercase">
@@ -246,7 +248,7 @@ export default function PublicLandingPage() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.1 }}
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        className="space-y-4"
+        className="scroll-mt-24 space-y-4"
       >
         <div>
           <span className="text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">

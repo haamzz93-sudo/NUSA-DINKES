@@ -50,10 +50,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link href="/#cek-tbc" className="hover:text-white transition-colors">
                 Cek Mandiri TBC
               </Link>
-              <Link href="/#jadwal-ckg" className="hover:text-white transition-colors">
+              <Link href="/#jadwal" className="hover:text-white transition-colors">
                 Jadwal CKG
               </Link>
-              <Link href="/#peta-kesehatan" className="hover:text-white transition-colors">
+              <Link href="/#peta" className="hover:text-white transition-colors">
                 Peta Kesehatan
               </Link>
               <Link

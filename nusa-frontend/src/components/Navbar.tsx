@@ -33,7 +33,7 @@ const STAFF_NAV_ITEMS = [
 ];
 
 const PUBLIC_NAV_ITEMS = [
-  { id: "hero", href: "/#hero", label: "Beranda", icon: Home },
+  { id: "hero", href: "/", label: "Beranda", icon: Home },
   { id: "cek-tbc", href: "/#cek-tbc", label: "Cek Mandiri TBC", icon: Stethoscope },
   { id: "jadwal", href: "/#jadwal", label: "Jadwal CKG", icon: Calendar },
   { id: "peta", href: "/#peta", label: "Peta Kesehatan", icon: MapPin },
@@ -89,10 +89,11 @@ export function Navbar() {
     if (pathname === "/") {
       e.preventDefault();
       setActiveSection(id);
+      window.history.replaceState(null, "", id === "hero" ? "/" : `/#${id}`);
       if (id === "hero") {
         window.scrollTo({ top: 0, behavior: "smooth" });
       } else {
-        document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+        document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
       }
     }
   };
