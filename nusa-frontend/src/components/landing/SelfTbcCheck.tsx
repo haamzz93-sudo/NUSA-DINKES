@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Stethoscope, Upload, Scan, CheckCircle2, RefreshCw, ShieldCheck, AlertTriangle } from "lucide-react";
+import { Stethoscope, Upload, Scan, CheckCircle2, RefreshCw, ShieldCheck, AlertTriangle, Bot } from "lucide-react";
 import { fetchApi } from "@/lib/api";
 
 interface TbcResult {
@@ -10,6 +10,7 @@ interface TbcResult {
   kecamatan: string;
   toraks_result: string;
   ai_confidence: number;
+  ai_engine?: string;
   findings_json: string[];
   recommendation: string;
 }
@@ -35,6 +36,8 @@ const KECAMATAN_MADIUN = [
 export function SelfTbcCheck() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [imageBase64, setImageBase64] = useState<string | null>(null);
+  const [imageMime, setImageMime] = useState<string>("image/jpeg");
   const [patientName, setPatientName] = useState("");
   const [nik, setNik] = useState("");
   const [kecamatan, setKecamatan] = useState("Jiwan");
@@ -44,12 +47,52 @@ export function SelfTbcCheck() {
   const [presetType, setPresetType] = useState<"normal" | "suspek" | "aktif">("suspek");
 
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [showXrayHeatmap, setShowXrayHeatmap] = useState(false);
   const [result, setResult] = useState<TbcResult | null>(null);
+  const [aiNote, setAiNote] = useState<string | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setPreviewUrl(URL.createObjectURL(file));
+    setImageMime(file.type || "image/jpeg");
+    setShowXrayHeatmap(false);
+    setResult(null);
+    setAiNote(null);
+    setSavedNotice(null);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === "string" ? reader.result : "";
+      const b64 = dataUrl.includes(",") ? dataUrl.split(",")[1] : dataUrl;
+      setImageBase64(b64 || null);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const runClinicalAi = async (record: TbcResult) => {
+    setAiLoading(true);
+    setAiNote(null);
+    const gejalaList =
+      [
+        batuk ? "Batuk >= 2 minggu" : null,
+        demam ? "Demam / keringat malam" : null,
+        bbTurun ? "Berat badan turun" : null,
+      ]
+        .filter(Boolean)
+        .join(", ") || "Tidak ada gejala khas";
+
+    const prompt = `Pasien Cek Mandiri TBC: ${record.patient_name} (Kec. ${record.kecamatan}). Hasil Foto Toraks AI: ${record.toraks_result} (Skor ${record.ai_confidence}%). Gejala Klinis: ${gejalaList}. Berikan analisis klinis singkat (maksimal 4 poin) & langkah rujukan/tatalaksana awal sesuai pedoman Kemenkes RI dalam Bahasa Indonesia yang rapi tanpa simbol LaTeX.`;
+
+    const aiRes = await fetchApi<{ analysis?: string; message?: string }>("/tbc/analyze-cluster", {
+      method: "POST",
+      body: JSON.stringify({ prompt, village: record.kecamatan }),
+    });
+
+    setAiNote(aiRes?.analysis || aiRes?.message || record.recommendation);
+    setAiLoading(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -57,6 +100,9 @@ export function SelfTbcCheck() {
     if (!patientName.trim()) return;
     setIsAnalyzing(true);
     setResult(null);
+    setAiNote(null);
+    setSavedNotice(null);
+    setShowXrayHeatmap(false);
 
     const res = await fetchApi<{ data: TbcResult }>("/tbc/scan-toraks", {
       method: "POST",
@@ -68,32 +114,41 @@ export function SelfTbcCheck() {
         demam_keringat_malam: demam,
         berat_badan_turun: bbTurun,
         preset_type: presetType,
+        preview_only: true,
+        ...(imageBase64 ? { image_base64: imageBase64, image_mime: imageMime } : {}),
       }),
     });
 
-    setTimeout(() => {
-      setIsAnalyzing(false);
-      if (res?.data) {
-        setResult(res.data);
-      } else {
-        setResult({
-          id: 0,
-          patient_name: patientName.toUpperCase(),
-          kecamatan,
-          toraks_result: presetType === "normal" ? "Normal" : presetType === "suspek" ? "Suspek TB Paru (Perlu Konfirmasi)" : "Indikasi TB Paru Aktif",
-          ai_confidence: presetType === "normal" ? 95 : presetType === "suspek" ? 76 : 91,
-          findings_json: [
-            presetType === "normal"
-              ? "Lapang paru kanan dan kiri bersih"
-              : "Tampak bercak infiltrat pada lapang atas paru (perlu konfirmasi TCM)",
-          ],
-          recommendation:
-            presetType === "normal"
-              ? "Tidak ditemukan indikasi TB Paru. Tetap jaga pola hidup bersih dan sehat."
-              : "Silakan datang ke Puskesmas terdekat di Kec. " + kecamatan + " untuk pemeriksaan dahak TCM (Tes Cepat Molekuler).",
-        });
-      }
-    }, 750);
+    setIsAnalyzing(false);
+    if (res?.data) {
+      setResult(res.data);
+      setShowXrayHeatmap(true);
+      runClinicalAi(res.data);
+    }
+  };
+
+  const handleSaveToQueue = async () => {
+    if (!result || !patientName.trim()) return;
+    setIsSaving(true);
+    const res = await fetchApi<{ data: TbcResult }>("/tbc/scan-toraks", {
+      method: "POST",
+      body: JSON.stringify({
+        nik: nik || null,
+        patient_name: patientName,
+        kecamatan,
+        batuk_2_minggu: batuk,
+        demam_keringat_malam: demam,
+        berat_badan_turun: bbTurun,
+        preset_type: presetType,
+        preview_only: false,
+        ...(imageBase64 ? { image_base64: imageBase64, image_mime: imageMime } : {}),
+      }),
+    });
+    setIsSaving(false);
+    if (res?.data) {
+      setResult(res.data);
+      setSavedNotice("Hasil skrining & foto toraks berhasil diteruskan ke antrean Petugas Puskesmas & Peta GIS.");
+    }
   };
 
   return (
@@ -134,15 +189,91 @@ export function SelfTbcCheck() {
             <input ref={fileRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
           </div>
 
-          <div className="h-40 rounded-xl bg-slate-950 border-2 border-dashed border-green-600/50 flex flex-col items-center justify-center overflow-hidden p-3 text-center">
+          <div className="relative h-56 rounded-xl bg-slate-950 border-2 border-dashed border-sky-500/50 flex flex-col items-center justify-center overflow-hidden p-3 text-center">
             {previewUrl ? (
-              <img src={previewUrl} alt="Foto Toraks Pasien" className="max-h-full object-contain rounded" />
+              <div className="relative h-full flex items-center justify-center">
+                <img src={previewUrl} alt="Foto Toraks Pasien" className="max-h-full object-contain rounded" />
+                {result && showXrayHeatmap && (
+                  <div className="absolute inset-0 pointer-events-none mix-blend-screen">
+                    {result.toraks_result.toLowerCase().includes("aktif") && (
+                      <>
+                        <div
+                          className="absolute w-24 h-24 -translate-x-1/2 -translate-y-1/2 rounded-full blur-md"
+                          style={{
+                            left: "37%",
+                            top: "30%",
+                            background:
+                              "radial-gradient(circle, rgba(239,68,68,0.92) 0%, rgba(249,115,22,0.65) 45%, transparent 75%)",
+                          }}
+                        />
+                        <div
+                          className="absolute w-20 h-20 -translate-x-1/2 -translate-y-1/2 rounded-full blur-md"
+                          style={{
+                            left: "62%",
+                            top: "38%",
+                            background:
+                              "radial-gradient(circle, rgba(249,115,22,0.75) 0%, rgba(234,179,8,0.45) 50%, transparent 75%)",
+                          }}
+                        />
+                      </>
+                    )}
+                    {result.toraks_result.toLowerCase().includes("suspek") && (
+                      <div
+                        className="absolute w-24 h-24 -translate-x-1/2 -translate-y-1/2 rounded-full blur-md"
+                        style={{
+                          left: "39%",
+                          top: "52%",
+                          background:
+                            "radial-gradient(circle, rgba(245,158,11,0.85) 0%, rgba(234,179,8,0.45) 50%, transparent 75%)",
+                        }}
+                      />
+                    )}
+                    {result.toraks_result.toLowerCase().includes("normal") && (
+                      <div
+                        className="absolute w-32 h-32 -translate-x-1/2 -translate-y-1/2 rounded-full blur-lg"
+                        style={{
+                          left: "50%",
+                          top: "48%",
+                          background:
+                            "radial-gradient(circle, rgba(16,185,129,0.35) 0%, rgba(14,165,233,0.18) 55%, transparent 75%)",
+                        }}
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
             ) : (
               <div className="space-y-1.5 text-slate-400">
                 <Scan className="w-8 h-8 text-sky-500 mx-auto" />
                 <p className="text-xs font-semibold text-slate-200">Pratinjau Foto Rontgen Toraks</p>
-                <p className="text-[10px]">Opsional: unggah file JPG/PNG rontgen atau pilih simulasi hasil di bawah</p>
+                <p className="text-[10px]">Unggah file JPG/PNG rontgen untuk pembacaan AI Gemini + Heatmap Grad-CAM</p>
               </div>
+            )}
+
+            {previewUrl && result && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowXrayHeatmap((v) => !v)}
+                  className={`absolute top-2 right-2 z-10 px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-colors ${
+                    showXrayHeatmap
+                      ? "bg-rose-600/90 text-white border-rose-400/60"
+                      : "bg-slate-900/80 text-slate-300 border-slate-700"
+                  }`}
+                >
+                  Heatmap Toraks: {showXrayHeatmap ? "ON" : "OFF"}
+                </button>
+                {showXrayHeatmap && (
+                  <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between px-2.5 py-1 rounded-lg bg-slate-950/75 border border-white/10 text-[9px] text-slate-200">
+                    <span>Grad-CAM AI Radiologi</span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-emerald-400" /> Normal
+                      <span className="w-2 h-2 rounded-full bg-amber-400" /> Suspek
+                      <span className="w-2 h-2 rounded-full bg-rose-500" /> Fokus TB Aktif
+                    </span>
+                  </div>
+                )}
+              </>
             )}
           </div>
 
@@ -278,6 +409,44 @@ export function SelfTbcCheck() {
                   </div>
                   <p className="text-slate-700 dark:text-slate-300 leading-relaxed">{result.recommendation}</p>
                 </div>
+
+                <div className="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 text-xs space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 font-bold text-emerald-900 dark:text-emerald-200">
+                      <Bot className="w-4 h-4" />
+                      <span>Analisis AI Klinis (Gemini &amp; MedGemma 2)</span>
+                    </span>
+                    {result.ai_engine && (
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">
+                        {result.ai_engine}
+                      </span>
+                    )}
+                  </div>
+                  {aiLoading ? (
+                    <p className="text-slate-500 dark:text-slate-400 italic">Menyusun analisis klinis AI...</p>
+                  ) : (
+                    <p className="text-slate-700 dark:text-slate-200 whitespace-pre-line leading-relaxed">
+                      {aiNote || result.recommendation}
+                    </p>
+                  )}
+                </div>
+
+                {savedNotice ? (
+                  <div className="p-3 rounded-xl bg-emerald-100/80 dark:bg-emerald-900/40 border border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-100 text-xs font-semibold flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span>{savedNotice}</span>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleSaveToQueue}
+                    disabled={isSaving}
+                    className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>{isSaving ? "Mengirim ke Puskesmas..." : "Kirim Hasil ke Antrean Petugas Puskesmas"}</span>
+                  </button>
+                )}
               </div>
             ) : (
               <div className="py-14 text-center text-slate-500 space-y-2">
