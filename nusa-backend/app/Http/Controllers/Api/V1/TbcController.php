@@ -86,6 +86,8 @@ class TbcController extends Controller
             'berat_badan_turun' => 'boolean',
             'preset_type' => 'nullable|in:normal,suspek,aktif',
             'preview_only' => 'boolean',
+            'image_base64' => 'nullable|string',
+            'image_mime' => 'nullable|string|max:50',
         ]);
 
         $symptomScore = ($validated['batuk_2_minggu'] ?? false ? 1 : 0)
@@ -123,6 +125,35 @@ class TbcController extends Controller
             $recommendation = 'Tidak ditemukan indikasi TB Paru pada foto toraks. Lanjutkan edukasi PHBS dan kontrol bila batuk menetap > 14 hari.';
         }
 
+        $aiEngineUsed = 'rule_preset';
+        if (!empty($validated['image_base64'])) {
+            $visionPrompt = "Anda adalah asisten AI radiologi toraks Kemenkes RI. Analisis citra X-Ray toraks ini bersama skor gejala klinis pasien (Batuk>=2 minggu: "
+                . (($validated['batuk_2_minggu'] ?? false) ? 'Ya' : 'Tidak')
+                . ", Demam/Keringat Malam: " . (($validated['demam_keringat_malam'] ?? false) ? 'Ya' : 'Tidak')
+                . ", Berat Badan Turun: " . (($validated['berat_badan_turun'] ?? false) ? 'Ya' : 'Tidak')
+                . "). Balas HANYA JSON valid tanpa markdown dengan kunci: {\"toraks_result\":\"Indikasi TB Paru Aktif|Suspek TB Paru (Perlu Konfirmasi)|Normal\",\"ai_confidence\":integer 60-98,\"ai_findings\":[\"temuan 1\",\"temuan 2\",\"temuan 3\"],\"recommendation\":\"rekomendasi klinis singkat\"}";
+            $rawJson = $this->callGemini(
+                $visionPrompt,
+                $validated['image_base64'],
+                $validated['image_mime'] ?? 'image/jpeg'
+            );
+            if ($rawJson) {
+                $clean = preg_replace('/^```json\s*|\s*```$/m', '', trim($rawJson));
+                $parsed = json_decode((string) $clean, true);
+                if (is_array($parsed) && !empty($parsed['toraks_result'])) {
+                    $result = (string) $parsed['toraks_result'];
+                    $confidence = (int) ($parsed['ai_confidence'] ?? $confidence);
+                    if (!empty($parsed['ai_findings']) && is_array($parsed['ai_findings'])) {
+                        $findings = array_slice(array_map('strval', $parsed['ai_findings']), 0, 4);
+                    }
+                    if (!empty($parsed['recommendation'])) {
+                        $recommendation = (string) $parsed['recommendation'];
+                    }
+                    $aiEngineUsed = 'gemini-3.5-flash-lite-vision';
+                }
+            }
+        }
+
         if (!empty($validated['preview_only'])) {
             return response()->json([
                 'preview' => true,
@@ -141,6 +172,7 @@ class TbcController extends Controller
                     'ai_confidence' => $confidence,
                     'ai_findings' => $findings,
                     'recommendation' => $recommendation,
+                    'ai_engine' => $aiEngineUsed,
                     'satusehat_synced' => false,
                 ],
             ]);

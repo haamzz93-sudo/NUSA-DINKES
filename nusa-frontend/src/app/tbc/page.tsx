@@ -104,6 +104,8 @@ export default function TbcScanToraksPage() {
   const [isSavingResult, setIsSavingResult] = useState(false);
   const [isSavedResult, setIsSavedResult] = useState(false);
   const [deletingTbcId, setDeletingTbcId] = useState<number | null>(null);
+  const [imageBase64, setImageBase64] = useState<string | null>(null);
+  const [imageMime, setImageMime] = useState<string>("image/jpeg");
 
   const loadRecords = () => {
     fetchApi<{ data: TbcRecord[]; by_village?: VillageTbStat[]; summary?: TbcSummary }>("/tbc").then((res) => {
@@ -163,6 +165,14 @@ export default function TbcScanToraksPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     setPreviewUrl(URL.createObjectURL(file));
+    setImageMime(file.type || "image/jpeg");
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === "string" ? reader.result : "";
+      const base64 = result.includes(",") ? result.split(",")[1] : result;
+      setImageBase64(base64 || null);
+    };
+    reader.readAsDataURL(file);
   };
 
   const runPatientClinicalAi = async (
@@ -218,6 +228,7 @@ export default function TbcScanToraksPage() {
         berat_badan_turun: bbTurun,
         preset_type: presetType,
         preview_only: true,
+        ...(imageBase64 ? { image_base64: imageBase64, image_mime: imageMime } : {}),
       }),
     });
 
@@ -323,7 +334,7 @@ export default function TbcScanToraksPage() {
                 <img src={previewUrl} alt="Preview Foto Toraks" className="max-h-full object-contain rounded" />
                 {latestResult && showXrayHeatmap && (
                   <div className="absolute inset-0 pointer-events-none mix-blend-screen">
-                    {presetType === "aktif" && (
+                    {latestResult.toraks_result.toLowerCase().includes("aktif") && (
                       <>
                         <div
                           className="absolute w-24 h-24 -translate-x-1/2 -translate-y-1/2 rounded-full blur-md"
@@ -345,7 +356,7 @@ export default function TbcScanToraksPage() {
                         />
                       </>
                     )}
-                    {presetType === "suspek" && (
+                    {latestResult.toraks_result.toLowerCase().includes("suspek") && (
                       <div
                         className="absolute w-24 h-24 -translate-x-1/2 -translate-y-1/2 rounded-full blur-md"
                         style={{
@@ -356,7 +367,7 @@ export default function TbcScanToraksPage() {
                         }}
                       />
                     )}
-                    {presetType === "normal" && (
+                    {latestResult.toraks_result.toLowerCase().includes("normal") && (
                       <div
                         className="absolute w-32 h-32 -translate-x-1/2 -translate-y-1/2 rounded-full blur-lg"
                         style={{
