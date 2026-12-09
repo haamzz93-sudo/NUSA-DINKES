@@ -2,8 +2,8 @@
 title NUSA Sehati - Agen Chrome ASIK ke VPS (nusa.unsmadiun.id)
 echo ============================================================
 echo   NUSA SEHATI - Agen Chrome ASIK (Sync ke VPS MySQL)
-echo   Silakan login & isi CAPTCHA di jendela browser yang terbuka.
-echo   Setelah selesai, Excel & 69 kategori Tatalaksana otomatis
+echo   Silakan login dan isi CAPTCHA di jendela browser yang terbuka.
+echo   Setelah selesai, Excel dan 69 kategori Tatalaksana otomatis
 echo   dikirim ke https://nusa.unsmadiun.id
 echo ============================================================
 echo.

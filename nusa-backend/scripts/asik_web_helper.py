@@ -24,6 +24,7 @@ def write_status(state: str, message: str, files=None):
     }
     with open(STATUS_FILE, "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2, ensure_ascii=False)
+    print(f"[{state}] {message}", flush=True)
 
 
 def push_to_remote_api(api_url: str, email: str, password: str, xlsx_paths: list, tatalaksana_path: str | None):
