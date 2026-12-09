@@ -14,7 +14,36 @@ PROFILE_DIR = os.path.join(BASE_DIR, "storage", "app", "asik_edge_profile")
 CDP_PORT = 9229
 
 
+_PARSER = argparse.ArgumentParser(add_help=False)
+_PARSER.add_argument("--api-url", default=os.environ.get("NUSA_API_URL", ""))
+_PARSER.add_argument("--email", default=os.environ.get("NUSA_API_EMAIL", "admin@dinkes.madiun.go.id"))
+_PARSER.add_argument("--password", default=os.environ.get("NUSA_API_PASSWORD", "password123"))
+_CLI_ARGS, _ = _PARSER.parse_known_args()
+_REMOTE_TOKEN = None
+_LAST_REMOTE_STATUS_AT = 0.0
+_LAST_REMOTE_STATE = None
+
+
+def get_remote_token(api_url: str, email: str, password: str) -> str:
+    global _REMOTE_TOKEN
+    if _REMOTE_TOKEN:
+        return _REMOTE_TOKEN
+    import requests
+    login_resp = requests.post(
+        f"{api_url}/auth/login",
+        json={"email": email, "password": password},
+        timeout=15,
+    )
+    login_resp.raise_for_status()
+    tok = login_resp.json().get("token")
+    if not tok:
+        raise RuntimeError("Token login tidak ditemukan dari server VPS.")
+    _REMOTE_TOKEN = tok
+    return tok
+
+
 def write_status(state: str, message: str, files=None):
+    global _LAST_REMOTE_STATUS_AT, _LAST_REMOTE_STATE
     os.makedirs(os.path.dirname(STATUS_FILE), exist_ok=True)
     payload = {
         "state": state,
@@ -26,19 +55,28 @@ def write_status(state: str, message: str, files=None):
         json.dump(payload, f, indent=2, ensure_ascii=False)
     print(f"[{state}] {message}", flush=True)
 
+    api_url = (_CLI_ARGS.api_url or "").rstrip("/")
+    now_ts = time.time()
+    if api_url and (state != _LAST_REMOTE_STATE or (now_ts - _LAST_REMOTE_STATUS_AT) >= 4.0):
+        _LAST_REMOTE_STATE = state
+        _LAST_REMOTE_STATUS_AT = now_ts
+        try:
+            import requests
+            tok = get_remote_token(api_url, _CLI_ARGS.email, _CLI_ARGS.password)
+            requests.post(
+                f"{api_url}/import/asik-helper-status",
+                headers={"Authorization": f"Bearer {tok}", "Accept": "application/json"},
+                json={"state": state, "message": message, "files": files or []},
+                timeout=3,
+            )
+        except Exception:
+            pass
+
 
 def push_to_remote_api(api_url: str, email: str, password: str, xlsx_paths: list, tatalaksana_path: str | None):
     import requests
     print(f"[VPS SYNC] Login ke {api_url} sebagai {email}...")
-    login_resp = requests.post(
-        f"{api_url}/auth/login",
-        json={"email": email, "password": password},
-        timeout=30,
-    )
-    login_resp.raise_for_status()
-    token = login_resp.json().get("token")
-    if not token:
-        raise RuntimeError("Token login tidak ditemukan dari server VPS.")
+    token = get_remote_token(api_url, email, password)
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
 
     for xp in xlsx_paths:
@@ -633,17 +671,11 @@ def main():
                 write_status("IMPORTING", f"Mengimpor {len(downloaded_files)} sumber data ke database NUSA Sehati...", downloaded_files)
                 subprocess.run(["php", "artisan", "nusa:sync-asik"], cwd=BASE_DIR, check=False)
 
-                parser = argparse.ArgumentParser(add_help=False)
-                parser.add_argument("--api-url", default=os.environ.get("NUSA_API_URL", ""))
-                parser.add_argument("--email", default=os.environ.get("NUSA_API_EMAIL", "admin@dinkes.madiun.go.id"))
-                parser.add_argument("--password", default=os.environ.get("NUSA_API_PASSWORD", "NusaDinkes2026!"))
-                cli_args, _ = parser.parse_known_args()
-
-                if cli_args.api_url:
+                if _CLI_ARGS.api_url:
                     push_to_remote_api(
-                        cli_args.api_url.rstrip("/"),
-                        cli_args.email,
-                        cli_args.password,
+                        _CLI_ARGS.api_url.rstrip("/"),
+                        _CLI_ARGS.email,
+                        _CLI_ARGS.password,
                         downloaded_xlsx_paths,
                         tatalaksana_path,
                     )

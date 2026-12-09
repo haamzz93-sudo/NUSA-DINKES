@@ -128,6 +128,19 @@ class ImportAsikController extends Controller
         return response()->json(is_array($data) ? $data : ['state' => 'IDLE', 'files' => []]);
     }
 
+    public function updateHelperStatus(Request $request): JsonResponse
+    {
+        $statusFile = storage_path('app/asik_helper_status.json');
+        $payload = [
+            'state' => (string) $request->input('state', 'IDLE'),
+            'message' => (string) $request->input('message', ''),
+            'files' => is_array($request->input('files')) ? $request->input('files') : [],
+            'updated_at' => now()->toIso8601String(),
+        ];
+        File::put($statusFile, json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+        return response()->json(['ok' => true]);
+    }
+
     public function importTatalaksanaJson(Request $request, AsikImportService $asik): JsonResponse
     {
         if ($request->hasFile('file')) {

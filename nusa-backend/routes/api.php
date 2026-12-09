@@ -45,6 +45,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/import/tatalaksana-json', [ImportAsikController::class, 'importTatalaksanaJson']);
         Route::post('/import/launch-asik-helper', [ImportAsikController::class, 'launchHelper']);
         Route::get('/import/asik-helper-status', [ImportAsikController::class, 'helperStatus']);
+        Route::post('/import/asik-helper-status', [ImportAsikController::class, 'updateHelperStatus']);
 
         Route::get('/medgemma/status', [MedGemmaController::class, 'status']);
         Route::get('/medgemma/logs', [MedGemmaController::class, 'logs']);

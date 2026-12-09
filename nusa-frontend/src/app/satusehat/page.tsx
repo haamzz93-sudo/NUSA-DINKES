@@ -141,11 +141,31 @@ export default function SatuSehatPage() {
 
     if (isRemoteHost) {
       window.location.href = "nusa-asik://sync";
+      setHelperBusy(true);
       setHelperInfo({
         state: "CLOUD_MODE",
         message:
-          "Membuka Agen Chrome/Edge ASIK di laptop Anda (nusa-asik://sync). Klik 'Open' pada popup browser. Setelah selesai login & CAPTCHA, data otomatis dikirim ke MySQL VPS.",
+          "Membuka Agen Chrome/Edge ASIK di laptop Anda (nusa-asik://sync). Klik 'Open' pada popup browser. Status progres akan tersinkron otomatis di sini sampai selesai masuk ke MySQL VPS.",
       });
+      let remotePolls = 0;
+      const remoteTimer = setInterval(async () => {
+        remotePolls += 1;
+        const st = await fetchApi<{ state: string; message: string; files?: string[] }>("/import/asik-helper-status");
+        if (st && st.state && !["IDLE", "CLOUD_MODE"].includes(st.state)) {
+          setHelperInfo(st);
+          if (["COMPLETED", "ERROR", "TIMEOUT"].includes(st.state) || remotePolls > 120) {
+            clearInterval(remoteTimer);
+            setHelperBusy(false);
+            if (st.state === "COMPLETED") {
+              await loadStatus();
+              setActiveTab("asik_excel");
+            }
+          }
+        } else if (remotePolls > 120) {
+          clearInterval(remoteTimer);
+          setHelperBusy(false);
+        }
+      }, 3000);
       return;
     }
 
