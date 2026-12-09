@@ -59,9 +59,9 @@ class ImportAsikController extends Controller
 
         // Server Linux headless (VPS) tidak punya layar desktop untuk login CAPTCHA SehatIndonesiaku
         if (PHP_OS_FAMILY !== 'Windows' && !getenv('DISPLAY') && !getenv('WAYLAND_DISPLAY')) {
-            $msg = 'Agen Chrome ASIK membutuhkan layar desktop (mode lokal) agar petugas bisa mengisi CAPTCHA SehatIndonesiaku. Di server cloud/VPS, silakan unggah Excel (.xlsx) via Admin atau gunakan folder Google Drive Sync.';
+            $msg = 'Agen Chrome ASIK membutuhkan layar desktop (mode lokal) agar petugas bisa mengisi CAPTCHA SehatIndonesiaku. Di server cloud/VPS, silakan klik tombol hijau Upload Excel ASIK (.xlsx) atau gunakan Google Drive Sync.';
             @File::put($statusFile, json_encode([
-                'state' => 'ERROR',
+                'state' => 'CLOUD_MODE',
                 'message' => $msg,
                 'files' => [],
                 'updated_at' => now()->toIso8601String(),
