@@ -18,6 +18,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { AuthGuard } from "@/components/AuthGuard";
+import { LandingCmsManager } from "@/components/admin/LandingCmsManager";
 import { CustomSelect } from "@/components/CustomSelect";
 import { fetchApi, fetchApiWithStatus } from "@/lib/api";
 
@@ -783,6 +784,8 @@ export default function AdminPanelPage() {
             </table>
           </div>
         </div>
+
+        <LandingCmsManager />
       </div>
     </AuthGuard>
   );

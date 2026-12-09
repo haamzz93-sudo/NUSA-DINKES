@@ -22,6 +22,8 @@ import {
 } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 import { useAuth } from "@/lib/auth";
+import { fetchApi } from "@/lib/api";
+import { DEFAULT_LANDING_SETTINGS, LandingSettings, resolveLandingMediaUrl } from "@/lib/landing";
 
 const STAFF_NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: Activity },
@@ -45,6 +47,23 @@ export function Navbar() {
   const { user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<string>("hero");
+  const [brand, setBrand] = useState({
+    name: DEFAULT_LANDING_SETTINGS.brand_name,
+    subtitle: DEFAULT_LANDING_SETTINGS.brand_subtitle,
+    logoUrl: DEFAULT_LANDING_SETTINGS.logo_url,
+  });
+
+  useEffect(() => {
+    fetchApi<{ settings?: Partial<LandingSettings> }>("/landing/settings").then((res) => {
+      if (res?.settings) {
+        setBrand({
+          name: res.settings.brand_name || DEFAULT_LANDING_SETTINGS.brand_name,
+          subtitle: res.settings.brand_subtitle || DEFAULT_LANDING_SETTINGS.brand_subtitle,
+          logoUrl: resolveLandingMediaUrl(res.settings.logo_url, DEFAULT_LANDING_SETTINGS.logo_url),
+        });
+      }
+    });
+  }, []);
 
   useEffect(() => {
     if (pathname !== "/") {
@@ -120,21 +139,21 @@ export function Navbar() {
             className="flex items-center gap-2.5 group shrink-0 pl-1"
           >
             <img
-              src="/nusa-logo.jpg"
-              alt="Logo NUSA Sehati"
+              src={brand.logoUrl}
+              alt={`Logo ${brand.name}`}
               className="w-8 h-8 rounded-full object-cover bg-white shadow-sm border border-sky-200/80 group-hover:scale-105 group-active:scale-95 transition-transform"
             />
             <div className="leading-tight">
               <div className="flex items-center gap-1.5">
                 <span className="font-bold text-sm tracking-tight text-white">
-                  NUSA <span className="text-sky-200">Sehati</span>
+                  {brand.name}
                 </span>
                 <span className="hidden sm:inline-block text-[9px] uppercase font-bold px-1.5 py-0.5 rounded-full bg-white/20 text-white">
                   Dinkes
                 </span>
               </div>
               <p className="text-[10px] text-sky-100 hidden md:block">
-                Kab. Madiun • Jiwan
+                {brand.subtitle}
               </p>
             </div>
           </Link>

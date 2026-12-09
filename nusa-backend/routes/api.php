@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\AdminController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\GisController;
 use App\Http\Controllers\Api\V1\ImportAsikController;
+use App\Http\Controllers\Api\V1\LandingCmsController;
 use App\Http\Controllers\Api\V1\MedGemmaController;
 use App\Http\Controllers\Api\V1\PatientController;
 use App\Http\Controllers\Api\V1\SatuSehatController;
@@ -21,6 +22,8 @@ Route::prefix('v1')->group(function () {
     Route::get('/tbc', [TbcController::class, 'index']);
     Route::post('/tbc/scan-toraks', [TbcController::class, 'scanToraks']);
     Route::post('/tbc/analyze-cluster', [TbcController::class, 'analyzeCluster']);
+    Route::get('/landing/settings', [LandingCmsController::class, 'show']);
+    Route::get('/landing/media/{filename}', [LandingCmsController::class, 'media']);
 
     Route::middleware('nusa.auth')->group(function () {
         Route::get('/admin/settings', [AdminController::class, 'getSettings']);
@@ -28,6 +31,9 @@ Route::prefix('v1')->group(function () {
         Route::post('/admin/users', [AdminController::class, 'createUser']);
         Route::put('/admin/users/{id}', [AdminController::class, 'updateUser']);
         Route::delete('/admin/users/{id}', [AdminController::class, 'deleteUser']);
+        Route::post('/admin/landing-settings', [LandingCmsController::class, 'update']);
+        Route::post('/admin/landing-upload', [LandingCmsController::class, 'uploadMedia']);
+        Route::post('/admin/landing-reset-media', [LandingCmsController::class, 'resetMedia']);
 
         Route::post('/patients/scan-match', [PatientController::class, 'scanMatch']);
         Route::post('/patients/save-screening', [PatientController::class, 'saveScreening']);

@@ -1,16 +1,29 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { Navbar } from "./Navbar";
 import { PanelShell } from "./PanelShell";
+import { fetchApi } from "@/lib/api";
+import { DEFAULT_LANDING_SETTINGS, LandingSettings, resolveLandingMediaUrl } from "@/lib/landing";
 
 const PUBLIC_ROUTES = ["/", "/login"];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isPublic = PUBLIC_ROUTES.includes(pathname);
+  const [cms, setCms] = useState<LandingSettings>(DEFAULT_LANDING_SETTINGS);
+
+  useEffect(() => {
+    if (!isPublic) return;
+    fetchApi<{ settings?: Partial<LandingSettings> }>("/landing/settings").then((res) => {
+      if (res?.settings) {
+        setCms((prev) => ({ ...prev, ...res.settings }));
+      }
+    });
+  }, [isPublic]);
 
   if (isPublic) {
     return (
@@ -30,16 +43,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <img
-                src="/nusa-logo.jpg"
-                alt="Logo NUSA Sehati"
+                src={resolveLandingMediaUrl(cms.logo_url, "/nusa-logo.jpg")}
+                alt={`Logo ${cms.brand_name}`}
                 className="w-9 h-9 rounded-xl object-cover bg-white shadow-sm"
               />
               <div>
                 <p className="font-bold text-sm tracking-tight">
-                  NUSA Sehati • Dinas Kesehatan Kab. Madiun
+                  {cms.footer_title}
                 </p>
                 <p className="text-xs text-sky-200">
-                  Puskesmas Jiwan • Terintegrasi SATUSEHAT Kemenkes RI (IHS: 1000122846)
+                  {cms.footer_subtitle}
                 </p>
               </div>
             </div>

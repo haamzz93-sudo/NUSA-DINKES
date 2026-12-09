@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
@@ -17,48 +18,35 @@ import JiwanMap from "@/components/gis/JiwanMap";
 import { AnatomyHeroVisual } from "@/components/landing/AnatomyHeroVisual";
 import { SelfTbcCheck } from "@/components/landing/SelfTbcCheck";
 import { useAuth } from "@/lib/auth";
+import { fetchApi } from "@/lib/api";
+import {
+  DEFAULT_LANDING_SETTINGS,
+  LandingSettings,
+  resolveLandingMediaUrl,
+} from "@/lib/landing";
 
-const JADWAL_LAYANAN = [
-  { hari: "Senin - Kamis", jam: "08.00 - 15.00 WIB", kuota: "500 Peserta/Hari" },
-  { hari: "Jumat - Sabtu", jam: "08.00 - 15.00 WIB", kuota: "500 Peserta/Hari" },
-  { hari: "Minggu", jam: "08.00 - 16.00 WIB", kuota: "500 Peserta/Hari" },
-];
-
-const ALUR_PASIEN = [
-  {
-    step: "01",
-    title: "Bawa e-KTP Asli",
-    desc: "Datang ke Puskesmas Jiwan atau Posyandu membawa e-KTP. Pendaftaran dilakukan 2 detik tanpa isi formulir berulang.",
-    icon: IdCard,
-  },
-  {
-    step: "02",
-    title: "Cek Kesehatan Gratis (CKG)",
-    desc: "Pemeriksaan tekanan darah, gula darah, indeks massa tubuh, serta skrining faktor risiko sesuai kelompok usia.",
-    icon: Activity,
-  },
-  {
-    step: "03",
-    title: "Cek Mandiri & Toraks TBC",
-    desc: "Lakukan skrining gejala atau unggah foto rontgen toraks untuk deteksi dini TB Paru serta tindak lanjut cepat.",
-    icon: Stethoscope,
-  },
-  {
-    step: "04",
-    title: "Terhubung ke SATUSEHAT",
-    desc: "Hasil pemeriksaan tercatat otomatis pada rekam medis nasional SATUSEHAT dan dipetakan untuk program pencegahan daerah.",
-    icon: ShieldCheck,
-  },
-];
+const ALUR_ICONS = [IdCard, Activity, Stethoscope, ShieldCheck];
 
 export default function PublicLandingPage() {
   const { user } = useAuth();
+  const [cms, setCms] = useState<LandingSettings>(DEFAULT_LANDING_SETTINGS);
+
+  useEffect(() => {
+    fetchApi<{ settings?: Partial<LandingSettings> }>("/landing/settings").then((res) => {
+      if (res?.settings) {
+        setCms((prev) => ({ ...prev, ...res.settings }));
+      }
+    });
+  }, []);
+
+  const pageBg = resolveLandingMediaUrl(cms.page_bg_url, "/nusa-bg.jpg");
+  const heroBg = resolveLandingMediaUrl(cms.hero_bg_url, "/nusa-hero-bg.jpg");
 
   return (
     <div className="relative min-h-screen flex flex-col">
       <div
         className="fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat opacity-70 dark:opacity-10 dark:saturate-50 pointer-events-none"
-        style={{ backgroundImage: "url('/nusa-bg.jpg')" }}
+        style={{ backgroundImage: `url('${pageBg}')` }}
       />
       <div className="fixed inset-0 -z-10 bg-gradient-to-b from-[#f4f8fc]/45 via-[#f4f8fc]/20 to-[#f4f8fc]/70 dark:from-[#060d18]/90 dark:via-[#08101c]/85 dark:to-[#08101c]/95 pointer-events-none" />
 
@@ -69,7 +57,7 @@ export default function PublicLandingPage() {
       >
         <div
           className="absolute inset-0 -z-10 bg-cover bg-center bg-no-repeat opacity-90 dark:opacity-15 dark:saturate-50 pointer-events-none"
-          style={{ backgroundImage: "url('/nusa-hero-bg.jpg')" }}
+          style={{ backgroundImage: `url('${heroBg}')` }}
         />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#f4f8fc]/90 via-[#f4f8fc]/65 to-transparent dark:from-[#07111f]/95 dark:via-[#0a192f]/80 dark:to-[#08101c]/65 pointer-events-none" />
         <div className="absolute inset-x-0 bottom-0 h-20 -z-10 bg-gradient-to-b from-transparent to-[#f4f8fc] dark:to-[#08101c] pointer-events-none" />
@@ -84,16 +72,16 @@ export default function PublicLandingPage() {
         <div className="lg:col-span-6 space-y-5">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200 text-xs font-bold border border-sky-200 dark:border-sky-800">
             <span className="w-2 h-2 rounded-full bg-sky-600 animate-pulse" />
-            <span>Dinas Kesehatan Kab. Madiun • NUSA Sehati</span>
+            <span>{cms.hero_badge}</span>
           </div>
 
           <h1 className="text-3xl sm:text-4xl lg:text-[40px] font-bold tracking-tight text-slate-900 dark:text-white leading-[1.15]">
-            Cek Kesehatan Gratis &amp; Deteksi Dini TBC{" "}
-            <span className="text-sky-600 dark:text-sky-400 sm:whitespace-nowrap">Kabupaten Madiun</span>
+            {cms.hero_title}{" "}
+            <span className="text-sky-600 dark:text-sky-400 sm:whitespace-nowrap">{cms.hero_highlight}</span>
           </h1>
 
           <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
-            Portal layanan kesehatan masyarakat terintegrasi <strong>SATUSEHAT</strong>. Lakukan <strong>Cek Mandiri TBC</strong>, lihat jadwal Puskesmas Jiwan, dan pantau peta sebaran kesehatan di 15 Kecamatan Kabupaten Madiun.
+            {cms.hero_description}
           </p>
 
           <div className="flex flex-wrap gap-3 pt-1">
@@ -102,29 +90,29 @@ export default function PublicLandingPage() {
               className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-sky-600 hover:bg-sky-700 hover:-translate-y-0.5 active:scale-[0.98] text-white font-bold text-xs sm:text-sm transition-all shadow-md shadow-sky-600/20"
             >
               <Stethoscope className="w-4 h-4" />
-              <span>Cek Mandiri TBC Sekarang</span>
+              <span>{cms.hero_cta_primary}</span>
             </a>
             <Link
               href={user ? "/dashboard" : "/login"}
               className="inline-flex items-center gap-2 px-5 py-3 rounded-full liquid-glass hover:bg-sky-50 dark:hover:bg-sky-950/50 hover:-translate-y-0.5 active:scale-[0.98] text-slate-800 dark:text-white font-bold text-xs sm:text-sm transition-all"
             >
               <LogIn className="w-4 h-4 text-sky-600 dark:text-sky-400" />
-              <span>{user ? "Masuk Panel Petugas" : "Login Petugas / Admin"}</span>
+              <span>{user ? "Masuk Panel Petugas" : cms.hero_cta_secondary}</span>
             </Link>
           </div>
 
           <div className="grid grid-cols-3 gap-3 pt-3">
             <div className="p-3 rounded-2xl liquid-glass">
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Sasaran CKG</span>
-              <span className="text-lg sm:text-xl font-bold font-mono text-sky-700 dark:text-sky-300">449.035</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">{cms.hero_stat_1_label}</span>
+              <span className="text-lg sm:text-xl font-bold font-mono text-sky-700 dark:text-sky-300">{cms.hero_stat_1_value}</span>
             </div>
             <div className="p-3 rounded-2xl liquid-glass">
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Wilayah GIS</span>
-              <span className="text-lg sm:text-xl font-bold font-mono text-sky-700 dark:text-sky-300">15 Kec.</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">{cms.hero_stat_2_label}</span>
+              <span className="text-lg sm:text-xl font-bold font-mono text-sky-700 dark:text-sky-300">{cms.hero_stat_2_value}</span>
             </div>
             <div className="p-3 rounded-2xl liquid-glass">
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Kuota Harian</span>
-              <span className="text-lg sm:text-xl font-bold font-mono text-slate-800 dark:text-slate-200">500/hr</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">{cms.hero_stat_3_label}</span>
+              <span className="text-lg sm:text-xl font-bold font-mono text-slate-800 dark:text-slate-200">{cms.hero_stat_3_value}</span>
             </div>
           </div>
         </div>
@@ -167,11 +155,11 @@ export default function PublicLandingPage() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {ALUR_PASIEN.map((item) => {
-            const Icon = item.icon;
+          {cms.alur_items.map((item, idx) => {
+            const Icon = ALUR_ICONS[idx % ALUR_ICONS.length];
             return (
               <div
-                key={item.step}
+                key={`${item.step}-${idx}`}
                 className="p-5 rounded-2xl liquid-glass hover:-translate-y-0.5 transition-all space-y-3"
               >
                 <div className="flex items-center justify-between">
@@ -200,15 +188,15 @@ export default function PublicLandingPage() {
         <div className="lg:col-span-5 p-6 rounded-2xl liquid-glass space-y-4">
           <div className="flex items-center gap-2 text-sky-600 dark:text-sky-400 font-bold text-xs uppercase">
             <Clock className="w-4 h-4" />
-            <span>Jadwal Layanan CKG</span>
+            <span>{cms.jadwal_title}</span>
           </div>
           <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-            Puskesmas Jiwan (Kab. Madiun)
+            {cms.jadwal_subtitle}
           </h2>
           <div className="space-y-2.5 pt-1">
-            {JADWAL_LAYANAN.map((j) => (
+            {cms.jadwal_items.map((j, idx) => (
               <div
-                key={j.hari}
+                key={`${j.hari}-${idx}`}
                 className="p-3 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs"
               >
                 <div>
@@ -225,13 +213,13 @@ export default function PublicLandingPage() {
 
         <div className="lg:col-span-7 p-6 rounded-2xl liquid-glass border-l-4 border-l-sky-600 space-y-4">
           <span className="inline-block px-3 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300">
-            Khusus Pegawai Kesehatan &amp; Admin
+            {cms.portal_badge}
           </span>
           <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-            Portal Pengelolaan Petugas Puskesmas &amp; Admin Dinas Kesehatan
+            {cms.portal_title}
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            Seluruh hasil <strong>Cek Mandiri TBC</strong>, pendaftaran <strong>e-KTP OCR</strong>, <strong>Tatalaksana Pasien</strong>, <strong>Sinkronisasi SATUSEHAT</strong>, dan pengaturan <strong><code>.env</code></strong> dikelola secara aman oleh petugas kesehatan &amp; administrator setelah login.
+            {cms.portal_desc}
           </p>
           <div className="pt-1">
             <Link
