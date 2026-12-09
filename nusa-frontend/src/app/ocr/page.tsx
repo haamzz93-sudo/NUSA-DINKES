@@ -25,6 +25,7 @@ import {
   Info,
   AlertTriangle,
   Trash2,
+  Smartphone,
 } from "lucide-react";
 import { fetchApi, fetchApiWithStatus } from "@/lib/api";
 
@@ -161,6 +162,11 @@ function parseKtpText(rawText: string): Partial<OcrPatient> {
 
 export default function OcrScannerPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const [cameraActive, setCameraActive] = useState(false);
+  const [nfcScanning, setNfcScanning] = useState(false);
+  const [hardwareMsg, setHardwareMsg] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState(false);
   const [scanStatusText, setScanStatusText] = useState("Memproses AI OCR & Ekstraksi NIK...");
   const [patient, setPatient] = useState<OcrPatient | null>(null);
@@ -213,6 +219,10 @@ export default function OcrScannerPage() {
     })();
     return () => {
       active = false;
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop());
+        streamRef.current = null;
+      }
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
@@ -395,11 +405,40 @@ export default function OcrScannerPage() {
     setDeletingScreeningId(null);
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    setCameraActive(false);
+  };
 
+  const startCamera = async () => {
+    setHardwareMsg(null);
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      setHardwareMsg("Browser ini tidak mendukung akses kamera langsung (pastikan membuka via HTTPS).");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setCameraActive(true);
+      setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+      }, 60);
+    } catch {
+      setHardwareMsg("Izin kamera ditolak atau kamera tidak ditemukan di perangkat ini.");
+    }
+  };
+
+  const runOcrOnImage = async (imageSource: File | Blob) => {
     stopSpeech();
+    setHardwareMsg(null);
     setIsScanning(true);
     setScanStatusText("Membaca citra e-KTP dengan Tesseract OCR...");
     setPatient(null);
@@ -411,7 +450,7 @@ export default function OcrScannerPage() {
     try {
       const { createWorker } = await import("tesseract.js");
       const worker = await createWorker("ind");
-      const ret = await worker.recognize(file);
+      const ret = await worker.recognize(imageSource);
       await worker.terminate();
 
       const parsed = parseKtpText(ret.data.text || "");
@@ -434,7 +473,87 @@ export default function OcrScannerPage() {
       await runBackendMatch(constructed);
     } catch {
       setIsScanning(false);
+      setHardwareMsg("Gagal membaca gambar e-KTP. Pastikan foto terang dan tulisan NIK terlihat jelas.");
     }
+  };
+
+  const handleCaptureCamera = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth || 1280;
+    canvas.height = video.videoHeight || 720;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    stopCamera();
+    canvas.toBlob(
+      (blob) => {
+        if (blob) {
+          runOcrOnImage(blob);
+        }
+      },
+      "image/jpeg",
+      0.92
+    );
+  };
+
+  const handleScanNfc = async () => {
+    setHardwareMsg(null);
+    if (typeof window === "undefined" || !("NDEFReader" in window)) {
+      setHardwareMsg("Web NFC hanya didukung di Android Chrome (HTTPS). Untuk laptop/desktop, gunakan Kamera Live atau Unggah Foto.");
+      return;
+    }
+    try {
+      setNfcScanning(true);
+      setHardwareMsg("Tempelkan kartu e-KTP / tag NFC ke belakang HP Android Anda...");
+      const NdefCtor = (window as unknown as { NDEFReader: new () => { scan: () => Promise<void>; onreading: ((ev: { serialNumber?: string; message?: { records?: Array<{ data?: ArrayBuffer }> } }) => void) | null } }).NDEFReader;
+      const ndef = new NdefCtor();
+      await ndef.scan();
+      ndef.onreading = (event) => {
+        let decoded = "";
+        for (const rec of event.message?.records || []) {
+          if (rec.data) {
+            decoded += " " + new TextDecoder().decode(rec.data);
+          }
+        }
+        const nikMatch = decoded.match(/\b\d{16}\b/);
+        setNfcScanning(false);
+        if (nikMatch) {
+          setHardwareMsg(`NFC terbaca (UID: ${event.serialNumber || "-"}). NIK ditemukan: ${nikMatch[0]}`);
+          const parsed = parseKtpText(decoded);
+          runBackendMatch({
+            nik: nikMatch[0],
+            nama: parsed.nama || "WARGA JIWAN (NFC)",
+            tglLahir: "-",
+            birthDateIso: "1990-01-01",
+            jenisKelamin: "Laki-laki",
+            desa: parsed.desa || "Jiwan",
+            rtRw: "001 / 001",
+            alamat: `Desa ${parsed.desa || "Jiwan"}, Kec. Jiwan, Kab. Madiun`,
+            asikMatch: {
+              status: false,
+              layananTerakhir: "-",
+              hasilPemeriksaan: "Hasil pembacaan NFC e-KTP",
+              prioritas: "Verifikasi Nakes",
+            },
+          });
+        } else {
+          setHardwareMsg(
+            `Chip NFC terdeteksi (UID: ${event.serialNumber || "-"}), namun data NIK pada e-KTP RI terenkripsi Dukcapil (ISO 14443-A). Silakan lanjutkan dengan Kamera Live OCR untuk membaca NIK.`
+          );
+        }
+      };
+    } catch {
+      setNfcScanning(false);
+      setHardwareMsg("Gagal mengaktifkan NFC. Pastikan fitur NFC HP aktif dan izin browser diberikan.");
+    }
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await runOcrOnImage(file);
   };
 
   const handleAskMedGemma = async () => {
@@ -581,32 +700,76 @@ export default function OcrScannerPage() {
           {/* Left Column: Modern Scanner HUD (5 Cols) */}
           <div className="lg:col-span-5 space-y-5">
             <div className="p-6 rounded-3xl liquid-glass border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-5">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                   <Camera className="w-4 h-4 text-sky-600 dark:text-sky-400" />
                   Area Pemindaian e-KTP
                 </h2>
-                <button
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={isScanning}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-sky-600 hover:bg-sky-700 active:scale-95 text-xs font-semibold text-white transition-all shadow-sm"
-                >
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>Unggah Foto KTP</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => (cameraActive ? stopCamera() : startCamera())}
+                    disabled={isScanning}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full active:scale-95 text-xs font-semibold transition-all shadow-sm ${
+                      cameraActive
+                        ? "bg-rose-600 hover:bg-rose-700 text-white"
+                        : "bg-teal-600 hover:bg-teal-700 text-white"
+                    }`}
+                  >
+                    <Camera className="w-3.5 h-3.5" />
+                    <span>{cameraActive ? "Tutup Kamera" : "Kamera Live"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleScanNfc}
+                    disabled={isScanning || nfcScanning}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500 hover:bg-amber-600 active:scale-95 text-xs font-semibold text-white transition-all shadow-sm disabled:opacity-60"
+                  >
+                    <Smartphone className="w-3.5 h-3.5" />
+                    <span>{nfcScanning ? "Menunggu NFC..." : "NFC"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isScanning}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sky-600 hover:bg-sky-700 active:scale-95 text-xs font-semibold text-white transition-all shadow-sm"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>Unggah</span>
+                  </button>
+                </div>
                 <input
                   ref={fileInputRef}
                   type="file"
                   accept="image/*"
+                  capture="environment"
                   onChange={handleFileUpload}
                   className="hidden"
                 />
               </div>
 
               {/* Modern Clinical Scanner Viewport */}
-              <div className="relative w-full h-52 rounded-2xl border border-sky-400/30 bg-gradient-to-br from-slate-900 via-slate-900 to-sky-950 flex flex-col items-center justify-center overflow-hidden p-5 text-center shadow-inner">
-                <div className="absolute inset-3 rounded-xl border border-dashed border-sky-400/35 pointer-events-none" />
-                {isScanning ? (
+              <div className="relative w-full h-56 rounded-2xl border border-sky-400/30 bg-gradient-to-br from-slate-900 via-slate-900 to-sky-950 flex flex-col items-center justify-center overflow-hidden p-3 text-center shadow-inner">
+                <div className="absolute inset-3 rounded-xl border border-dashed border-sky-400/35 pointer-events-none z-10" />
+                {cameraActive ? (
+                  <div className="relative w-full h-full flex items-center justify-center">
+                    <video
+                      ref={videoRef}
+                      autoPlay
+                      playsInline
+                      muted
+                      className="w-full h-full object-cover rounded-xl"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleCaptureCamera}
+                      className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-lg active:scale-95 transition-all"
+                    >
+                      <Scan className="w-4 h-4" />
+                      <span>Ambil Foto &amp; Scan OCR</span>
+                    </button>
+                  </div>
+                ) : isScanning ? (
                   <div className="space-y-3 relative z-10">
                     <div className="w-12 h-12 rounded-full border-4 border-sky-400 border-t-transparent animate-spin mx-auto" />
                     <p className="text-xs font-mono text-sky-300 animate-pulse">{scanStatusText}</p>
@@ -638,6 +801,12 @@ export default function OcrScannerPage() {
                   <div className="absolute inset-x-4 h-0.5 bg-gradient-to-r from-transparent via-sky-400 to-transparent shadow-[0_0_16px_#38bdf8] animate-[bounce_1.4s_infinite]" />
                 )}
               </div>
+
+              {hardwareMsg && (
+                <div className="p-3 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-[11px] text-sky-900 dark:text-sky-200">
+                  {hardwareMsg}
+                </div>
+              )}
 
               {/* Real ASIK Patients with Prior History */}
               <div className="space-y-2.5 pt-1">
