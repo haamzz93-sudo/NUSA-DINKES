@@ -207,16 +207,23 @@ export default function AdminPanelPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         {/* Admin Header */}
         <div className="p-6 rounded-2xl liquid-glass border-l-4 border-l-yellow-400 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200">
-              Administrator Dinas Kesehatan
-            </span>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-white mt-1.5">
-              Panel Manajemen Sistem, Kredensial .env &amp; Pegawai
-            </h1>
-            <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
-              Kelola langsung konfigurasi <code>.env</code> Laravel (kredensial SATUSEHAT Kemenkes, mode production/staging) dan akun tenaga kesehatan Puskesmas.
-            </p>
+          <div className="flex items-center gap-4">
+            <img
+              src="/nusa-char-nakes.jpg"
+              alt="Administrator NUSA Sehati"
+              className="hidden sm:block w-24 h-20 rounded-2xl object-cover border border-sky-200 dark:border-sky-800 shadow-sm shrink-0"
+            />
+            <div>
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200">
+                Administrator Dinas Kesehatan
+              </span>
+              <h1 className="text-2xl font-bold text-slate-900 dark:text-white mt-1.5">
+                Panel Manajemen Sistem, Kredensial .env &amp; Pegawai
+              </h1>
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                Kelola langsung konfigurasi <code>.env</code> Laravel (kredensial SATUSEHAT Kemenkes, mode production/staging) dan akun tenaga kesehatan Puskesmas.
+              </p>
+            </div>
           </div>
           <div className="flex items-center gap-2 text-xs font-mono px-3 py-2 rounded-xl bg-sky-50 dark:bg-sky-950/50 border border-slate-200 dark:border-slate-700 text-sky-800 dark:text-green-300">
             <ShieldCheck className="w-4 h-4" />

@@ -54,8 +54,33 @@ export default function LoginPage() {
         className="fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat opacity-40 dark:opacity-15 pointer-events-none"
         style={{ backgroundImage: "url('/nusa-bg.jpg')" }}
       />
-      <div className="w-full max-w-md space-y-6">
-      <div className="p-6 sm:p-8 rounded-2xl liquid-glass border-t-4 border-t-sky-600 shadow-lg space-y-6">
+      <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        {/* Left Character Showcase */}
+        <div className="hidden lg:block lg:col-span-6">
+          <div className="p-4 rounded-3xl liquid-glass border border-sky-200/70 dark:border-sky-800/60 shadow-xl space-y-3">
+            <div className="aspect-[4/3] rounded-2xl overflow-hidden bg-sky-50 dark:bg-slate-900">
+              <img
+                src="/nusa-char-login.jpg"
+                alt="Tim Dokter dan Perawat NUSA Sehati"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div className="px-2 pb-1 flex items-center justify-between text-xs">
+              <div>
+                <p className="font-bold text-slate-900 dark:text-white">Portal Klinis Puskesmas &amp; Dinkes</p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Terintegrasi e-KTP OCR, AI Radiologi TBC &amp; SATUSEHAT
+                </p>
+              </div>
+              <span className="px-2.5 py-1 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200 font-mono text-[10px] font-bold">
+                v2.0
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="lg:col-span-6 w-full max-w-md mx-auto space-y-6">
+        <div className="p-6 sm:p-8 rounded-2xl liquid-glass border-t-4 border-t-sky-600 shadow-lg space-y-6">
         <div className="text-center space-y-2">
           <div className="w-12 h-12 rounded-2xl bg-sky-600 text-sky-200 flex items-center justify-center mx-auto shadow-md border border-sky-300/50">
             <ShieldCheck className="w-6 h-6" />
@@ -155,6 +180,7 @@ export default function LoginPage() {
             </button>
           </div>
         </div>
+      </div>
       </div>
       </div>
     </div>

@@ -86,21 +86,28 @@ export default function StaffDashboardPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         {/* Clinical Header */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 p-6 rounded-2xl liquid-glass border-l-4 border-l-sky-600 shadow-sm">
-          <div>
-            <div className="flex flex-wrap items-center gap-2 mb-1.5">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200">
-                Panel Kerja Petugas Kesehatan
-              </span>
-              <span className="text-xs text-slate-600 dark:text-slate-300 font-medium">
-                Puskesmas Jiwan • IHS: 1000122846
-              </span>
+          <div className="flex items-center gap-4">
+            <img
+              src="/nusa-char-nakes.jpg"
+              alt="Asisten Medis NUSA Sehati"
+              className="hidden sm:block w-24 h-20 rounded-2xl object-cover border border-sky-200 dark:border-sky-800 shadow-sm shrink-0"
+            />
+            <div>
+              <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200">
+                  Panel Kerja Petugas Kesehatan
+                </span>
+                <span className="text-xs text-slate-600 dark:text-slate-300 font-medium">
+                  Puskesmas Jiwan • IHS: 1000122846
+                </span>
+              </div>
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                Alur Terpadu CKG, Skrining TBC &amp; Pemetaan Geospasial
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 max-w-2xl">
+                Kelola pendaftaran e-KTP OCR, pemeriksaan skrining, analisis foto toraks TBC, dan pemetaan kasus di 15 Kecamatan Kabupaten Madiun.
+              </p>
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-              Alur Terpadu CKG, Skrining TBC &amp; Pemetaan Geospasial
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 max-w-2xl">
-              Kelola pendaftaran e-KTP OCR, pemeriksaan skrining, analisis foto toraks TBC, dan pemetaan kasus di 15 Kecamatan Kabupaten Madiun.
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">

@@ -154,24 +154,35 @@ export default function PublicLandingPage() {
           </div>
         </div>
 
-        <div className="lg:col-span-7 p-6 rounded-2xl liquid-glass border-l-4 border-l-sky-600 space-y-4">
-          <span className="inline-block px-3 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300">
-            {cms.portal_badge}
-          </span>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-            {cms.portal_title}
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            {cms.portal_desc}
-          </p>
-          <div className="pt-1">
-            <Link
-              href={user ? "/dashboard" : "/login"}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-sky-600 hover:bg-sky-700 hover:-translate-y-0.5 active:scale-[0.98] text-white font-bold text-xs transition-all shadow-md shadow-sky-600/20"
-            >
-              <span>{user ? "Buka Panel Petugas" : "Login Pegawai Kesehatan / Admin"}</span>
-              <ArrowRight className="w-4 h-4 text-sky-200" />
-            </Link>
+        <div className="lg:col-span-7 p-6 rounded-2xl liquid-glass border-l-4 border-l-sky-600 grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
+          <div className="sm:col-span-7 space-y-4">
+            <span className="inline-block px-3 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300">
+              {cms.portal_badge}
+            </span>
+            <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+              {cms.portal_title}
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              {cms.portal_desc}
+            </p>
+            <div className="pt-1">
+              <Link
+                href={user ? "/dashboard" : "/login"}
+                className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-sky-600 hover:bg-sky-700 hover:-translate-y-0.5 active:scale-[0.98] text-white font-bold text-xs transition-all shadow-md shadow-sky-600/20"
+              >
+                <span>{user ? "Buka Panel Petugas" : "Login Pegawai Kesehatan / Admin"}</span>
+                <ArrowRight className="w-4 h-4 text-sky-200 transition-transform group-hover:translate-x-1" />
+              </Link>
+            </div>
+          </div>
+          <div className="sm:col-span-5">
+            <div className="aspect-[4/3] rounded-2xl overflow-hidden border border-sky-200/70 dark:border-sky-800/60 shadow-md bg-sky-50 dark:bg-slate-900">
+              <img
+                src="/nusa-char-guide.jpg"
+                alt="Layanan Panduan Petugas Kesehatan NUSA Sehati"
+                className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
+              />
+            </div>
           </div>
         </div>
       </motion.section>
