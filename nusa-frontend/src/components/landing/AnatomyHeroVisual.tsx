@@ -55,58 +55,19 @@ export function AnatomyHeroVisual() {
         </span>
       </div>
 
-      {/* Central Anatomical Vector Diagram (Servier/BioDigital inspired) */}
-      <div className="relative h-64 flex items-center justify-center">
+      {/* Central 3D Hologram Anatomy Scanner Image */}
+      <div className="relative h-64 rounded-2xl overflow-hidden bg-slate-950 flex items-center justify-center border border-sky-400/20">
+        <img
+          src="/nusa-anatomy-scanner.jpg"
+          alt="NUSA Anatomy Scanner 3D"
+          className="w-full h-full object-cover opacity-90"
+        />
         {/* Animated vertical scan beam */}
         <motion.div
           animate={{ y: [-95, 95, -95] }}
           transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute inset-x-8 h-0.5 bg-gradient-to-r from-transparent via-sky-400 to-transparent shadow-[0_0_14px_#38bdf8] z-20 pointer-events-none"
+          className="absolute inset-x-4 h-0.5 bg-gradient-to-r from-transparent via-sky-400 to-transparent shadow-[0_0_14px_#38bdf8] z-20 pointer-events-none"
         />
-
-        <svg viewBox="0 0 220 210" className="w-52 h-52 drop-shadow-[0_10px_24px_rgba(0,0,0,0.4)]">
-          {/* Torso Silhouette */}
-          <path
-            d="M70,22 C85,14 135,14 150,22 L175,45 C185,55 186,85 180,115 L170,192 C168,200 158,204 148,204 L72,204 C62,204 52,200 50,192 L40,115 C34,85 35,55 45,45 Z"
-            fill="rgba(255,255,255,0.05)"
-            stroke="rgba(125,211,252,0.4)"
-            strokeWidth="1.5"
-          />
-          {/* Trachea */}
-          <path d="M110,18 L110,64 M110,64 L88,82 M110,64 L132,82" stroke="#7dd3fc" strokeWidth="3" strokeLinecap="round" fill="none" />
-          {/* Left Lung */}
-          <path
-            d="M104,58 C88,52 60,72 58,112 C56,142 74,152 96,146 C103,144 105,134 104,116 Z"
-            fill={activeSpot === "lungs" ? "rgba(56,189,248,0.35)" : "rgba(148,163,184,0.18)"}
-            stroke={activeSpot === "lungs" ? "#38bdf8" : "#94a3b8"}
-            strokeWidth="2"
-          />
-          {/* Right Lung */}
-          <path
-            d="M116,58 C132,52 160,72 162,112 C164,142 146,152 124,146 C117,144 115,134 116,116 Z"
-            fill={activeSpot === "lungs" ? "rgba(56,189,248,0.35)" : "rgba(148,163,184,0.18)"}
-            stroke={activeSpot === "lungs" ? "#38bdf8" : "#94a3b8"}
-            strokeWidth="2"
-          />
-          {/* Heart */}
-          <path
-            d="M114,96 C110,88 96,90 98,104 C100,114 114,124 118,124 C122,124 134,112 132,100 C130,90 118,88 114,96 Z"
-            fill={activeSpot === "heart" ? "rgba(244,63,94,0.55)" : "rgba(248,113,113,0.35)"}
-            stroke={activeSpot === "heart" ? "#fb7185" : "#fca5a5"}
-            strokeWidth="1.8"
-          />
-          {/* Metabolic Zone */}
-          <ellipse
-            cx="110"
-            cy="168"
-            rx="34"
-            ry="14"
-            fill={activeSpot === "metabolic" ? "rgba(56,189,248,0.35)" : "rgba(148,163,184,0.14)"}
-            stroke={activeSpot === "metabolic" ? "#38bdf8" : "#94a3b8"}
-            strokeWidth="1.5"
-            strokeDasharray="4 3"
-          />
-        </svg>
 
         {/* Interactive Hotspot Buttons */}
         <button
