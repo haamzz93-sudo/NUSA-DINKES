@@ -47,12 +47,7 @@ class AdminController extends Controller
         $envValues = $this->readEnvFile();
         $settings = [];
         foreach (self::ALLOWED_ENV_KEYS as $key) {
-            $val = $envValues[$key] ?? '';
-            if (in_array($key, ['SATUSEHAT_CLIENT_SECRET', 'MEDGEMMA_API_KEY'], true) && !empty($val)) {
-                $settings[$key] = str_repeat('*', max(0, strlen($val) - 4)) . substr($val, -4);
-            } else {
-                $settings[$key] = $val;
-            }
+            $settings[$key] = $envValues[$key] ?? '';
         }
 
         return response()->json([
@@ -146,6 +141,67 @@ class AdminController extends Controller
             'message' => 'Akun pegawai berhasil ditambahkan.',
             'user' => $user->only('id', 'name', 'email', 'role', 'nik', 'jabatan', 'faskes'),
         ], 201);
+    }
+
+    public function updateUser(Request $request, int $id): JsonResponse
+    {
+        if (!$this->authorizeAdmin($request)) {
+            return response()->json(['message' => 'Akses ditolak. Khusus Admin Dinas Kesehatan.'], 403);
+        }
+
+        $user = User::find($id);
+        if (!$user) {
+            return response()->json(['message' => 'Akun pegawai tidak ditemukan.'], 404);
+        }
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:150',
+            'email' => 'required|email|unique:users,email,' . $user->id,
+            'password' => 'nullable|string|min:6',
+            'role' => 'required|in:admin,nakes,kemenkes',
+            'nik' => 'nullable|string|max:20',
+            'jabatan' => 'nullable|string|max:100',
+            'faskes' => 'required|string|max:150',
+        ]);
+
+        $user->name = $validated['name'];
+        $user->email = $validated['email'];
+        $user->role = $validated['role'];
+        $user->nik = $validated['nik'] ?? null;
+        $user->jabatan = $validated['jabatan'] ?? 'Petugas Kesehatan';
+        $user->faskes = $validated['faskes'];
+        if (!empty($validated['password'])) {
+            $user->password = Hash::make($validated['password']);
+        }
+        $user->save();
+
+        return response()->json([
+            'message' => 'Akun pegawai berhasil diperbarui.',
+            'user' => $user->only('id', 'name', 'email', 'role', 'nik', 'jabatan', 'faskes'),
+        ]);
+    }
+
+    public function deleteUser(Request $request, int $id): JsonResponse
+    {
+        $admin = $this->authorizeAdmin($request);
+        if (!$admin) {
+            return response()->json(['message' => 'Akses ditolak. Khusus Admin Dinas Kesehatan.'], 403);
+        }
+
+        if ($admin->id === $id) {
+            return response()->json(['message' => 'Tidak dapat menghapus akun Anda sendiri yang sedang login.'], 422);
+        }
+
+        $user = User::find($id);
+        if (!$user) {
+            return response()->json(['message' => 'Akun pegawai tidak ditemukan.'], 404);
+        }
+
+        $user->delete();
+
+        return response()->json([
+            'message' => 'Akun pegawai berhasil dihapus.',
+        ]);
     }
 
     private function readEnvFile(): array

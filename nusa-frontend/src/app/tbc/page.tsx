@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { fetchApi } from "@/lib/api";
 import { CustomSelect } from "@/components/CustomSelect";
+import { XrayHeatmapOverlay, XrayStructuredReport, XrayDetail } from "@/components/tbc/XrayAnalysisReport";
 
 interface VillageTbStat {
   village_id: number;
@@ -54,9 +55,14 @@ interface TbcRecord {
   berat_badan_turun: boolean;
   toraks_result: string;
   ai_confidence: number;
-  findings_json: string[];
+  findings_json?: string[];
+  ai_findings?: string[];
+  xray_detail_json?: XrayDetail | null;
   recommendation: string;
   satusehat_status: string;
+  doctor_feedback?: string | null;
+  doctor_notes?: string | null;
+  verified_by?: string | null;
 }
 
 const KECAMATAN_MADIUN = [
@@ -106,6 +112,9 @@ export default function TbcScanToraksPage() {
   const [deletingTbcId, setDeletingTbcId] = useState<number | null>(null);
   const [imageBase64, setImageBase64] = useState<string | null>(null);
   const [imageMime, setImageMime] = useState<string>("image/jpeg");
+  const [feedbackBusy, setFeedbackBusy] = useState(false);
+  const [doctorNotes, setDoctorNotes] = useState("");
+  const [feedbackSavedMsg, setFeedbackSavedMsg] = useState<string | null>(null);
 
   const loadRecords = () => {
     fetchApi<{ data: TbcRecord[]; by_village?: VillageTbStat[]; summary?: TbcSummary }>("/tbc").then((res) => {
@@ -185,7 +194,7 @@ export default function TbcScanToraksPage() {
       demam ? "Demam / Keringat Malam (Ya)" : "Demam / Keringat Malam (Tidak)",
       bbTurun ? "Berat Badan Turun (Ya)" : "Berat Badan Turun (Tidak)",
     ].join(", ");
-    const prompt = `Pasien TBC: ${record.patient_name} (Usia ${age} thn, Desa ${desa}, ${kecamatan}). Hasil Foto Toraks AI: ${record.toraks_result} (Skor ${record.ai_confidence}%). Skoring Gejala Klinis: ${gejalaList}. Berikan analisis klinis singkat (maksimal 4 poin ringkas) & langkah tatalaksana/rujukan TCM sesuai pedoman Kemenkes RI dalam Bahasa Indonesia yang rapi tanpa simbol LaTeX.`;
+    const prompt = `Pasien TBC: ${record.patient_name} (Usia ${age} thn, Desa ${desa}, ${kecamatan}). Hasil Foto Toraks AI: ${record.toraks_result} (Skor ${record.ai_confidence}%). Kesimpulan Radiologi: ${record.xray_detail_json?.kesimpulan_klinis || "-"}. Skoring Gejala Klinis: ${gejalaList}. Berikan analisis klinis radiologi (lokasi lesi, infiltrat/kavitas/efusi/fibrosis) & langkah tatalaksana/rujukan TCM GeneXpert sesuai pedoman Kemenkes RI dalam Bahasa Indonesia yang rapi tanpa simbol LaTeX.`;
     const endpoint = engine === "gemini" ? "/tbc/analyze-cluster" : "/medgemma/analyze";
     const aiRes = await fetchApi<{
       analysis?: string;
@@ -214,6 +223,8 @@ export default function TbcScanToraksPage() {
     setShowXrayHeatmap(false);
     setPatientAiAdvice(null);
     setIsSavedResult(false);
+    setFeedbackSavedMsg(null);
+    setDoctorNotes("");
 
     const res = await fetchApi<{ data: TbcRecord }>("/tbc/scan-toraks", {
       method: "POST",
@@ -256,6 +267,7 @@ export default function TbcScanToraksPage() {
         berat_badan_turun: bbTurun,
         preset_type: presetType,
         preview_only: false,
+        ...(imageBase64 ? { image_base64: imageBase64, image_mime: imageMime } : {}),
       }),
     });
     setIsSavingResult(false);
@@ -264,6 +276,53 @@ export default function TbcScanToraksPage() {
       setIsSavedResult(true);
       loadRecords();
     }
+  };
+
+  const handleDoctorFeedback = async (feedback: "setuju" | "tidak_setuju" | "pendapat_kedua") => {
+    if (!latestResult || feedbackBusy) return;
+    setFeedbackBusy(true);
+    setFeedbackSavedMsg(null);
+    let targetId = latestResult.id;
+
+    if (!targetId || targetId === 0) {
+      const saveRes = await fetchApi<{ data: TbcRecord }>("/tbc/scan-toraks", {
+        method: "POST",
+        body: JSON.stringify({
+          nik,
+          patient_name: patientName,
+          age: Number(age) || 40,
+          kecamatan,
+          desa,
+          batuk_2_minggu: batuk,
+          demam_keringat_malam: demam,
+          berat_badan_turun: bbTurun,
+          preset_type: presetType,
+          preview_only: false,
+          ...(imageBase64 ? { image_base64: imageBase64, image_mime: imageMime } : {}),
+        }),
+      });
+      if (saveRes?.data) {
+        targetId = saveRes.data.id;
+        setLatestResult(saveRes.data);
+        setIsSavedResult(true);
+      }
+    }
+
+    if (targetId && targetId > 0) {
+      const fbRes = await fetchApi<{ data: TbcRecord; message?: string }>(`/tbc/${targetId}/feedback`, {
+        method: "POST",
+        body: JSON.stringify({
+          doctor_feedback: feedback,
+          doctor_notes: doctorNotes || null,
+        }),
+      });
+      if (fbRes?.data) {
+        setLatestResult(fbRes.data);
+        setFeedbackSavedMsg(fbRes.message || "Verifikasi dokter berhasil disimpan.");
+        loadRecords();
+      }
+    }
+    setFeedbackBusy(false);
   };
 
   const handleDeleteTbc = async (id: number) => {
@@ -333,52 +392,7 @@ export default function TbcScanToraksPage() {
               <div className="relative h-full flex items-center justify-center">
                 <img src={previewUrl} alt="Preview Foto Toraks" className="max-h-full object-contain rounded" />
                 {latestResult && showXrayHeatmap && (
-                  <div className="absolute inset-0 pointer-events-none mix-blend-screen">
-                    {latestResult.toraks_result.toLowerCase().includes("aktif") && (
-                      <>
-                        <div
-                          className="absolute w-24 h-24 -translate-x-1/2 -translate-y-1/2 rounded-full blur-md"
-                          style={{
-                            left: "37%",
-                            top: "30%",
-                            background:
-                              "radial-gradient(circle, rgba(239,68,68,0.92) 0%, rgba(249,115,22,0.65) 45%, transparent 75%)",
-                          }}
-                        />
-                        <div
-                          className="absolute w-20 h-20 -translate-x-1/2 -translate-y-1/2 rounded-full blur-md"
-                          style={{
-                            left: "62%",
-                            top: "38%",
-                            background:
-                              "radial-gradient(circle, rgba(249,115,22,0.75) 0%, rgba(234,179,8,0.45) 50%, transparent 75%)",
-                          }}
-                        />
-                      </>
-                    )}
-                    {latestResult.toraks_result.toLowerCase().includes("suspek") && (
-                      <div
-                        className="absolute w-24 h-24 -translate-x-1/2 -translate-y-1/2 rounded-full blur-md"
-                        style={{
-                          left: "39%",
-                          top: "52%",
-                          background:
-                            "radial-gradient(circle, rgba(245,158,11,0.85) 0%, rgba(234,179,8,0.45) 50%, transparent 75%)",
-                        }}
-                      />
-                    )}
-                    {latestResult.toraks_result.toLowerCase().includes("normal") && (
-                      <div
-                        className="absolute w-32 h-32 -translate-x-1/2 -translate-y-1/2 rounded-full blur-lg"
-                        style={{
-                          left: "50%",
-                          top: "48%",
-                          background:
-                            "radial-gradient(circle, rgba(16,185,129,0.35) 0%, rgba(14,165,233,0.18) 55%, transparent 75%)",
-                        }}
-                      />
-                    )}
-                  </div>
+                  <XrayHeatmapOverlay toraksResult={latestResult.toraks_result} xrayDetail={latestResult.xray_detail_json} />
                 )}
               </div>
             ) : (
@@ -580,16 +594,77 @@ export default function TbcScanToraksPage() {
                   </p>
                 </div>
 
-                <div className="space-y-2 text-xs">
-                  <p className="font-bold text-slate-800 dark:text-slate-200">Temuan Zona Paru:</p>
-                  <ul className="space-y-1.5">
-                    {(latestResult.findings_json || []).map((f, idx) => (
-                      <li key={idx} className="flex items-start gap-2 text-slate-700 dark:text-slate-300">
-                        <CheckCircle2 className="w-4 h-4 text-green-600 shrink-0 mt-0.5" />
-                        <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
+                <XrayStructuredReport
+                  findings={latestResult.findings_json || latestResult.ai_findings || []}
+                  xrayDetail={latestResult.xray_detail_json}
+                  compact={false}
+                />
+
+                {/* Verifikasi Dokter / Nakes (Feedback Loop) */}
+                <div className="p-3.5 rounded-xl bg-slate-50/90 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 space-y-2.5 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-bold text-slate-900 dark:text-white">
+                      Verifikasi Dokter / Petugas Medis
+                    </span>
+                    {latestResult.doctor_feedback && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
+                        {latestResult.doctor_feedback === "setuju"
+                          ? "Setuju dengan AI"
+                          : latestResult.doctor_feedback === "tidak_setuju"
+                            ? "Tidak Setuju"
+                            : "Minta Pendapat Kedua"}{" "}
+                        {latestResult.verified_by ? `• ${latestResult.verified_by}` : ""}
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    value={doctorNotes}
+                    onChange={(e) => setDoctorNotes(e.target.value)}
+                    placeholder="Catatan klinis dokter / hasil TCM GeneXpert (opsional)..."
+                    className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white text-[11px]"
+                  />
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={feedbackBusy}
+                      onClick={() => handleDoctorFeedback("setuju")}
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-colors disabled:opacity-50 ${
+                        latestResult.doctor_feedback === "setuju"
+                          ? "bg-emerald-600 text-white border-emerald-600"
+                          : "bg-white dark:bg-slate-950 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700 hover:bg-emerald-50"
+                      }`}
+                    >
+                      Setuju
+                    </button>
+                    <button
+                      type="button"
+                      disabled={feedbackBusy}
+                      onClick={() => handleDoctorFeedback("tidak_setuju")}
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-colors disabled:opacity-50 ${
+                        latestResult.doctor_feedback === "tidak_setuju"
+                          ? "bg-rose-600 text-white border-rose-600"
+                          : "bg-white dark:bg-slate-950 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-700 hover:bg-rose-50"
+                      }`}
+                    >
+                      Tidak Setuju
+                    </button>
+                    <button
+                      type="button"
+                      disabled={feedbackBusy}
+                      onClick={() => handleDoctorFeedback("pendapat_kedua")}
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-colors disabled:opacity-50 ${
+                        latestResult.doctor_feedback === "pendapat_kedua"
+                          ? "bg-amber-600 text-white border-amber-600"
+                          : "bg-white dark:bg-slate-950 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700 hover:bg-amber-50"
+                      }`}
+                    >
+                      Minta Pendapat Kedua
+                    </button>
+                  </div>
+                  {feedbackSavedMsg && (
+                    <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">{feedbackSavedMsg}</p>
+                  )}
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-slate-200 dark:border-slate-700 text-xs space-y-1">
@@ -825,6 +900,7 @@ export default function TbcScanToraksPage() {
                 <th className="py-3 px-4">Wilayah</th>
                 <th className="py-3 px-4">Hasil Scan Toraks</th>
                 <th className="py-3 px-4">Skor AI</th>
+                <th className="py-3 px-4">Verifikasi Dokter</th>
                 <th className="py-3 px-4">Rekomendasi</th>
                 <th className="py-3 px-4 text-right">Aksi</th>
               </tr>
@@ -853,8 +929,34 @@ export default function TbcScanToraksPage() {
                   <td className="py-3 px-4 font-mono font-bold text-sky-600 dark:text-green-400">
                     {r.ai_confidence}%
                   </td>
+                  <td className="py-3 px-4">
+                    {r.doctor_feedback ? (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+                        {r.doctor_feedback === "setuju"
+                          ? "Setuju"
+                          : r.doctor_feedback === "tidak_setuju"
+                            ? "Tidak Setuju"
+                            : "Pendapat Kedua"}
+                      </span>
+                    ) : (
+                      <span className="text-[10px] text-slate-400">Menunggu</span>
+                    )}
+                  </td>
                   <td className="py-3 px-4 text-slate-600 dark:text-slate-300 max-w-md">{r.recommendation}</td>
-                  <td className="py-3 px-4 text-right">
+                  <td className="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLatestResult(r);
+                        setIsSavedResult(true);
+                        setDoctorNotes(r.doctor_notes || "");
+                        setFeedbackSavedMsg(null);
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-200 border border-sky-200 dark:border-sky-800 text-[10px] font-semibold"
+                    >
+                      <span>Detail</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => handleDeleteTbc(r.id)}

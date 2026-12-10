@@ -11,6 +11,7 @@ use App\Services\SatuSehatService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
 
 class TbcController extends Controller
 {
@@ -95,43 +96,51 @@ class TbcController extends Controller
             + ($validated['berat_badan_turun'] ?? false ? 1 : 0);
 
         $preset = $validated['preset_type'] ?? ($symptomScore >= 2 ? 'aktif' : ($symptomScore === 1 ? 'suspek' : 'normal'));
+        $xrayDetail = $this->buildPresetXrayDetail($preset);
 
         if ($preset === 'aktif') {
             $result = 'Indikasi TB Paru Aktif';
             $confidence = 91;
             $findings = [
-                'Konsolidasi / infiltrat pada apeks paru kanan (lobus superior)',
-                'Tampak gambaran kavitas dini berdinding tipis',
-                'Corakan bronkovaskular meningkat di lapang atas',
+                'Lokasi Lesi: Apeks / puncak paru kanan (lobus superior)',
+                'Infiltrat & Kavitas: Tampak bercak infiltrat dengan rongga kavitas dini berdinding tipis',
+                'Efusi Pleura & Milier: Sinus kostofrenikus tajam, tidak tampak efusi maupun pola milier',
+                'Kesimpulan: Mendukung TBC Paru Aktif (Keparahan: Moderat)',
             ];
             $recommendation = 'Segera rujuk pemeriksaan TCM (GeneXpert) & BTA Sputum 2x, mulai tata laksana OAT jika terkonfirmasi, serta pelacakan kontak serumah (Klaster 4).';
         } elseif ($preset === 'suspek') {
             $result = 'Suspek TB Paru (Perlu Konfirmasi)';
             $confidence = 76;
             $findings = [
-                'Bercak infiltrat minimal pada lapang atas paru',
-                'Sinus kostofrenikus kanan-kiri tajam (tidak ada efusi masif)',
-                'Kardiomegali tidak ditemukan',
+                'Lokasi Lesi: Lapang atas-tengah paru kiri',
+                'Infiltrat: Bercak infiltrat minimal, belum tampak kavitas jelas',
+                'Efusi & Parut: Sinus kostofrenikus tajam (tanpa efusi), fibrosis minimal',
+                'Kesimpulan: Suspek TB Paru (Keparahan: Minimal), perlu konfirmasi bakteriologis',
             ];
             $recommendation = 'Lakukan pemeriksaan dahak TCM (Tes Cepat Molekuler) di Puskesmas Jiwan dan edukasi etika batuk / masker.';
         } else {
             $result = 'Normal';
             $confidence = 95;
             $findings = [
-                'Lapang paru kanan dan kiri bersih, tidak tampak infiltrat/nodul',
-                'Cor dan sinus kostofrenikus dalam batas normal',
-                'Tulang-tulang toraks intak',
+                'Lokasi Lesi: Lapang paru kanan dan kiri bersih',
+                'Infiltrat / Kavitas / Konsolidasi: Tidak ditemukan kelainan parenkim paru',
+                'Efusi Pleura & Parut: Cor dan sinus kostofrenikus dalam batas normal',
+                'Kesimpulan: Foto Toraks Normal (Tidak tampak tanda TBC aktif maupun lama)',
             ];
             $recommendation = 'Tidak ditemukan indikasi TB Paru pada foto toraks. Lanjutkan edukasi PHBS dan kontrol bila batuk menetap > 14 hari.';
         }
 
         $aiEngineUsed = 'rule_preset';
         if (!empty($validated['image_base64'])) {
-            $visionPrompt = "Anda adalah asisten AI radiologi toraks Kemenkes RI. Analisis citra X-Ray toraks ini bersama skor gejala klinis pasien (Batuk>=2 minggu: "
+            $visionPrompt = "Anda adalah asisten AI radiologi toraks Kemenkes RI yang membantu dokter paru membaca foto X-Ray TBC.\n"
+                . "Analisis citra X-Ray toraks ini bersama skor gejala klinis pasien (Batuk>=2 minggu: "
                 . (($validated['batuk_2_minggu'] ?? false) ? 'Ya' : 'Tidak')
                 . ", Demam/Keringat Malam: " . (($validated['demam_keringat_malam'] ?? false) ? 'Ya' : 'Tidak')
                 . ", Berat Badan Turun: " . (($validated['berat_badan_turun'] ?? false) ? 'Ya' : 'Tidak')
-                . "). Balas HANYA JSON valid tanpa markdown dengan kunci: {\"toraks_result\":\"Indikasi TB Paru Aktif|Suspek TB Paru (Perlu Konfirmasi)|Normal\",\"ai_confidence\":integer 60-98,\"ai_findings\":[\"temuan 1\",\"temuan 2\",\"temuan 3\"],\"recommendation\":\"rekomendasi klinis singkat\"}";
+                . ").\n"
+                . "Evaluasi 7 tanda khas dokter paru: Lokasi Lesi, Infiltrat, Kavitas, Konsolidasi, Efusi Pleura, Fibrosis/Kalsifikasi (bekas TBC), dan Milier.\n"
+                . "Balas HANYA JSON valid tanpa markdown dengan struktur persis:\n"
+                . "{\"toraks_result\":\"Indikasi TB Paru Aktif|Suspek TB Paru (Perlu Konfirmasi)|Normal\",\"ai_confidence\":integer 60-98,\"ai_findings\":[\"temuan 1\",\"temuan 2\",\"temuan 3\",\"temuan 4\"],\"recommendation\":\"rekomendasi tatalaksana Kemenkes singkat\",\"probabilitas\":{\"tb_aktif\":int,\"bekas_tb\":int,\"normal\":int},\"keparahan\":\"Minimal|Moderat|Luas|Milier|Normal\",\"tanda_radiologi\":{\"lokasi_lesi\":\"...\",\"infiltrat\":\"...\",\"kavitas\":\"...\",\"konsolidasi\":\"...\",\"efusi_pleura\":\"...\",\"fibrosis_kalsifikasi\":\"...\",\"milier\":\"...\"},\"kesimpulan_klinis\":\"kesimpulan singkat gaya dokter paru\",\"heatmap_zones\":[{\"x\":37,\"y\":30,\"radius\":22,\"severity\":\"aktif\",\"label\":\"Apeks Kanan\"}]}";
             $rawJson = $this->callGemini(
                 $visionPrompt,
                 $validated['image_base64'],
@@ -144,10 +153,33 @@ class TbcController extends Controller
                     $result = (string) $parsed['toraks_result'];
                     $confidence = (int) ($parsed['ai_confidence'] ?? $confidence);
                     if (!empty($parsed['ai_findings']) && is_array($parsed['ai_findings'])) {
-                        $findings = array_slice(array_map('strval', $parsed['ai_findings']), 0, 4);
+                        $findings = array_slice(array_map('strval', $parsed['ai_findings']), 0, 5);
                     }
                     if (!empty($parsed['recommendation'])) {
                         $recommendation = (string) $parsed['recommendation'];
+                    }
+                    if (!empty($parsed['probabilitas']) && is_array($parsed['probabilitas'])) {
+                        $xrayDetail['probabilitas'] = [
+                            'tb_aktif' => (int) ($parsed['probabilitas']['tb_aktif'] ?? $xrayDetail['probabilitas']['tb_aktif']),
+                            'bekas_tb' => (int) ($parsed['probabilitas']['bekas_tb'] ?? $xrayDetail['probabilitas']['bekas_tb']),
+                            'normal' => (int) ($parsed['probabilitas']['normal'] ?? $xrayDetail['probabilitas']['normal']),
+                        ];
+                    }
+                    if (!empty($parsed['keparahan'])) {
+                        $xrayDetail['keparahan'] = (string) $parsed['keparahan'];
+                    }
+                    if (!empty($parsed['tanda_radiologi']) && is_array($parsed['tanda_radiologi'])) {
+                        foreach (array_keys($xrayDetail['tanda_radiologi']) as $key) {
+                            if (!empty($parsed['tanda_radiologi'][$key])) {
+                                $xrayDetail['tanda_radiologi'][$key] = (string) $parsed['tanda_radiologi'][$key];
+                            }
+                        }
+                    }
+                    if (!empty($parsed['kesimpulan_klinis'])) {
+                        $xrayDetail['kesimpulan_klinis'] = (string) $parsed['kesimpulan_klinis'];
+                    }
+                    if (!empty($parsed['heatmap_zones']) && is_array($parsed['heatmap_zones'])) {
+                        $xrayDetail['heatmap_zones'] = array_slice($parsed['heatmap_zones'], 0, 4);
                     }
                     $aiEngineUsed = 'gemini-3.5-flash-lite-vision';
                 }
@@ -170,7 +202,9 @@ class TbcController extends Controller
                     'berat_badan_turun' => $validated['berat_badan_turun'] ?? false,
                     'toraks_result' => $result,
                     'ai_confidence' => $confidence,
+                    'findings_json' => $findings,
                     'ai_findings' => $findings,
+                    'xray_detail_json' => $xrayDetail,
                     'recommendation' => $recommendation,
                     'ai_engine' => $aiEngineUsed,
                     'satusehat_synced' => false,
@@ -178,7 +212,7 @@ class TbcController extends Controller
             ]);
         }
 
-        $record = TbcScreening::create([
+        $createPayload = [
             'nik' => $validated['nik'] ?? null,
             'patient_name' => strtoupper($validated['patient_name']),
             'age' => $validated['age'] ?? 42,
@@ -190,9 +224,13 @@ class TbcController extends Controller
             'toraks_result' => $result,
             'ai_confidence' => $confidence,
             'findings_json' => $findings,
-            'recommendation' => $recommendation,
+            'recommendation' => mb_substr($recommendation, 0, 250),
             'satusehat_status' => 'PENDING',
-        ]);
+        ];
+        if (Schema::hasColumn('tbc_screenings', 'xray_detail_json')) {
+            $createPayload['xray_detail_json'] = $xrayDetail;
+        }
+        $record = TbcScreening::create($createPayload);
 
         $syncResult = $satuSehat->pushTbcDiagnosticReport($record);
 
@@ -242,6 +280,34 @@ class TbcController extends Controller
         ]);
     }
 
+    public function submitFeedback(Request $request, int $id): JsonResponse
+    {
+        $validated = $request->validate([
+            'doctor_feedback' => 'required|in:setuju,tidak_setuju,pendapat_kedua',
+            'doctor_notes' => 'nullable|string|max:1000',
+        ]);
+
+        $record = TbcScreening::find($id);
+        if (!$record) {
+            return response()->json(['message' => 'Data skrining TBC tidak ditemukan.'], 404);
+        }
+
+        if (Schema::hasColumn('tbc_screenings', 'doctor_feedback')) {
+            $user = $request->attributes->get('nusa_user');
+            $verifier = $user ? "{$user->name} ({$user->role})" : 'Petugas Medis';
+            $record->update([
+                'doctor_feedback' => $validated['doctor_feedback'],
+                'doctor_notes' => $validated['doctor_notes'] ?? null,
+                'verified_by' => $verifier,
+            ]);
+        }
+
+        return response()->json([
+            'message' => 'Verifikasi & feedback dokter/petugas berhasil disimpan.',
+            'data' => $record->fresh(),
+        ]);
+    }
+
     public function destroy(int $id): JsonResponse
     {
         $record = TbcScreening::find($id);
@@ -250,6 +316,68 @@ class TbcController extends Controller
         }
         $record->delete();
         return response()->json(['message' => 'Riwayat scan toraks TBC berhasil dihapus.']);
+    }
+
+    private function buildPresetXrayDetail(string $preset): array
+    {
+        if ($preset === 'aktif') {
+            return [
+                'probabilitas' => ['tb_aktif' => 87, 'bekas_tb' => 10, 'normal' => 3],
+                'keparahan' => 'Moderat',
+                'tanda_radiologi' => [
+                    'lokasi_lesi' => 'Apeks / puncak paru kanan (lobus superior), kecurigaan fokus sekunder di lapang atas kiri',
+                    'infiltrat' => 'Tampak bercak-bercak putih tidak tegas (infiltrat) di lobus superior kanan (peradangan aktif)',
+                    'kavitas' => 'Terdeteksi rongga kavitas dini berdinding tipis ± 1.8 cm (risiko penularan tinggi)',
+                    'konsolidasi' => 'Konsolidasi fokal ringan di sekitar apeks kanan',
+                    'efusi_pleura' => 'Tidak tampak efusi pleura (sudut kostofrenikus kanan & kiri tajam)',
+                    'fibrosis_kalsifikasi' => 'Minimal / tidak dominan jaringan parut lama',
+                    'milier' => 'Tidak tampak pola bintik milier difus',
+                ],
+                'kesimpulan_klinis' => 'Mendukung TBC Paru Aktif di apeks paru kanan dengan kavitas dini, tanpa efusi pleura. Tingkat keparahan: Moderat.',
+                'heatmap_zones' => [
+                    ['x' => 37, 'y' => 30, 'radius' => 24, 'severity' => 'aktif', 'label' => 'Infiltrat & Kavitas Apeks Kanan'],
+                    ['x' => 62, 'y' => 38, 'radius' => 18, 'severity' => 'suspek', 'label' => 'Corakan Bronkovaskular Atas Kiri'],
+                ],
+            ];
+        }
+
+        if ($preset === 'suspek') {
+            return [
+                'probabilitas' => ['tb_aktif' => 42, 'bekas_tb' => 36, 'normal' => 22],
+                'keparahan' => 'Minimal',
+                'tanda_radiologi' => [
+                    'lokasi_lesi' => 'Lapang atas-tengah paru kanan/kiri',
+                    'infiltrat' => 'Bercak infiltrat minimal tidak tegas pada lapang atas paru',
+                    'kavitas' => 'Belum tampak rongga kavitas yang jelas',
+                    'konsolidasi' => 'Tidak tampak konsolidasi lobaris padat',
+                    'efusi_pleura' => 'Sudut kostofrenikus tajam, tidak tampak cairan pleura',
+                    'fibrosis_kalsifikasi' => 'Garis fibrotik ringan (perlu bandingkan foto lama untuk bedakan TBC aktif vs bekas TBC)',
+                    'milier' => 'Tidak tampak pola milier',
+                ],
+                'kesimpulan_klinis' => 'Suspek TB Paru dengan lesi minimal. Perlu konfirmasi TCM GeneXpert dahak untuk membedakan TBC aktif vs bekas TBC.',
+                'heatmap_zones' => [
+                    ['x' => 39, 'y' => 48, 'radius' => 22, 'severity' => 'suspek', 'label' => 'Infiltrat Minimal Lapang Atas'],
+                ],
+            ];
+        }
+
+        return [
+            'probabilitas' => ['tb_aktif' => 3, 'bekas_tb' => 5, 'normal' => 92],
+            'keparahan' => 'Normal',
+            'tanda_radiologi' => [
+                'lokasi_lesi' => 'Tidak ada lesi fokal pada kedua lapang paru',
+                'infiltrat' => 'Tidak tampak bercak infiltrat',
+                'kavitas' => 'Tidak tampak rongga kavitas',
+                'konsolidasi' => 'Tidak tampak konsolidasi parenkim',
+                'efusi_pleura' => 'Sudut kostofrenikus kanan & kiri tajam (tidak ada efusi)',
+                'fibrosis_kalsifikasi' => 'Tidak tampak fibrosis/kalsifikasi bekas TBC',
+                'milier' => 'Tidak tampak nodul milier',
+            ],
+            'kesimpulan_klinis' => 'Foto toraks dalam batas normal. Tidak tampak gambaran TBC aktif maupun bekas TBC.',
+            'heatmap_zones' => [
+                ['x' => 50, 'y' => 48, 'radius' => 28, 'severity' => 'normal', 'label' => 'Lapang Paru Bersih (Normal)'],
+            ],
+        ];
     }
 
     private function callGemini(string $prompt, ?string $base64Image = null, ?string $mimeType = null): ?string

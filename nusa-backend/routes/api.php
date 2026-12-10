@@ -41,6 +41,7 @@ Route::prefix('v1')->group(function () {
 
         Route::get('/tatalaksana', [TatalaksanaController::class, 'index']);
         Route::get('/tatalaksana/agregat', [TatalaksanaController::class, 'agregat']);
+        Route::post('/tbc/{id}/feedback', [TbcController::class, 'submitFeedback']);
         Route::delete('/tbc/{id}', [TbcController::class, 'destroy']);
 
         Route::get('/satusehat/status', [SatuSehatController::class, 'status']);

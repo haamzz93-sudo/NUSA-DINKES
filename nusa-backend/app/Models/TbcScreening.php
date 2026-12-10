@@ -13,5 +13,6 @@ class TbcScreening extends Model
         'demam_keringat_malam' => 'boolean',
         'berat_badan_turun' => 'boolean',
         'findings_json' => 'array',
+        'xray_detail_json' => 'array',
     ];
 }

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\TatalaksanaQueue;
+use App\Models\TbcScreening;
 use App\Models\Village;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,10 +18,25 @@ class GisController extends Controller
             $q->where('year', 2026);
         }])->get();
 
+        $tbcByDesa = TbcScreening::selectRaw('LOWER(COALESCE(desa, "")) as desa_key, SUM(CASE WHEN toraks_result != "Normal" THEN 1 ELSE 0 END) as suspect_count')
+            ->groupBy('desa_key')
+            ->get()
+            ->keyBy('desa_key');
+
+        $tatTbByDesa = TatalaksanaQueue::where('exam_result', 'like', '%TB%')
+            ->selectRaw('LOWER(COALESCE(village_name, "")) as desa_key, COUNT(*) as total')
+            ->groupBy('desa_key')
+            ->get()
+            ->keyBy('desa_key');
+
         $features = [];
 
         foreach ($villages as $v) {
             $stat = $v->stats->first();
+            $desaKey = strtolower(trim($v->name));
+            $tbcCases = (int) ($tbcByDesa->get($desaKey)?->suspect_count ?? 0)
+                + (int) ($tatTbByDesa->get($desaKey)?->total ?? 0);
+
             $properties = [
                 'village_id' => $v->id,
                 'name' => $v->name,
@@ -38,6 +55,7 @@ class GisController extends Controller
                 'total_dm_cases' => $stat?->total_dm_cases ?? 0,
                 'total_ht_cases' => $stat?->total_ht_cases ?? 0,
                 'total_screened' => $stat?->total_screened ?? 0,
+                'tbc_cases' => $tbcCases,
             ];
 
             $features[] = [

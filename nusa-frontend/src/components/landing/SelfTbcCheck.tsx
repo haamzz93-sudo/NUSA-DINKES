@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Stethoscope, Upload, Scan, CheckCircle2, RefreshCw, ShieldCheck, AlertTriangle, Bot } from "lucide-react";
 import { fetchApi } from "@/lib/api";
+import { XrayHeatmapOverlay, XrayStructuredReport, XrayDetail } from "@/components/tbc/XrayAnalysisReport";
 
 interface TbcResult {
   id: number;
@@ -11,7 +12,9 @@ interface TbcResult {
   toraks_result: string;
   ai_confidence: number;
   ai_engine?: string;
-  findings_json: string[];
+  findings_json?: string[];
+  ai_findings?: string[];
+  xray_detail_json?: XrayDetail | null;
   recommendation: string;
 }
 
@@ -84,7 +87,7 @@ export function SelfTbcCheck() {
         .filter(Boolean)
         .join(", ") || "Tidak ada gejala khas";
 
-    const prompt = `Pasien Cek Mandiri TBC: ${record.patient_name} (Kec. ${record.kecamatan}). Hasil Foto Toraks AI: ${record.toraks_result} (Skor ${record.ai_confidence}%). Gejala Klinis: ${gejalaList}. Berikan analisis klinis singkat (maksimal 4 poin) & langkah rujukan/tatalaksana awal sesuai pedoman Kemenkes RI dalam Bahasa Indonesia yang rapi tanpa simbol LaTeX.`;
+    const prompt = `Pasien Cek Mandiri TBC: ${record.patient_name} (Kec. ${record.kecamatan}). Hasil Foto Toraks AI: ${record.toraks_result} (Skor ${record.ai_confidence}%). Kesimpulan Radiologi: ${record.xray_detail_json?.kesimpulan_klinis || "-"}. Gejala Klinis: ${gejalaList}. Berikan penjelasan hasil X-Ray & langkah rujukan/tatalaksana awal (TCM GeneXpert / etika batuk) sesuai pedoman Kemenkes RI dalam Bahasa Indonesia yang mudah dipahami pasien, maksimal 4 poin tanpa simbol LaTeX.`;
 
     const aiRes = await fetchApi<{ analysis?: string; message?: string }>("/tbc/analyze-cluster", {
       method: "POST",
@@ -208,52 +211,7 @@ export function SelfTbcCheck() {
               <div className="relative h-full flex items-center justify-center">
                 <img src={previewUrl} alt="Foto Toraks Pasien" className="max-h-full object-contain rounded" />
                 {result && showXrayHeatmap && (
-                  <div className="absolute inset-0 pointer-events-none mix-blend-screen">
-                    {result.toraks_result.toLowerCase().includes("aktif") && (
-                      <>
-                        <div
-                          className="absolute w-24 h-24 -translate-x-1/2 -translate-y-1/2 rounded-full blur-md"
-                          style={{
-                            left: "37%",
-                            top: "30%",
-                            background:
-                              "radial-gradient(circle, rgba(239,68,68,0.92) 0%, rgba(249,115,22,0.65) 45%, transparent 75%)",
-                          }}
-                        />
-                        <div
-                          className="absolute w-20 h-20 -translate-x-1/2 -translate-y-1/2 rounded-full blur-md"
-                          style={{
-                            left: "62%",
-                            top: "38%",
-                            background:
-                              "radial-gradient(circle, rgba(249,115,22,0.75) 0%, rgba(234,179,8,0.45) 50%, transparent 75%)",
-                          }}
-                        />
-                      </>
-                    )}
-                    {result.toraks_result.toLowerCase().includes("suspek") && (
-                      <div
-                        className="absolute w-24 h-24 -translate-x-1/2 -translate-y-1/2 rounded-full blur-md"
-                        style={{
-                          left: "39%",
-                          top: "52%",
-                          background:
-                            "radial-gradient(circle, rgba(245,158,11,0.85) 0%, rgba(234,179,8,0.45) 50%, transparent 75%)",
-                        }}
-                      />
-                    )}
-                    {result.toraks_result.toLowerCase().includes("normal") && (
-                      <div
-                        className="absolute w-32 h-32 -translate-x-1/2 -translate-y-1/2 rounded-full blur-lg"
-                        style={{
-                          left: "50%",
-                          top: "48%",
-                          background:
-                            "radial-gradient(circle, rgba(16,185,129,0.35) 0%, rgba(14,165,233,0.18) 55%, transparent 75%)",
-                        }}
-                      />
-                    )}
-                  </div>
+                  <XrayHeatmapOverlay toraksResult={result.toraks_result} xrayDetail={result.xray_detail_json} />
                 )}
               </div>
             ) : (
@@ -406,15 +364,11 @@ export function SelfTbcCheck() {
                   </p>
                 </div>
 
-                <div className="space-y-1.5 text-xs">
-                  <p className="font-bold text-slate-800 dark:text-slate-200">Temuan Radiologi:</p>
-                  {result.findings_json.map((f, i) => (
-                    <div key={i} className="flex items-start gap-2 text-slate-700 dark:text-slate-300">
-                      <CheckCircle2 className="w-4 h-4 text-green-600 shrink-0 mt-0.5" />
-                      <span>{f}</span>
-                    </div>
-                  ))}
-                </div>
+                <XrayStructuredReport
+                  findings={result.findings_json || result.ai_findings || []}
+                  xrayDetail={result.xray_detail_json}
+                  compact={false}
+                />
 
                 <div className="p-3.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-slate-200 dark:border-slate-700 text-xs space-y-1">
                   <div className="flex items-center gap-1.5 font-bold text-sky-800 dark:text-sky-200">

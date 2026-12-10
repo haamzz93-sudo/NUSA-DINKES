@@ -22,3 +22,4 @@ class RequireNusaAuth
         return $next($request);
     }
 }
+
