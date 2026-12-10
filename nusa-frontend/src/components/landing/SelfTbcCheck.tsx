@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Stethoscope, Upload, Scan, CheckCircle2, RefreshCw, ShieldCheck, AlertTriangle, Bot } from "lucide-react";
 import { fetchApi } from "@/lib/api";
+import { CustomSelect } from "@/components/CustomSelect";
 import { XrayHeatmapOverlay, XrayStructuredReport, XrayDetail } from "@/components/tbc/XrayAnalysisReport";
 
 interface TbcResult {
@@ -56,6 +57,7 @@ export function SelfTbcCheck() {
   const [result, setResult] = useState<TbcResult | null>(null);
   const [aiNote, setAiNote] = useState<string | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
+  const [aiEngineLabel, setAiEngineLabel] = useState<string | null>(null);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -75,9 +77,11 @@ export function SelfTbcCheck() {
     reader.readAsDataURL(file);
   };
 
-  const runClinicalAi = async (record: TbcResult) => {
+  const runClinicalAi = async (record: TbcResult, engine: "gemini" | "medgemma" = "gemini") => {
     setAiLoading(true);
-    setAiNote(null);
+    if (engine === "gemini") {
+      setAiNote(null);
+    }
     const gejalaList =
       [
         batuk ? "Batuk >= 2 minggu" : null,
@@ -89,12 +93,34 @@ export function SelfTbcCheck() {
 
     const prompt = `Pasien Cek Mandiri TBC: ${record.patient_name} (Kec. ${record.kecamatan}). Hasil Foto Toraks AI: ${record.toraks_result} (Skor ${record.ai_confidence}%). Kesimpulan Radiologi: ${record.xray_detail_json?.kesimpulan_klinis || "-"}. Gejala Klinis: ${gejalaList}. Berikan penjelasan hasil X-Ray & langkah rujukan/tatalaksana awal (TCM GeneXpert / etika batuk) sesuai pedoman Kemenkes RI dalam Bahasa Indonesia yang mudah dipahami pasien, maksimal 4 poin tanpa simbol LaTeX.`;
 
-    const aiRes = await fetchApi<{ analysis?: string; message?: string }>("/tbc/analyze-cluster", {
+    if (engine === "medgemma") {
+      const mgRes = await fetchApi<{
+        ok?: boolean;
+        provider?: string;
+        model?: string;
+        analysis?: string;
+      }>("/tbc/medgemma-opinion", {
+        method: "POST",
+        body: JSON.stringify({
+          prompt,
+          ...(imageBase64 ? { image_base64: imageBase64, image_mime: imageMime } : {}),
+        }),
+      });
+      if (mgRes?.analysis) {
+        setAiNote(mgRes.analysis);
+        setAiEngineLabel(`${mgRes.provider || "ollama"} • ${mgRes.model || "medgemma2"}`);
+      }
+      setAiLoading(false);
+      return;
+    }
+
+    const aiRes = await fetchApi<{ analysis?: string; message?: string; provider?: string }>("/tbc/analyze-cluster", {
       method: "POST",
       body: JSON.stringify({ prompt, village: record.kecamatan }),
     });
 
     setAiNote(aiRes?.analysis || aiRes?.message || record.recommendation);
+    setAiEngineLabel(record.ai_engine || aiRes?.provider || "gemini");
     setAiLoading(false);
   };
 
@@ -273,29 +299,23 @@ export function SelfTbcCheck() {
             </div>
             <div>
               <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Kecamatan Domisili*</label>
-              <select
+              <CustomSelect
                 value={kecamatan}
-                onChange={(e) => setKecamatan(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
-              >
-                {KECAMATAN_MADIUN.map((k) => (
-                  <option key={k} value={k}>
-                    Kec. {k}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setKecamatan(val)}
+                options={KECAMATAN_MADIUN.map((k) => ({ value: k, label: `Kec. ${k}` }))}
+              />
             </div>
             <div>
               <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Simulasi Citra Toraks</label>
-              <select
+              <CustomSelect
                 value={presetType}
-                onChange={(e) => setPresetType(e.target.value as "normal" | "suspek" | "aktif")}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
-              >
-                <option value="normal">Paru Normal</option>
-                <option value="suspek">Suspek Infiltrat Minimal</option>
-                <option value="aktif">Indikasi TB Paru Aktif</option>
-              </select>
+                onChange={(val) => setPresetType(val as "normal" | "suspek" | "aktif")}
+                options={[
+                  { value: "normal", label: "Paru Normal" },
+                  { value: "suspek", label: "Suspek Infiltrat Minimal" },
+                  { value: "aktif", label: "Indikasi TB Paru Aktif" },
+                ]}
+              />
             </div>
           </div>
 
@@ -378,17 +398,27 @@ export function SelfTbcCheck() {
                   <p className="text-slate-700 dark:text-slate-300 leading-relaxed">{result.recommendation}</p>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 text-xs space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
+                <div className="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 text-xs space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 font-bold text-emerald-900 dark:text-emerald-200">
                       <Bot className="w-4 h-4" />
                       <span>Analisis AI Klinis (Gemini &amp; MedGemma 2)</span>
                     </span>
-                    {result.ai_engine && (
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">
-                        {result.ai_engine}
-                      </span>
-                    )}
+                    <div className="flex items-center gap-1.5">
+                      {(aiEngineLabel || result.ai_engine) && (
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">
+                          {aiEngineLabel || result.ai_engine}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        disabled={aiLoading}
+                        onClick={() => runClinicalAi(result, "medgemma")}
+                        className="px-2.5 py-0.5 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-bold disabled:opacity-50 transition-colors"
+                      >
+                        {aiLoading ? "Memproses..." : "Cek MedGemma 2"}
+                      </button>
+                    </div>
                   </div>
                   {aiLoading ? (
                     <p className="text-slate-500 dark:text-slate-400 italic">Menyusun analisis klinis AI...</p>

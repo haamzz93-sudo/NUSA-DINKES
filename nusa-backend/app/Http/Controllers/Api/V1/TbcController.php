@@ -280,6 +280,30 @@ class TbcController extends Controller
         ]);
     }
 
+    public function medgemmaOpinion(Request $request, MedGemmaService $medGemma): JsonResponse
+    {
+        $validated = $request->validate([
+            'prompt' => 'required|string|max:2500',
+            'image_base64' => 'nullable|string',
+            'image_mime' => 'nullable|string|max:50',
+        ]);
+
+        $res = $medGemma->runClinicalAgent(
+            $validated['prompt'],
+            $validated['image_base64'] ?? null,
+            $validated['image_mime'] ?? 'image/jpeg',
+            'Cek Mandiri Masyarakat'
+        );
+
+        return response()->json([
+            'ok' => $res['ok'] ?? false,
+            'provider' => $res['provider'] ?? 'ollama',
+            'model' => $res['model'] ?? 'medgemma2',
+            'fallback_from' => $res['fallback_from'] ?? null,
+            'analysis' => $res['answer'] ?? $res['error'] ?? 'Opini MedGemma 2 belum tersedia.',
+        ]);
+    }
+
     public function submitFeedback(Request $request, int $id): JsonResponse
     {
         $validated = $request->validate([

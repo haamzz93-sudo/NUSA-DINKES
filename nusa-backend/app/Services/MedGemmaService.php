@@ -381,7 +381,7 @@ class MedGemmaService
 
         $ollamaOptions = [
             'num_ctx' => 2048,
-            'num_predict' => 260,
+            'num_predict' => 120,
             'temperature' => 0.2,
         ];
 
@@ -395,12 +395,12 @@ class MedGemmaService
                     'keep_alive' => '30m',
                     'options' => $ollamaOptions,
                 ];
-                $res = Http::timeout(150)->post($endpoint, $payload);
+                $res = Http::timeout(45)->post($endpoint, $payload);
 
                 // Retry without tools if the GGUF template does not support Ollama native tool-calling
                 if (!$res->successful() && isset($payload['tools']) && str_contains(strtolower($res->body()), 'does not support tools')) {
                     unset($payload['tools']);
-                    $res = Http::timeout(150)->post($endpoint, $payload);
+                    $res = Http::timeout(45)->post($endpoint, $payload);
                 }
 
                 // Auto-fallback to CPU RAM if GPU VRAM is full (cudaMalloc out of memory)
