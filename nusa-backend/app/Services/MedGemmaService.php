@@ -379,7 +379,11 @@ class MedGemmaService
         $tools = $this->getToolDefinitions();
         $toolTrace = [];
 
-        $ollamaOptions = [];
+        $ollamaOptions = [
+            'num_ctx' => 2048,
+            'num_predict' => 260,
+            'temperature' => 0.2,
+        ];
 
         for ($step = 1; $step <= 3; $step++) {
             try {
@@ -388,10 +392,9 @@ class MedGemmaService
                     'messages' => $messages,
                     'tools' => $tools,
                     'stream' => false,
+                    'keep_alive' => '30m',
+                    'options' => $ollamaOptions,
                 ];
-                if (!empty($ollamaOptions)) {
-                    $payload['options'] = $ollamaOptions;
-                }
                 $res = Http::timeout(150)->post($endpoint, $payload);
 
                 // Retry without tools if the GGUF template does not support Ollama native tool-calling
