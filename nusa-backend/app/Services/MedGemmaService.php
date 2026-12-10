@@ -394,6 +394,12 @@ class MedGemmaService
                 }
                 $res = Http::timeout(150)->post($endpoint, $payload);
 
+                // Retry without tools if the GGUF template does not support Ollama native tool-calling
+                if (!$res->successful() && isset($payload['tools']) && str_contains(strtolower($res->body()), 'does not support tools')) {
+                    unset($payload['tools']);
+                    $res = Http::timeout(150)->post($endpoint, $payload);
+                }
+
                 // Auto-fallback to CPU RAM if GPU VRAM is full (cudaMalloc out of memory)
                 if (!$res->successful() && empty($ollamaOptions) && (
                     str_contains($res->body(), 'out of memory') ||
