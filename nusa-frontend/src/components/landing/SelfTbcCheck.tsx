@@ -1,10 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Stethoscope, Upload, Scan, CheckCircle2, RefreshCw, ShieldCheck, AlertTriangle, Bot } from "lucide-react";
+import { Stethoscope, Upload, Scan, CheckCircle2, RefreshCw, ShieldCheck, AlertTriangle, Bot, ZoomIn } from "lucide-react";
 import { fetchApi } from "@/lib/api";
 import { CustomSelect } from "@/components/CustomSelect";
-import { XrayHeatmapOverlay, XrayStructuredReport, XrayDetail } from "@/components/tbc/XrayAnalysisReport";
+import { XrayHeatmapOverlay, XrayStructuredReport, XrayDetail, XrayZoomModal } from "@/components/tbc/XrayAnalysisReport";
 
 interface TbcResult {
   id: number;
@@ -58,6 +58,7 @@ export function SelfTbcCheck() {
   const [aiNote, setAiNote] = useState<string | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiEngineLabel, setAiEngineLabel] = useState<string | null>(null);
+  const [zoomOpen, setZoomOpen] = useState(false);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -234,7 +235,11 @@ export function SelfTbcCheck() {
 
           <div className="relative h-56 rounded-xl bg-slate-950 border-2 border-dashed border-sky-500/50 flex flex-col items-center justify-center overflow-hidden p-3 text-center">
             {previewUrl ? (
-              <div className="relative h-full flex items-center justify-center">
+              <div
+                onClick={() => setZoomOpen(true)}
+                className="relative h-full flex items-center justify-center cursor-zoom-in group"
+                title="Klik untuk Preview & Zoom X-Ray"
+              >
                 <img src={previewUrl} alt="Foto Toraks Pasien" className="max-h-full object-contain rounded" />
                 {result && showXrayHeatmap && (
                   <XrayHeatmapOverlay toraksResult={result.toraks_result} xrayDetail={result.xray_detail_json} />
@@ -246,6 +251,17 @@ export function SelfTbcCheck() {
                 <p className="text-xs font-semibold text-slate-200">Pratinjau Foto Rontgen Toraks</p>
                 <p className="text-[10px]">Unggah file JPG/PNG rontgen untuk pembacaan AI Gemini + Heatmap Grad-CAM</p>
               </div>
+            )}
+
+            {previewUrl && (
+              <button
+                type="button"
+                onClick={() => setZoomOpen(true)}
+                className="absolute top-2 left-2 z-10 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-900/85 hover:bg-slate-800 text-white border border-white/20 flex items-center gap-1"
+              >
+                <ZoomIn className="w-3 h-3" />
+                <span>Zoom</span>
+              </button>
             )}
 
             {previewUrl && result && (
@@ -464,6 +480,17 @@ export function SelfTbcCheck() {
           </p>
         </div>
       </div>
+
+      <XrayZoomModal
+        open={zoomOpen}
+        onClose={() => setZoomOpen(false)}
+        imageUrl={previewUrl}
+        patientName={result?.patient_name || patientName}
+        toraksResult={result?.toraks_result}
+        xrayDetail={result?.xray_detail_json}
+        showHeatmap={showXrayHeatmap}
+        onToggleHeatmap={() => setShowXrayHeatmap((v) => !v)}
+      />
     </section>
   );
 }

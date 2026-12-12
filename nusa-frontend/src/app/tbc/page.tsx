@@ -18,10 +18,14 @@ import {
   Cpu,
   Trash2,
   Database,
+  ZoomIn,
+  Search,
+  UserCheck,
 } from "lucide-react";
 import { fetchApi } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { CustomSelect } from "@/components/CustomSelect";
-import { XrayHeatmapOverlay, XrayStructuredReport, XrayDetail } from "@/components/tbc/XrayAnalysisReport";
+import { XrayHeatmapOverlay, XrayStructuredReport, XrayDetail, XrayZoomModal } from "@/components/tbc/XrayAnalysisReport";
 
 interface VillageTbStat {
   village_id: number;
@@ -58,11 +62,21 @@ interface TbcRecord {
   findings_json?: string[];
   ai_findings?: string[];
   xray_detail_json?: XrayDetail | null;
+  xray_image_url?: string | null;
   recommendation: string;
   satusehat_status: string;
   doctor_feedback?: string | null;
+  doctor_corrected_result?: string | null;
   doctor_notes?: string | null;
   verified_by?: string | null;
+  created_at?: string;
+}
+
+interface VerificationStats {
+  pending: number;
+  sesuai: number;
+  belum_sesuai: number;
+  pendapat_kedua: number;
 }
 
 const KECAMATAN_MADIUN = [
@@ -84,6 +98,8 @@ const KECAMATAN_MADIUN = [
 ];
 
 export default function TbcScanToraksPage() {
+  const { user } = useAuth();
+  const isDokterParu = user?.role === "dokter_paru";
   const fileRef = useRef<HTMLInputElement>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [patientName, setPatientName] = useState("BUDI SANTOSO");
@@ -114,18 +130,48 @@ export default function TbcScanToraksPage() {
   const [imageMime, setImageMime] = useState<string>("image/jpeg");
   const [feedbackBusy, setFeedbackBusy] = useState(false);
   const [doctorNotes, setDoctorNotes] = useState("");
+  const [doctorCorrectedResult, setDoctorCorrectedResult] = useState("");
   const [feedbackSavedMsg, setFeedbackSavedMsg] = useState<string | null>(null);
+  const [followUpAction, setFollowUpAction] = useState<string | null>(null);
+  const [zoomOpen, setZoomOpen] = useState(false);
+  const [queueFilter, setQueueFilter] = useState<"all" | "pending" | "sesuai" | "belum_sesuai" | "pendapat_kedua">("pending");
+  const [queueSearch, setQueueSearch] = useState("");
+  const [verificationStats, setVerificationStats] = useState<VerificationStats | null>(null);
 
-  const loadRecords = () => {
-    fetchApi<{ data: TbcRecord[]; by_village?: VillageTbStat[]; summary?: TbcSummary }>("/tbc").then((res) => {
+  const selectPatientRecord = (r: TbcRecord) => {
+    setLatestResult(r);
+    setIsSavedResult(true);
+    setPreviewUrl(r.xray_image_url || null);
+    setShowXrayHeatmap(true);
+    setDoctorNotes(r.doctor_notes || "");
+    setDoctorCorrectedResult(r.doctor_corrected_result || "");
+    setFeedbackSavedMsg(null);
+    setFollowUpAction(null);
+    setPatientAiAdvice(null);
+  };
+
+  const loadRecords = (autoSelectPending = false) => {
+    fetchApi<{
+      data: TbcRecord[];
+      by_village?: VillageTbStat[];
+      summary?: TbcSummary;
+      verification_stats?: VerificationStats;
+    }>("/tbc").then((res) => {
       if (res?.data) {
         setRecords(res.data);
+        if (autoSelectPending && res.data.length > 0) {
+          const firstPending = res.data.find((x) => !x.doctor_feedback) || res.data[0];
+          selectPatientRecord(firstPending);
+        }
       }
       if (res?.by_village) {
         setVillageStats(res.by_village);
       }
       if (res?.summary) {
         setSummary(res.summary);
+      }
+      if (res?.verification_stats) {
+        setVerificationStats(res.verification_stats);
       }
     });
   };
@@ -167,8 +213,8 @@ export default function TbcScanToraksPage() {
   };
 
   useEffect(() => {
-    loadRecords();
-  }, []);
+    loadRecords(user?.role === "dokter_paru");
+  }, [user?.role]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -224,7 +270,9 @@ export default function TbcScanToraksPage() {
     setPatientAiAdvice(null);
     setIsSavedResult(false);
     setFeedbackSavedMsg(null);
+    setFollowUpAction(null);
     setDoctorNotes("");
+    setDoctorCorrectedResult("");
 
     const res = await fetchApi<{ data: TbcRecord }>("/tbc/scan-toraks", {
       method: "POST",
@@ -238,7 +286,7 @@ export default function TbcScanToraksPage() {
         demam_keringat_malam: demam,
         berat_badan_turun: bbTurun,
         preset_type: presetType,
-        preview_only: true,
+        preview_only: false,
         ...(imageBase64 ? { image_base64: imageBase64, image_mime: imageMime } : {}),
       }),
     });
@@ -246,7 +294,9 @@ export default function TbcScanToraksPage() {
     setIsAnalyzing(false);
     if (res?.data) {
       setLatestResult(res.data);
+      setIsSavedResult(true);
       setShowXrayHeatmap(true);
+      loadRecords();
       runPatientClinicalAi(res.data, "gemini");
     }
   };
@@ -278,10 +328,11 @@ export default function TbcScanToraksPage() {
     }
   };
 
-  const handleDoctorFeedback = async (feedback: "setuju" | "tidak_setuju" | "pendapat_kedua") => {
+  const handleDoctorFeedback = async (feedback: "sesuai" | "belum_sesuai" | "pendapat_kedua") => {
     if (!latestResult || feedbackBusy) return;
     setFeedbackBusy(true);
     setFeedbackSavedMsg(null);
+    setFollowUpAction(null);
     let targetId = latestResult.id;
 
     if (!targetId || targetId === 0) {
@@ -309,16 +360,23 @@ export default function TbcScanToraksPage() {
     }
 
     if (targetId && targetId > 0) {
-      const fbRes = await fetchApi<{ data: TbcRecord; message?: string }>(`/tbc/${targetId}/feedback`, {
-        method: "POST",
-        body: JSON.stringify({
-          doctor_feedback: feedback,
-          doctor_notes: doctorNotes || null,
-        }),
-      });
+      const fbRes = await fetchApi<{ data: TbcRecord; message?: string; follow_up_action?: string }>(
+        `/tbc/${targetId}/feedback`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            doctor_feedback: feedback,
+            doctor_notes: doctorNotes || null,
+            doctor_corrected_result: feedback === "belum_sesuai" ? doctorCorrectedResult || null : null,
+          }),
+        }
+      );
       if (fbRes?.data) {
         setLatestResult(fbRes.data);
-        setFeedbackSavedMsg(fbRes.message || "Verifikasi dokter berhasil disimpan.");
+        setFeedbackSavedMsg(fbRes.message || "Verifikasi Dokter Paru berhasil disimpan.");
+        if (fbRes.follow_up_action) {
+          setFollowUpAction(fbRes.follow_up_action);
+        }
         loadRecords();
       }
     }
@@ -363,9 +421,120 @@ export default function TbcScanToraksPage() {
         </Link>
       </div>
 
+      {/* Antrean Pasien Mobil Rontgen (Untuk Dokter Paru & Petugas) */}
+      <div className="p-5 rounded-2xl liquid-glass border border-sky-200/80 dark:border-sky-800/60 shadow-sm space-y-3">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <UserCheck className="w-4 h-4 text-sky-600" />
+              Antrean Pasien Mobil Rontgen &amp; Skrining TBC ({records.length} Pasien)
+            </h2>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              {isDokterParu
+                ? "Klik pasien di bawah untuk membuka Preview & Zoom X-Ray, membaca hasil AI, dan verifikasi Sesuai / Belum Sesuai ke Peta GIS."
+                : "Setiap hasil scan dari Mobil Rontgen otomatis masuk ke antrean ini untuk diverifikasi Dokter Paru di RS."}
+            </p>
+          </div>
+          <div className="relative w-full md:w-64">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={queueSearch}
+              onChange={(e) => setQueueSearch(e.target.value)}
+              placeholder="Cari nama, NIK, atau desa..."
+              className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5 text-[11px]">
+          {(
+            [
+              { id: "pending", label: `Menunggu Verifikasi (${verificationStats?.pending ?? records.filter((r) => !r.doctor_feedback).length})` },
+              { id: "all", label: `Semua (${records.length})` },
+              { id: "sesuai", label: `Sesuai (${verificationStats?.sesuai ?? 0})` },
+              { id: "belum_sesuai", label: `Belum Sesuai (${verificationStats?.belum_sesuai ?? 0})` },
+              { id: "pendapat_kedua", label: `Pendapat Kedua (${verificationStats?.pendapat_kedua ?? 0})` },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setQueueFilter(tab.id)}
+              className={`px-3 py-1 rounded-full font-bold border transition-colors ${
+                queueFilter === tab.id
+                  ? "bg-sky-600 text-white border-sky-600"
+                  : "bg-white/80 dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-sky-400"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex gap-2.5 overflow-x-auto pb-1">
+          {records
+            .filter((r) => {
+              const fb = r.doctor_feedback === "setuju" ? "sesuai" : r.doctor_feedback === "tidak_setuju" ? "belum_sesuai" : r.doctor_feedback;
+              if (queueFilter === "pending" && fb) return false;
+              if (queueFilter !== "all" && queueFilter !== "pending" && fb !== queueFilter) return false;
+              if (queueSearch.trim()) {
+                const q = queueSearch.toLowerCase();
+                return (
+                  r.patient_name.toLowerCase().includes(q) ||
+                  (r.nik || "").toLowerCase().includes(q) ||
+                  (r.desa || "").toLowerCase().includes(q) ||
+                  r.kecamatan.toLowerCase().includes(q)
+                );
+              }
+              return true;
+            })
+            .slice(0, 30)
+            .map((r) => {
+              const isSelected = latestResult?.id === r.id;
+              const fb = r.doctor_feedback === "setuju" ? "sesuai" : r.doctor_feedback === "tidak_setuju" ? "belum_sesuai" : r.doctor_feedback;
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => selectPatientRecord(r)}
+                  className={`shrink-0 w-56 text-left p-3 rounded-xl border transition-all ${
+                    isSelected
+                      ? "bg-sky-50 dark:bg-sky-950/60 border-sky-600 ring-2 ring-sky-500/30"
+                      : "bg-white/85 dark:bg-slate-900/80 border-slate-200 dark:border-slate-700 hover:border-sky-400"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1 mb-1">
+                    <span className="font-bold text-xs text-slate-900 dark:text-white truncate">{r.patient_name}</span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[9px] font-bold shrink-0 ${
+                        fb === "sesuai"
+                          ? "bg-emerald-100 text-emerald-800"
+                          : fb === "belum_sesuai"
+                            ? "bg-rose-100 text-rose-800"
+                            : fb === "pendapat_kedua"
+                              ? "bg-amber-100 text-amber-800"
+                              : "bg-slate-100 text-slate-700"
+                      }`}
+                    >
+                      {fb === "sesuai" ? "Sesuai" : fb === "belum_sesuai" ? "Belum Sesuai" : fb === "pendapat_kedua" ? "Pendapat 2" : "Menunggu"}
+                    </span>
+                  </div>
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                    {r.desa ? `Desa ${r.desa}, ` : ""}Kec. {r.kecamatan}
+                  </p>
+                  <p className="text-[10px] font-semibold text-sky-700 dark:text-sky-300 mt-1 truncate">
+                    {r.doctor_corrected_result || r.toraks_result} ({r.ai_confidence}%)
+                  </p>
+                </button>
+              );
+            })}
+        </div>
+      </div>
+
       {/* Main Two-Column Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Left: Upload & Patient Form */}
+        {/* Left: Upload & Patient Form (Nakes/Admin) OR Patient X-Ray Preview (Dokter Paru) */}
         <form
           onSubmit={handleAnalyzeToraks}
           className="lg:col-span-6 p-6 rounded-2xl liquid-glass border border-slate-200 dark:border-slate-800 shadow-sm space-y-5"
@@ -373,23 +542,31 @@ export default function TbcScanToraksPage() {
           <div className="flex items-center justify-between border-b border-slate-200/70 dark:border-slate-700/60 pb-3">
             <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <Stethoscope className="w-4 h-4 text-sky-600 dark:text-green-400" />
-              1. Unggah Foto Toraks &amp; Data Klinis
+              {isDokterParu ? "1. Preview & Zoom Foto Toraks Pasien" : "1. Unggah Foto Toraks & Data Klinis"}
             </h2>
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs transition-colors"
-            >
-              <Upload className="w-3.5 h-3.5" />
-              <span>Upload X-Ray Toraks</span>
-            </button>
-            <input ref={fileRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
+            {!isDokterParu && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs transition-colors"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Upload X-Ray Toraks</span>
+                </button>
+                <input ref={fileRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
+              </>
+            )}
           </div>
 
-          {/* X-Ray Preview Box + Grad-CAM Heatmap Overlay */}
-          <div className="relative h-60 rounded-xl bg-slate-950 border-2 border-dashed border-sky-500/50 flex flex-col items-center justify-center overflow-hidden p-3 text-center">
+          {/* X-Ray Preview Box + Grad-CAM Heatmap Overlay + Click to Zoom */}
+          <div className="relative h-64 rounded-xl bg-slate-950 border-2 border-dashed border-sky-500/50 flex flex-col items-center justify-center overflow-hidden p-3 text-center">
             {previewUrl ? (
-              <div className="relative h-full flex items-center justify-center">
+              <div
+                onClick={() => setZoomOpen(true)}
+                className="relative h-full flex items-center justify-center cursor-zoom-in"
+                title="Klik untuk Preview & Zoom X-Ray"
+              >
                 <img src={previewUrl} alt="Preview Foto Toraks" className="max-h-full object-contain rounded" />
                 {latestResult && showXrayHeatmap && (
                   <XrayHeatmapOverlay toraksResult={latestResult.toraks_result} xrayDetail={latestResult.xray_detail_json} />
@@ -400,9 +577,22 @@ export default function TbcScanToraksPage() {
                 <Scan className="w-10 h-10 text-sky-500 mx-auto" />
                 <p className="text-xs font-semibold text-slate-200">Area Citra Foto Toraks (PA / AP)</p>
                 <p className="text-[11px] text-slate-400">
-                  Klik &quot;Upload X-Ray Toraks&quot; atau pilih simulasi skenario radiologi di bawah
+                  {isDokterParu
+                    ? "Pilih pasien di antrean atas untuk melihat foto X-Ray (jika tersedia) atau analisis radiologi."
+                    : 'Klik "Upload X-Ray Toraks" atau pilih simulasi skenario radiologi di bawah'}
                 </p>
               </div>
+            )}
+
+            {previewUrl && (
+              <button
+                type="button"
+                onClick={() => setZoomOpen(true)}
+                className="absolute top-2 left-2 z-10 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-900/85 hover:bg-slate-800 text-white border border-white/20 flex items-center gap-1"
+              >
+                <ZoomIn className="w-3 h-3" />
+                <span>Preview &amp; Zoom</span>
+              </button>
             )}
 
             {previewUrl && latestResult && (
@@ -600,54 +790,77 @@ export default function TbcScanToraksPage() {
                   compact={false}
                 />
 
-                {/* Verifikasi Dokter / Nakes (Feedback Loop) */}
+                {/* Verifikasi Dokter Paru / Petugas Medis */}
                 <div className="p-3.5 rounded-xl bg-slate-50/90 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 space-y-2.5 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-bold text-slate-900 dark:text-white">
-                      Verifikasi Dokter / Petugas Medis
+                      Verifikasi Dokter Paru / Petugas Medis
                     </span>
                     {latestResult.doctor_feedback && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
-                        {latestResult.doctor_feedback === "setuju"
-                          ? "Setuju dengan AI"
-                          : latestResult.doctor_feedback === "tidak_setuju"
-                            ? "Tidak Setuju"
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          latestResult.doctor_feedback === "sesuai" || latestResult.doctor_feedback === "setuju"
+                            ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
+                            : latestResult.doctor_feedback === "belum_sesuai" || latestResult.doctor_feedback === "tidak_setuju"
+                              ? "bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-200"
+                              : "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200"
+                        }`}
+                      >
+                        {latestResult.doctor_feedback === "sesuai" || latestResult.doctor_feedback === "setuju"
+                          ? "Sesuai"
+                          : latestResult.doctor_feedback === "belum_sesuai" || latestResult.doctor_feedback === "tidak_setuju"
+                            ? "Belum Sesuai"
                             : "Minta Pendapat Kedua"}{" "}
                         {latestResult.verified_by ? `• ${latestResult.verified_by}` : ""}
                       </span>
                     )}
                   </div>
-                  <input
-                    type="text"
-                    value={doctorNotes}
-                    onChange={(e) => setDoctorNotes(e.target.value)}
-                    placeholder="Catatan klinis dokter / hasil TCM GeneXpert (opsional)..."
-                    className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white text-[11px]"
-                  />
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      value={doctorNotes}
+                      onChange={(e) => setDoctorNotes(e.target.value)}
+                      placeholder="Catatan klinis dokter / hasil TCM GeneXpert (opsional)..."
+                      className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white text-[11px]"
+                    />
+                    <CustomSelect
+                      value={doctorCorrectedResult}
+                      onChange={(val) => setDoctorCorrectedResult(val)}
+                      placeholder="Koreksi jika Belum Sesuai (opsional)"
+                      options={[
+                        { value: "", label: "Koreksi jika Belum Sesuai (opsional)" },
+                        { value: "Normal", label: "Koreksi: Normal" },
+                        { value: "Suspek TB Paru (Perlu Konfirmasi)", label: "Koreksi: Suspek TB Paru" },
+                        { value: "Indikasi TB Paru Aktif", label: "Koreksi: Indikasi TB Paru Aktif" },
+                      ]}
+                    />
+                  </div>
+
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       disabled={feedbackBusy}
-                      onClick={() => handleDoctorFeedback("setuju")}
+                      onClick={() => handleDoctorFeedback("sesuai")}
                       className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-colors disabled:opacity-50 ${
-                        latestResult.doctor_feedback === "setuju"
+                        latestResult.doctor_feedback === "sesuai" || latestResult.doctor_feedback === "setuju"
                           ? "bg-emerald-600 text-white border-emerald-600"
                           : "bg-white dark:bg-slate-950 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700 hover:bg-emerald-50"
                       }`}
                     >
-                      Setuju
+                      Sesuai
                     </button>
                     <button
                       type="button"
                       disabled={feedbackBusy}
-                      onClick={() => handleDoctorFeedback("tidak_setuju")}
+                      onClick={() => handleDoctorFeedback("belum_sesuai")}
                       className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-colors disabled:opacity-50 ${
-                        latestResult.doctor_feedback === "tidak_setuju"
+                        latestResult.doctor_feedback === "belum_sesuai" || latestResult.doctor_feedback === "tidak_setuju"
                           ? "bg-rose-600 text-white border-rose-600"
                           : "bg-white dark:bg-slate-950 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-700 hover:bg-rose-50"
                       }`}
                     >
-                      Tidak Setuju
+                      Belum Sesuai
                     </button>
                     <button
                       type="button"
@@ -662,6 +875,23 @@ export default function TbcScanToraksPage() {
                       Minta Pendapat Kedua
                     </button>
                   </div>
+
+                  <div className="p-2.5 rounded-lg bg-white/80 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 text-[11px] space-y-1">
+                    <p className="font-semibold text-slate-800 dark:text-slate-200">
+                      Arah Tindak Lanjut &amp; Pemetaan GIS:
+                    </p>
+                    <p className="text-slate-600 dark:text-slate-300">
+                      {followUpAction ||
+                        (latestResult.doctor_feedback === "sesuai" || latestResult.doctor_feedback === "setuju"
+                          ? "Sesuai AI — Diteruskan ke Poli DOTS / Terapi OAT & dipetakan aktif di Peta GIS Kab. Madiun."
+                          : latestResult.doctor_feedback === "belum_sesuai" || latestResult.doctor_feedback === "tidak_setuju"
+                            ? "Belum Sesuai AI — Koreksi Dokter Paru disimpan; arahkan ke evaluasi ulang / TCM GeneXpert & sinkron ke Peta GIS."
+                            : latestResult.doctor_feedback === "pendapat_kedua"
+                              ? "Minta Pendapat Kedua — Dijadwalkan review konsulen paru / foto ulang."
+                              : "Pilih 'Sesuai' (teruskan ke DOTS & Peta GIS) atau 'Belum Sesuai' (simpan koreksi dokter & evaluasi ulang).")}
+                    </p>
+                  </div>
+
                   {feedbackSavedMsg && (
                     <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">{feedbackSavedMsg}</p>
                   )}
@@ -931,11 +1161,19 @@ export default function TbcScanToraksPage() {
                   </td>
                   <td className="py-3 px-4">
                     {r.doctor_feedback ? (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
-                        {r.doctor_feedback === "setuju"
-                          ? "Setuju"
-                          : r.doctor_feedback === "tidak_setuju"
-                            ? "Tidak Setuju"
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          r.doctor_feedback === "sesuai" || r.doctor_feedback === "setuju"
+                            ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
+                            : r.doctor_feedback === "belum_sesuai" || r.doctor_feedback === "tidak_setuju"
+                              ? "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200"
+                              : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200"
+                        }`}
+                      >
+                        {r.doctor_feedback === "sesuai" || r.doctor_feedback === "setuju"
+                          ? "Sesuai"
+                          : r.doctor_feedback === "belum_sesuai" || r.doctor_feedback === "tidak_setuju"
+                            ? "Belum Sesuai"
                             : "Pendapat Kedua"}
                       </span>
                     ) : (
@@ -947,10 +1185,7 @@ export default function TbcScanToraksPage() {
                     <button
                       type="button"
                       onClick={() => {
-                        setLatestResult(r);
-                        setIsSavedResult(true);
-                        setDoctorNotes(r.doctor_notes || "");
-                        setFeedbackSavedMsg(null);
+                        selectPatientRecord(r);
                         window.scrollTo({ top: 0, behavior: "smooth" });
                       }}
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-200 border border-sky-200 dark:border-sky-800 text-[10px] font-semibold"
@@ -974,6 +1209,17 @@ export default function TbcScanToraksPage() {
         </div>
       </div>
     </div>
+
+    <XrayZoomModal
+      open={zoomOpen}
+      onClose={() => setZoomOpen(false)}
+      imageUrl={previewUrl}
+      patientName={latestResult?.patient_name || patientName}
+      toraksResult={latestResult?.toraks_result}
+      xrayDetail={latestResult?.xray_detail_json}
+      showHeatmap={showXrayHeatmap}
+      onToggleHeatmap={() => setShowXrayHeatmap((v) => !v)}
+    />
     </AuthGuard>
   );
 }

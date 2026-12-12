@@ -80,7 +80,7 @@ export default function AdminPanelPage() {
   const [newName, setNewName] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [newPassword, setNewPassword] = useState("");
-  const [newRole, setNewRole] = useState<"nakes" | "admin" | "kemenkes">("nakes");
+  const [newRole, setNewRole] = useState<"nakes" | "admin" | "kemenkes" | "dokter_paru">("nakes");
   const [newJabatan, setNewJabatan] = useState("Perawat / Bidan");
   const [newFaskes, setNewFaskes] = useState("Puskesmas Jiwan");
   const [userNotice, setUserNotice] = useState("");
@@ -492,9 +492,10 @@ export default function AdminPanelPage() {
                 <label className="block font-semibold mb-1">Peran</label>
                 <CustomSelect
                   value={newRole}
-                  onChange={(val) => setNewRole(val as "nakes" | "admin" | "kemenkes")}
+                  onChange={(val) => setNewRole(val as "nakes" | "admin" | "kemenkes" | "dokter_paru")}
                   options={[
                     { value: "nakes", label: "Pegawai Nakes" },
+                    { value: "dokter_paru", label: "Dokter Spesialis Paru" },
                     { value: "admin", label: "Admin Dinkes" },
                     { value: "kemenkes", label: "Kemenkes RI" },
                   ]}
@@ -667,6 +668,7 @@ export default function AdminPanelPage() {
                   onChange={(val) => setEditingUser({ ...editingUser, role: val })}
                   options={[
                     { value: "nakes", label: "Pegawai Nakes" },
+                    { value: "dokter_paru", label: "Dokter Spesialis Paru" },
                     { value: "admin", label: "Admin Dinkes" },
                     { value: "kemenkes", label: "Tim Monev Kemenkes" },
                   ]}

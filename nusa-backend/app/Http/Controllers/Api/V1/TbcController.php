@@ -17,8 +17,19 @@ class TbcController extends Controller
 {
     public function index(): JsonResponse
     {
-        $items = TbcScreening::orderByDesc('id')->limit(30)->get();
-        $byKecamatan = TbcScreening::selectRaw('kecamatan, COUNT(*) as total, SUM(CASE WHEN toraks_result != "Normal" THEN 1 ELSE 0 END) as suspect_count')
+        $items = TbcScreening::orderByDesc('id')->limit(120)->get()->map(function ($item) {
+            $item->xray_image_url = !empty($item->xray_image_path)
+                ? url('/api/v1/tbc/xray-image/' . basename($item->xray_image_path))
+                : null;
+            return $item;
+        });
+
+        $hasCorrected = Schema::hasColumn('tbc_screenings', 'doctor_corrected_result');
+        $effectiveExpr = $hasCorrected
+            ? 'COALESCE(NULLIF(doctor_corrected_result, ""), toraks_result)'
+            : 'toraks_result';
+
+        $byKecamatan = TbcScreening::selectRaw("kecamatan, COUNT(*) as total, SUM(CASE WHEN {$effectiveExpr} != \"Normal\" THEN 1 ELSE 0 END) as suspect_count")
             ->groupBy('kecamatan')
             ->get();
 
@@ -26,7 +37,7 @@ class TbcController extends Controller
         $tatalaksanaTbBelum = TatalaksanaQueue::where('exam_result', 'like', '%TB%')->where('status', 'belum')->count();
 
         $villages = Village::all();
-        $screeningsByDesa = TbcScreening::selectRaw('LOWER(COALESCE(desa, "")) as desa_key, COUNT(*) as total, SUM(CASE WHEN toraks_result != "Normal" THEN 1 ELSE 0 END) as suspect_count')
+        $screeningsByDesa = TbcScreening::selectRaw("LOWER(COALESCE(desa, \"\")) as desa_key, COUNT(*) as total, SUM(CASE WHEN {$effectiveExpr} != \"Normal\" THEN 1 ELSE 0 END) as suspect_count")
             ->groupBy('desa_key')
             ->get()
             ->keyBy('desa_key');
@@ -60,14 +71,23 @@ class TbcController extends Controller
             ];
         })->sortByDesc('total_tb_burden')->values();
 
+        $hasFeedback = Schema::hasColumn('tbc_screenings', 'doctor_feedback');
+        $verificationStats = [
+            'pending' => $hasFeedback ? TbcScreening::whereNull('doctor_feedback')->count() : TbcScreening::count(),
+            'sesuai' => $hasFeedback ? TbcScreening::whereIn('doctor_feedback', ['sesuai', 'setuju'])->count() : 0,
+            'belum_sesuai' => $hasFeedback ? TbcScreening::whereIn('doctor_feedback', ['belum_sesuai', 'tidak_setuju'])->count() : 0,
+            'pendapat_kedua' => $hasFeedback ? TbcScreening::where('doctor_feedback', 'pendapat_kedua')->count() : 0,
+        ];
+
         return response()->json([
             'summary' => [
                 'total_scanned' => TbcScreening::count(),
-                'suspect_or_active' => TbcScreening::where('toraks_result', '!=', 'Normal')->count(),
-                'normal' => TbcScreening::where('toraks_result', 'Normal')->count(),
+                'suspect_or_active' => TbcScreening::whereRaw("{$effectiveExpr} != ?", ['Normal'])->count(),
+                'normal' => TbcScreening::whereRaw("{$effectiveExpr} = ?", ['Normal'])->count(),
                 'tatalaksana_tb_risk' => $tatalaksanaTbTotal,
                 'tatalaksana_tb_belum' => $tatalaksanaTbBelum,
             ],
+            'verification_stats' => $verificationStats,
             'by_kecamatan' => $byKecamatan,
             'by_village' => $byVillage,
             'data' => $items,
@@ -230,6 +250,12 @@ class TbcController extends Controller
         if (Schema::hasColumn('tbc_screenings', 'xray_detail_json')) {
             $createPayload['xray_detail_json'] = $xrayDetail;
         }
+        if (!empty($validated['image_base64']) && Schema::hasColumn('tbc_screenings', 'xray_image_path')) {
+            $savedFilename = $this->storeXrayBase64($validated['image_base64'], $validated['image_mime'] ?? 'image/jpeg');
+            if ($savedFilename) {
+                $createPayload['xray_image_path'] = $savedFilename;
+            }
+        }
         $record = TbcScreening::create($createPayload);
 
         $syncResult = $satuSehat->pushTbcDiagnosticReport($record);
@@ -249,11 +275,16 @@ class TbcController extends Controller
             }
         }
 
+        $fresh = $record->fresh();
+        if ($fresh && !empty($fresh->xray_image_path)) {
+            $fresh->xray_image_url = url('/api/v1/tbc/xray-image/' . basename($fresh->xray_image_path));
+        }
+
         return response()->json([
             'message' => 'Analisis foto toraks TBC selesai & tersimpan ke sistem Dinas Kesehatan.',
             'satusehat' => $syncResult,
             'medgemma' => $medgemmaResult,
-            'data' => $record->fresh(),
+            'data' => $fresh,
         ], 201);
     }
 
@@ -307,8 +338,9 @@ class TbcController extends Controller
     public function submitFeedback(Request $request, int $id): JsonResponse
     {
         $validated = $request->validate([
-            'doctor_feedback' => 'required|in:setuju,tidak_setuju,pendapat_kedua',
+            'doctor_feedback' => 'required|in:sesuai,belum_sesuai,setuju,tidak_setuju,pendapat_kedua',
             'doctor_notes' => 'nullable|string|max:1000',
+            'doctor_corrected_result' => 'nullable|in:Normal,Suspek TB Paru (Perlu Konfirmasi),Indikasi TB Paru Aktif',
         ]);
 
         $record = TbcScreening::find($id);
@@ -316,20 +348,77 @@ class TbcController extends Controller
             return response()->json(['message' => 'Data skrining TBC tidak ditemukan.'], 404);
         }
 
+        $normalized = match ($validated['doctor_feedback']) {
+            'setuju' => 'sesuai',
+            'tidak_setuju' => 'belum_sesuai',
+            default => $validated['doctor_feedback'],
+        };
+
         if (Schema::hasColumn('tbc_screenings', 'doctor_feedback')) {
             $user = $request->attributes->get('nusa_user');
-            $verifier = $user ? "{$user->name} ({$user->role})" : 'Petugas Medis';
-            $record->update([
-                'doctor_feedback' => $validated['doctor_feedback'],
+            $verifier = $user ? "{$user->name} ({$user->role})" : 'Dokter Paru';
+            $updateData = [
+                'doctor_feedback' => $normalized,
                 'doctor_notes' => $validated['doctor_notes'] ?? null,
                 'verified_by' => $verifier,
-            ]);
+            ];
+            if (Schema::hasColumn('tbc_screenings', 'doctor_corrected_result')) {
+                $updateData['doctor_corrected_result'] = $normalized === 'belum_sesuai'
+                    ? ($validated['doctor_corrected_result'] ?? null)
+                    : null;
+            }
+            $record->update($updateData);
         }
 
+        $fresh = $record->fresh();
+        if ($fresh && !empty($fresh->xray_image_path)) {
+            $fresh->xray_image_url = url('/api/v1/tbc/xray-image/' . basename($fresh->xray_image_path));
+        }
+
+        $effectiveResult = $fresh?->doctor_corrected_result ?: $fresh?->toraks_result;
+        $followUpAction = match ($normalized) {
+            'sesuai' => $effectiveResult === 'Normal'
+                ? 'Sesuai AI (Normal) — Skrining selesai, pasien tidak masuk klaster risiko TBC di Peta GIS.'
+                : 'Sesuai AI — Diteruskan ke Poli DOTS / Terapi OAT & dipetakan aktif di Peta GIS Kab. Madiun.',
+            'belum_sesuai' => 'Belum Sesuai AI — Koreksi Dokter Paru disimpan; arahkan ke evaluasi ulang / TCM GeneXpert & sinkron ke Peta GIS.',
+            default => 'Minta Pendapat Kedua — Dijadwalkan konsultasi lanjutan / foto ulang / CT-Scan Thorax.',
+        };
+
         return response()->json([
-            'message' => 'Verifikasi & feedback dokter/petugas berhasil disimpan.',
-            'data' => $record->fresh(),
+            'message' => 'Verifikasi Dokter Paru berhasil disimpan & disinkronkan ke Peta GIS.',
+            'follow_up_action' => $followUpAction,
+            'data' => $fresh,
         ]);
+    }
+
+    public function serveXrayImage(string $filename)
+    {
+        $safe = basename($filename);
+        $path = storage_path('app/tbc_xrays/' . $safe);
+        if (!is_file($path)) {
+            abort(404);
+        }
+        $mime = mime_content_type($path) ?: 'image/jpeg';
+        return response()->file($path, [
+            'Content-Type' => $mime,
+            'Cache-Control' => 'public, max-age=86400',
+        ]);
+    }
+
+    private function storeXrayBase64(string $base64, string $mime): ?string
+    {
+        $raw = base64_decode($base64, true);
+        if ($raw === false || strlen($raw) < 100) {
+            return null;
+        }
+        $ext = str_contains($mime, 'png') ? 'png' : 'jpg';
+        $dir = storage_path('app/tbc_xrays');
+        if (!is_dir($dir)) {
+            mkdir($dir, 0775, true);
+        }
+        $filename = uniqid('xray_', true) . '.' . $ext;
+        file_put_contents($dir . '/' . $filename, $raw);
+        return $filename;
     }
 
     public function destroy(int $id): JsonResponse

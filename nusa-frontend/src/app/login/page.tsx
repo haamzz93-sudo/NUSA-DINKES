@@ -34,13 +34,16 @@ export default function LoginPage() {
     }
   };
 
-  const fillDemo = (role: "nakes" | "admin" | "kemenkes") => {
+  const fillDemo = (role: "nakes" | "admin" | "kemenkes" | "dokter_paru") => {
     setError("");
     if (role === "admin") {
       setEmail("admin@dinkes.madiun.go.id");
       setPassword("password123");
     } else if (role === "kemenkes") {
       setEmail("kemenkes@kemkes.go.id");
+      setPassword("password123");
+    } else if (role === "dokter_paru") {
+      setEmail("dokter.paru@rsud.madiun.go.id");
       setPassword("password123");
     } else {
       setEmail("novirosi1989@gmail.com");
@@ -142,7 +145,7 @@ export default function LoginPage() {
           <p className="text-[11px] font-bold text-slate-600 dark:text-slate-400">
             Akun Uji Cepat (Klik untuk mengisi form):
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
             <button
               type="button"
               onClick={() => fillDemo("nakes")}
@@ -152,7 +155,19 @@ export default function LoginPage() {
                 <Stethoscope className="w-3.5 h-3.5" />
                 <span>Nakes</span>
               </div>
-              <span className="text-[10px] text-slate-500 block mt-0.5">Puskesmas Jiwan</span>
+              <span className="text-[10px] text-slate-500 block mt-0.5">Mobil Rontgen</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => fillDemo("dokter_paru")}
+              className="p-2.5 rounded-xl border border-rose-200 dark:border-rose-700/60 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-left transition-colors"
+            >
+              <div className="flex items-center gap-1.5 font-bold text-rose-700 dark:text-rose-300">
+                <Stethoscope className="w-3.5 h-3.5" />
+                <span>Dokter Paru</span>
+              </div>
+              <span className="text-[10px] text-slate-500 block mt-0.5">Verifikasi RS</span>
             </button>
 
             <button

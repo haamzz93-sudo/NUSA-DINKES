@@ -23,6 +23,7 @@ Route::prefix('v1')->group(function () {
     Route::post('/tbc/scan-toraks', [TbcController::class, 'scanToraks']);
     Route::post('/tbc/analyze-cluster', [TbcController::class, 'analyzeCluster']);
     Route::post('/tbc/medgemma-opinion', [TbcController::class, 'medgemmaOpinion']);
+    Route::get('/tbc/xray-image/{filename}', [TbcController::class, 'serveXrayImage']);
     Route::get('/landing/settings', [LandingCmsController::class, 'show']);
     Route::get('/landing/media/{filename}', [LandingCmsController::class, 'media']);
 

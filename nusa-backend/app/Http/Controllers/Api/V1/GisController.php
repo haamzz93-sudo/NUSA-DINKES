@@ -8,6 +8,7 @@ use App\Models\TbcScreening;
 use App\Models\Village;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class GisController extends Controller
 {
@@ -18,7 +19,12 @@ class GisController extends Controller
             $q->where('year', 2026);
         }])->get();
 
-        $tbcByDesa = TbcScreening::selectRaw('LOWER(COALESCE(desa, "")) as desa_key, SUM(CASE WHEN toraks_result != "Normal" THEN 1 ELSE 0 END) as suspect_count')
+        $hasCorrected = Schema::hasColumn('tbc_screenings', 'doctor_corrected_result');
+        $effectiveExpr = $hasCorrected
+            ? 'COALESCE(NULLIF(doctor_corrected_result, ""), toraks_result)'
+            : 'toraks_result';
+
+        $tbcByDesa = TbcScreening::selectRaw("LOWER(COALESCE(desa, \"\")) as desa_key, SUM(CASE WHEN {$effectiveExpr} != \"Normal\" THEN 1 ELSE 0 END) as suspect_count")
             ->groupBy('desa_key')
             ->get()
             ->keyBy('desa_key');

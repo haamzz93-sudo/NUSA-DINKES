@@ -14,6 +14,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { fetchApi } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { AuthGuard } from "@/components/AuthGuard";
 import JiwanMap from "@/components/gis/JiwanMap";
 
@@ -57,8 +58,24 @@ const CKG_FLOW_STEPS = [
 ];
 
 export default function StaffDashboardPage() {
+  const { user } = useAuth();
+  const isDokterParu = user?.role === "dokter_paru";
   const [regions, setRegions] = useState<RegionData[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
+  const [tbcStats, setTbcStats] = useState<{
+    pending: number;
+    sesuai: number;
+    belum_sesuai: number;
+    pendapat_kedua: number;
+  } | null>(null);
+
+  useEffect(() => {
+    fetchApi<{ verification_stats?: { pending: number; sesuai: number; belum_sesuai: number; pendapat_kedua: number } }>("/tbc").then(
+      (res) => {
+        if (res?.verification_stats) setTbcStats(res.verification_stats);
+      }
+    );
+  }, []);
 
   useEffect(() => {
     fetch("/data/madiun_kecamatan_geojson.json")
@@ -95,40 +112,78 @@ export default function StaffDashboardPage() {
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-1.5">
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200">
-                  Panel Kerja Petugas Kesehatan
+                  {isDokterParu ? "Panel Dokter Spesialis Paru (RSUD)" : "Panel Kerja Petugas Kesehatan"}
                 </span>
                 <span className="text-xs text-slate-600 dark:text-slate-300 font-medium">
                   Puskesmas Jiwan • IHS: 1000122846
                 </span>
               </div>
               <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Alur Terpadu CKG, Skrining TBC &amp; Pemetaan Geospasial
+                {isDokterParu
+                  ? "Verifikasi Radiologi TBC Mobil Rontgen & Pemetaan GIS"
+                  : "Alur Terpadu CKG, Skrining TBC & Pemetaan Geospasial"}
               </h1>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 max-w-2xl">
-                Kelola pendaftaran e-KTP OCR, pemeriksaan skrining, analisis foto toraks TBC, dan pemetaan kasus di 15 Kecamatan Kabupaten Madiun.
+                {isDokterParu
+                  ? "Tinjau antrean pasien hasil scan Mobil Rontgen desa, periksa Preview & Zoom foto toraks beserta Heatmap AI, lalu verifikasi Sesuai / Belum Sesuai ke Peta GIS."
+                  : "Kelola pendaftaran e-KTP OCR, pemeriksaan skrining, analisis foto toraks TBC, dan pemetaan kasus di 15 Kecamatan Kabupaten Madiun."}
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <Link
-              href="/ocr"
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold text-xs transition-colors shadow-md "
-            >
-              <Scan className="w-4 h-4 text-sky-200" />
-              <span>Mulai Alur CKG (KTP)</span>
-            </Link>
+            {!isDokterParu && (
+              <Link
+                href="/ocr"
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold text-xs transition-colors shadow-md "
+              >
+                <Scan className="w-4 h-4 text-sky-200" />
+                <span>Mulai Alur CKG (KTP)</span>
+              </Link>
+            )}
             <Link
               href="/tbc"
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs transition-colors shadow-sm"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs transition-colors shadow-sm"
             >
               <Stethoscope className="w-4 h-4" />
-              <span>TBC Scan Toraks</span>
+              <span>{isDokterParu ? "Buka Antrean TBC & Zoom X-Ray" : "TBC Scan Toraks"}</span>
             </Link>
+            {isDokterParu && (
+              <Link
+                href="/gis"
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs transition-colors shadow-sm"
+              >
+                <MapPin className="w-4 h-4" />
+                <span>Peta GIS Kab. Madiun</span>
+              </Link>
+            )}
           </div>
         </div>
 
+        {/* Ringkasan Antrean Dokter Paru */}
+        {tbcStats && (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <Link href="/tbc" className="p-4 rounded-2xl liquid-glass border-l-4 border-l-amber-500 shadow-sm hover:border-sky-500 transition">
+              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Menunggu Verifikasi Dokter</p>
+              <p className="text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-1">{tbcStats.pending}</p>
+            </Link>
+            <Link href="/tbc" className="p-4 rounded-2xl liquid-glass border-l-4 border-l-emerald-600 shadow-sm hover:border-sky-500 transition">
+              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Terverifikasi Sesuai (DOTS/GIS)</p>
+              <p className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">{tbcStats.sesuai}</p>
+            </Link>
+            <Link href="/tbc" className="p-4 rounded-2xl liquid-glass border-l-4 border-l-rose-600 shadow-sm hover:border-sky-500 transition">
+              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Belum Sesuai (Koreksi Dokter)</p>
+              <p className="text-2xl font-extrabold text-rose-600 dark:text-rose-400 mt-1">{tbcStats.belum_sesuai}</p>
+            </Link>
+            <Link href="/tbc" className="p-4 rounded-2xl liquid-glass border-l-4 border-l-sky-600 shadow-sm hover:border-sky-500 transition">
+              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Minta Pendapat Kedua</p>
+              <p className="text-2xl font-extrabold text-sky-600 dark:text-sky-400 mt-1">{tbcStats.pendapat_kedua}</p>
+            </Link>
+          </div>
+        )}
+
         {/* 4-Step Alur CKG */}
+        {!isDokterParu && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {CKG_FLOW_STEPS.map((item) => (
             <Link
@@ -152,6 +207,7 @@ export default function StaffDashboardPage() {
             </Link>
           ))}
         </div>
+        )}
 
         {/* KPI Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
