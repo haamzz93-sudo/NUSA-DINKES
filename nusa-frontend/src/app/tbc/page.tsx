@@ -1007,16 +1007,18 @@ export default function TbcScanToraksPage() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[11px] font-bold text-sky-900 dark:text-sky-200 flex items-center gap-1.5">
                       <Cpu className="w-3.5 h-3.5 text-sky-600" />
-                      Analisis AI (Gejala Klinis + Foto Toraks)
+                      {isDokterParu ? "Ringkasan Analisis AI (Dari Scan Nakes)" : "Analisis AI (Gejala Klinis + Foto Toraks)"}
                     </span>
-                    <button
-                      type="button"
-                      disabled={patientAiBusy}
-                      onClick={() => runPatientClinicalAi(latestResult, "medgemma")}
-                      className="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-bold disabled:opacity-50"
-                    >
-                      {patientAiBusy ? "Menganalisis..." : "Cek MedGemma 2"}
-                    </button>
+                    {!isDokterParu && (
+                      <button
+                        type="button"
+                        disabled={patientAiBusy}
+                        onClick={() => runPatientClinicalAi(latestResult, "medgemma")}
+                        className="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-bold disabled:opacity-50"
+                      >
+                        {patientAiBusy ? "Menganalisis..." : "Cek MedGemma 2"}
+                      </button>
+                    )}
                   </div>
                   <div className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 leading-relaxed">
                     {patientAiBusy ? (
@@ -1055,7 +1057,11 @@ export default function TbcScanToraksPage() {
                           );
                         })
                     ) : (
-                      <p>Analisis AI otomatis sedang disiapkan...</p>
+                      <p>
+                        {isDokterParu
+                          ? latestResult.xray_detail_json?.kesimpulan_klinis || latestResult.recommendation
+                          : "Analisis AI otomatis sedang disiapkan..."}
+                      </p>
                     )}
                   </div>
                 </div>
