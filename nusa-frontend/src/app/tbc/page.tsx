@@ -1024,8 +1024,8 @@ export default function TbcScanToraksPage() {
                   <div className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 leading-relaxed">
                     {patientAiBusy ? (
                       <p>Menghubungi AI untuk membaca skor gejala &amp; citra toraks...</p>
-                    ) : patientAiAdvice ? (
-                      patientAiAdvice
+                    ) : (patientAiAdvice || (isDokterParu ? latestResult.xray_detail_json?.ai_clinical_analysis : null)) ? (
+                      (patientAiAdvice || latestResult.xray_detail_json?.ai_clinical_analysis || "")
                         .replace(/\$\\ge\$/g, "≥")
                         .replace(/\\ge/g, "≥")
                         .replace(/\*\s+\*\*/g, "\n• **")
@@ -1035,16 +1035,18 @@ export default function TbcScanToraksPage() {
                         .map((l) => l.trim())
                         .filter(Boolean)
                         .map((line, i) => {
-                          if (line.startsWith("###")) {
+                          if (line.startsWith("###") || line.startsWith("####")) {
                             return (
                               <p key={i} className="font-bold text-sky-900 dark:text-sky-200 pt-1">
                                 {line.replace(/^#+\s*/, "").replace(/\*\*/g, "")}
                               </p>
                             );
                           }
-                          const parts = line.split(/(\*\*[^*]+\*\*)/g);
+                          if (line === "---") return null;
+                          const normalized = line.startsWith("* ") ? `• ${line.slice(2)}` : line;
+                          const parts = normalized.split(/(\*\*[^*]+\*\*)/g);
                           return (
-                            <p key={i} className={line.startsWith("•") || /^\d+\./.test(line) ? "pl-2" : ""}>
+                            <p key={i} className={normalized.startsWith("•") || /^\d+\./.test(normalized) ? "pl-2" : ""}>
                               {parts.map((part, j) =>
                                 part.startsWith("**") && part.endsWith("**") ? (
                                   <strong key={j} className="font-semibold text-slate-900 dark:text-white">
@@ -1058,11 +1060,9 @@ export default function TbcScanToraksPage() {
                           );
                         })
                     ) : (
-                      <p className="whitespace-pre-line">
+                      <p>
                         {isDokterParu
-                          ? latestResult.xray_detail_json?.ai_clinical_analysis ||
-                            latestResult.xray_detail_json?.kesimpulan_klinis ||
-                            latestResult.recommendation
+                          ? latestResult.xray_detail_json?.kesimpulan_klinis || latestResult.recommendation
                           : "Analisis AI otomatis sedang disiapkan..."}
                       </p>
                     )}
