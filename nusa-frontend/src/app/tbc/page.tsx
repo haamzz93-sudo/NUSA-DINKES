@@ -138,6 +138,9 @@ export default function TbcScanToraksPage() {
   const [queueSearch, setQueueSearch] = useState("");
   const [verificationStats, setVerificationStats] = useState<VerificationStats | null>(null);
 
+  const canDelete = user?.role === "admin" || user?.role === "nakes";
+  const visibleRecords = isDokterParu ? records.filter((r) => Boolean(r.xray_image_url)) : records;
+
   const selectPatientRecord = (r: TbcRecord) => {
     setLatestResult(r);
     setIsSavedResult(true);
@@ -159,9 +162,12 @@ export default function TbcScanToraksPage() {
     }>("/tbc").then((res) => {
       if (res?.data) {
         setRecords(res.data);
-        if (autoSelectPending && res.data.length > 0) {
-          const firstPending = res.data.find((x) => !x.doctor_feedback) || res.data[0];
-          selectPatientRecord(firstPending);
+        if (autoSelectPending) {
+          const pool = user?.role === "dokter_paru" ? res.data.filter((x) => Boolean(x.xray_image_url)) : res.data;
+          if (pool.length > 0) {
+            const firstPending = pool.find((x) => !x.doctor_feedback) || pool[0];
+            selectPatientRecord(firstPending);
+          }
         }
       }
       if (res?.by_village) {
@@ -450,11 +456,23 @@ export default function TbcScanToraksPage() {
         <div className="flex flex-wrap gap-1.5 text-[11px]">
           {(
             [
-              { id: "pending", label: `Menunggu Verifikasi (${verificationStats?.pending ?? records.filter((r) => !r.doctor_feedback).length})` },
-              { id: "all", label: `Semua (${records.length})` },
-              { id: "sesuai", label: `Sesuai (${verificationStats?.sesuai ?? 0})` },
-              { id: "belum_sesuai", label: `Belum Sesuai (${verificationStats?.belum_sesuai ?? 0})` },
-              { id: "pendapat_kedua", label: `Pendapat Kedua (${verificationStats?.pendapat_kedua ?? 0})` },
+              {
+                id: "pending",
+                label: `Menunggu Verifikasi (${visibleRecords.filter((r) => !r.doctor_feedback).length})`,
+              },
+              { id: "all", label: `Semua (${visibleRecords.length})` },
+              {
+                id: "sesuai",
+                label: `Sesuai (${visibleRecords.filter((r) => r.doctor_feedback === "sesuai" || r.doctor_feedback === "setuju").length})`,
+              },
+              {
+                id: "belum_sesuai",
+                label: `Belum Sesuai (${visibleRecords.filter((r) => r.doctor_feedback === "belum_sesuai" || r.doctor_feedback === "tidak_setuju").length})`,
+              },
+              {
+                id: "pendapat_kedua",
+                label: `Pendapat Kedua (${visibleRecords.filter((r) => r.doctor_feedback === "pendapat_kedua").length})`,
+              },
             ] as const
           ).map((tab) => (
             <button
@@ -473,7 +491,14 @@ export default function TbcScanToraksPage() {
         </div>
 
         <div className="flex gap-2.5 overflow-x-auto pb-1">
-          {records
+          {visibleRecords.length === 0 ? (
+            <div className="w-full py-4 text-center text-xs text-slate-500 dark:text-slate-400">
+              {isDokterParu
+                ? "Belum ada pasien dengan foto X-Ray yang diunggah oleh Petugas Mobil Rontgen."
+                : "Belum ada data antrean pasien."}
+            </div>
+          ) : (
+            visibleRecords
             .filter((r) => {
               const fb = r.doctor_feedback === "setuju" ? "sesuai" : r.doctor_feedback === "tidak_setuju" ? "belum_sesuai" : r.doctor_feedback;
               if (queueFilter === "pending" && fb) return false;
@@ -528,7 +553,8 @@ export default function TbcScanToraksPage() {
                   </p>
                 </button>
               );
-            })}
+            })
+          )}
         </div>
       </div>
 
@@ -629,11 +655,78 @@ export default function TbcScanToraksPage() {
             )}
           </div>
 
-          {/* Preset Radiologi */}
-          <div>
-            <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-              Mode Pembacaan / Simulasi Citra Toraks:
-            </label>
+          {isDokterParu ? (
+            latestResult ? (
+              <div className="p-4 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 space-y-3 text-xs">
+                <p className="font-bold text-slate-900 dark:text-white">
+                  Identitas &amp; Gejala Klinis Pasien (Dari Mobil Rontgen)
+                </p>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <span className="block text-[10px] text-slate-500">Nama Pasien</span>
+                    <span className="font-bold text-slate-900 dark:text-white">{latestResult.patient_name}</span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] text-slate-500">NIK</span>
+                    <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
+                      {latestResult.nik || "-"}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] text-slate-500">Domisili (Desa / Kec.)</span>
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">
+                      {latestResult.desa ? `Desa ${latestResult.desa}, ` : ""}Kec. {latestResult.kecamatan}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] text-slate-500">Usia</span>
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">
+                      {latestResult.age ? `${latestResult.age} Tahun` : "-"}
+                    </span>
+                  </div>
+                </div>
+                <div className="pt-2 border-t border-sky-200/70 dark:border-sky-800/60 flex flex-wrap gap-1.5">
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      latestResult.batuk_2_minggu
+                        ? "bg-rose-100 text-rose-800"
+                        : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+                    }`}
+                  >
+                    Batuk &ge; 2 Minggu: {latestResult.batuk_2_minggu ? "Ya" : "Tidak"}
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      latestResult.demam_keringat_malam
+                        ? "bg-rose-100 text-rose-800"
+                        : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+                    }`}
+                  >
+                    Demam / Keringat Malam: {latestResult.demam_keringat_malam ? "Ya" : "Tidak"}
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      latestResult.berat_badan_turun
+                        ? "bg-rose-100 text-rose-800"
+                        : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+                    }`}
+                  >
+                    BB Turun: {latestResult.berat_badan_turun ? "Ya" : "Tidak"}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+                Pilih pasien dari antrean di atas untuk melihat identitas, foto X-Ray, dan hasil AI.
+              </div>
+            )
+          ) : (
+            <>
+              {/* Preset Radiologi */}
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Mode Pembacaan / Simulasi Citra Toraks:
+                </label>
             <div className="grid grid-cols-3 gap-2">
               {(
                 [
@@ -749,6 +842,8 @@ export default function TbcScanToraksPage() {
               </>
             )}
           </button>
+            </>
+          )}
         </form>
 
         {/* Right: Diagnostic AI Result & SATUSEHAT Sync */}
@@ -1136,7 +1231,7 @@ export default function TbcScanToraksPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-green-100 dark:divide-green-900/50">
-              {records.map((r) => (
+              {visibleRecords.map((r) => (
                 <tr key={r.id} className="hover:bg-sky-50/40 dark:hover:bg-sky-950/20">
                   <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
                     {r.patient_name}
@@ -1192,15 +1287,17 @@ export default function TbcScanToraksPage() {
                     >
                       <span>Detail</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteTbc(r.id)}
-                      disabled={deletingTbcId === r.id}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-[10px] font-semibold disabled:opacity-50"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                      <span>{deletingTbcId === r.id ? "..." : "Hapus"}</span>
-                    </button>
+                    {canDelete && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteTbc(r.id)}
+                        disabled={deletingTbcId === r.id}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-[10px] font-semibold disabled:opacity-50"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        <span>{deletingTbcId === r.id ? "..." : "Hapus"}</span>
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}

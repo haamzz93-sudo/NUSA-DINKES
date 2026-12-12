@@ -421,8 +421,13 @@ class TbcController extends Controller
         return $filename;
     }
 
-    public function destroy(int $id): JsonResponse
+    public function destroy(Request $request, int $id): JsonResponse
     {
+        $user = $request->attributes->get('nusa_user');
+        if ($user && !in_array($user->role, ['admin', 'nakes'], true)) {
+            return response()->json(['message' => 'Akses ditolak. Hanya Admin atau Petugas Nakes yang dapat menghapus riwayat scan.'], 403);
+        }
+
         $record = TbcScreening::find($id);
         if (!$record) {
             return response()->json(['message' => 'Data skrining TBC tidak ditemukan.'], 404);
