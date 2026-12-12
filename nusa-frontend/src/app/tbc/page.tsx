@@ -849,7 +849,7 @@ export default function TbcScanToraksPage() {
 
         {/* Right: Diagnostic AI Result & SATUSEHAT Sync */}
         <div className="lg:col-span-6 space-y-4">
-          <div className="p-6 rounded-2xl liquid-glass border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+          <div className="p-6 rounded-2xl liquid-glass border border-slate-200 dark:border-slate-800 shadow-sm space-y-5 lg:max-h-[760px] lg:overflow-y-auto pr-4">
             <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 border-b border-slate-200/70 dark:border-slate-700/60 pb-3">
               <FileCheck className="w-4 h-4 text-sky-600 dark:text-green-400" />
               2. Hasil Analisis Foto Toraks &amp; Tindak Lanjut

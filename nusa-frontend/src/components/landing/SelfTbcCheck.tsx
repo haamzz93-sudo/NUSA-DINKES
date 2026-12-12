@@ -373,7 +373,7 @@ export function SelfTbcCheck() {
         </form>
 
         {/* Hasil Cek Mandiri */}
-        <div className="lg:col-span-6 p-6 rounded-2xl liquid-glass flex flex-col justify-between space-y-4">
+        <div className="lg:col-span-6 p-6 rounded-2xl liquid-glass flex flex-col justify-between space-y-4 lg:max-h-[700px] lg:overflow-y-auto pr-4">
           <div>
             <h3 className="text-sm font-bold text-slate-900 dark:text-white border-b border-slate-200/70 dark:border-slate-700/60 pb-3 mb-4">
               Hasil Skrining Mandiri &amp; Rekomendasi Medis
