@@ -321,6 +321,7 @@ export default function TbcScanToraksPage() {
         berat_badan_turun: bbTurun,
         preset_type: presetType,
         preview_only: false,
+        ...(patientAiAdvice ? { ai_clinical_analysis: patientAiAdvice } : {}),
         ...(imageBase64 ? { image_base64: imageBase64, image_mime: imageMime } : {}),
       }),
     });
@@ -1057,9 +1058,11 @@ export default function TbcScanToraksPage() {
                           );
                         })
                     ) : (
-                      <p>
+                      <p className="whitespace-pre-line">
                         {isDokterParu
-                          ? latestResult.xray_detail_json?.kesimpulan_klinis || latestResult.recommendation
+                          ? latestResult.xray_detail_json?.ai_clinical_analysis ||
+                            latestResult.xray_detail_json?.kesimpulan_klinis ||
+                            latestResult.recommendation
                           : "Analisis AI otomatis sedang disiapkan..."}
                       </p>
                     )}

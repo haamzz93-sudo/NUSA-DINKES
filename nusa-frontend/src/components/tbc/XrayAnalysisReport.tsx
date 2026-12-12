@@ -28,6 +28,7 @@ export interface XrayDetail {
     milier?: string;
   };
   kesimpulan_klinis?: string;
+  ai_clinical_analysis?: string;
   heatmap_zones?: HeatmapZone[];
 }
 

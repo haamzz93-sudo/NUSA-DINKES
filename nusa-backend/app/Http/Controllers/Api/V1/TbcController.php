@@ -113,6 +113,7 @@ class TbcController extends Controller
             'preview_only' => 'boolean',
             'image_base64' => 'nullable|string',
             'image_mime' => 'nullable|string|max:50',
+            'ai_clinical_analysis' => 'nullable|string|max:5000',
         ]);
 
         $symptomScore = ($validated['batuk_2_minggu'] ?? false ? 1 : 0)
@@ -121,6 +122,9 @@ class TbcController extends Controller
 
         $preset = $validated['preset_type'] ?? ($symptomScore >= 2 ? 'aktif' : ($symptomScore === 1 ? 'suspek' : 'normal'));
         $xrayDetail = $this->buildPresetXrayDetail($preset);
+        if (!empty($validated['ai_clinical_analysis'])) {
+            $xrayDetail['ai_clinical_analysis'] = $validated['ai_clinical_analysis'];
+        }
 
         if ($preset === 'aktif') {
             $result = 'Indikasi TB Paru Aktif';
@@ -321,6 +325,7 @@ class TbcController extends Controller
             'prompt' => 'required|string|max:2500',
             'image_base64' => 'nullable|string',
             'image_mime' => 'nullable|string|max:50',
+            'ai_clinical_analysis' => 'nullable|string|max:5000',
         ]);
 
         $res = $medGemma->runClinicalAgent(
