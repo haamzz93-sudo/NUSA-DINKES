@@ -25,6 +25,7 @@ class TbcController extends Controller
         });
 
         $hasCorrected = Schema::hasColumn('tbc_screenings', 'doctor_corrected_result');
+        $hasFeedbackCol = Schema::hasColumn('tbc_screenings', 'doctor_feedback');
         $effectiveExpr = $hasCorrected
             ? 'COALESCE(NULLIF(doctor_corrected_result, ""), toraks_result)'
             : 'toraks_result';
@@ -37,8 +38,11 @@ class TbcController extends Controller
         $tatalaksanaTbBelum = TatalaksanaQueue::where('exam_result', 'like', '%TB%')->where('status', 'belum')->count();
 
         $villages = Village::all();
-        $screeningsByDesa = TbcScreening::selectRaw("LOWER(COALESCE(desa, \"\")) as desa_key, COUNT(*) as total, SUM(CASE WHEN {$effectiveExpr} != \"Normal\" THEN 1 ELSE 0 END) as suspect_count")
-            ->groupBy('desa_key')
+        $screeningsByDesaQuery = TbcScreening::selectRaw("LOWER(COALESCE(desa, \"\")) as desa_key, COUNT(*) as total, SUM(CASE WHEN {$effectiveExpr} != \"Normal\" THEN 1 ELSE 0 END) as suspect_count");
+        if ($hasFeedbackCol) {
+            $screeningsByDesaQuery->whereIn('doctor_feedback', ['sesuai', 'belum_sesuai', 'setuju', 'tidak_setuju']);
+        }
+        $screeningsByDesa = $screeningsByDesaQuery->groupBy('desa_key')
             ->get()
             ->keyBy('desa_key');
 

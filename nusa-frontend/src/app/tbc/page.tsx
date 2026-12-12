@@ -292,7 +292,7 @@ export default function TbcScanToraksPage() {
         demam_keringat_malam: demam,
         berat_badan_turun: bbTurun,
         preset_type: presetType,
-        preview_only: false,
+        preview_only: true,
         ...(imageBase64 ? { image_base64: imageBase64, image_mime: imageMime } : {}),
       }),
     });
@@ -300,9 +300,7 @@ export default function TbcScanToraksPage() {
     setIsAnalyzing(false);
     if (res?.data) {
       setLatestResult(res.data);
-      setIsSavedResult(true);
       setShowXrayHeatmap(true);
-      loadRecords();
       runPatientClinicalAi(res.data, "gemini");
     }
   };
@@ -427,7 +425,8 @@ export default function TbcScanToraksPage() {
         </Link>
       </div>
 
-      {/* Antrean Pasien Mobil Rontgen (Untuk Dokter Paru & Petugas) */}
+      {/* Antrean Pasien Mobil Rontgen (Khusus Dokter Paru & Monitoring Admin/Kemenkes) */}
+      {user?.role !== "nakes" && (
       <div className="p-5 rounded-2xl liquid-glass border border-sky-200/80 dark:border-sky-800/60 shadow-sm space-y-3">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           <div>
@@ -557,6 +556,7 @@ export default function TbcScanToraksPage() {
           )}
         </div>
       </div>
+      )}
 
       {/* Main Two-Column Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -885,7 +885,8 @@ export default function TbcScanToraksPage() {
                   compact={false}
                 />
 
-                {/* Verifikasi Dokter Paru / Petugas Medis */}
+                {/* Verifikasi Dokter Paru (Khusus Role Dokter Paru) */}
+                {isDokterParu && (
                 <div className="p-3.5 rounded-xl bg-slate-50/90 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 space-y-2.5 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-bold text-slate-900 dark:text-white">
@@ -991,6 +992,7 @@ export default function TbcScanToraksPage() {
                     <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">{feedbackSavedMsg}</p>
                   )}
                 </div>
+                )}
 
                 <div className="p-3.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-slate-200 dark:border-slate-700 text-xs space-y-1">
                   <div className="flex items-center gap-1.5 font-bold text-sky-800 dark:text-sky-200">
@@ -1059,20 +1061,22 @@ export default function TbcScanToraksPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-[11px]">
-                  {isSavedResult ? (
-                    <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
-                      <CheckCircle2 className="w-3.5 h-3.5" /> Tersimpan &amp; Sinkron SATUSEHAT (DiagnosticReport)
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handleSaveToraksResult}
-                      disabled={isSavingResult}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition-colors disabled:opacity-50"
-                    >
-                      <Database className="w-3.5 h-3.5" />
-                      <span>{isSavingResult ? "Menyimpan..." : "SIMPAN HASIL KE NUSA & SATUSEHAT"}</span>
-                    </button>
+                  {!isDokterParu && (
+                    isSavedResult ? (
+                      <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Terkirim ke Antrean Dokter Paru &amp; SATUSEHAT (Menunggu Verifikasi)
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleSaveToraksResult}
+                        disabled={isSavingResult}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition-colors disabled:opacity-50"
+                      >
+                        <Database className="w-3.5 h-3.5" />
+                        <span>{isSavingResult ? "Mengirim ke Dokter Paru..." : "KIRIM DATA KE DOKTER PARU (RS)"}</span>
+                      </button>
+                    )
                   )}
                   <Link href="/gis" className="font-bold text-sky-800 dark:text-sky-200 hover:underline flex items-center gap-1">
                     Cek di Peta GIS <ArrowRight className="w-3.5 h-3.5" />

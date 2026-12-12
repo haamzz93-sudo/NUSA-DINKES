@@ -20,12 +20,16 @@ class GisController extends Controller
         }])->get();
 
         $hasCorrected = Schema::hasColumn('tbc_screenings', 'doctor_corrected_result');
+        $hasFeedback = Schema::hasColumn('tbc_screenings', 'doctor_feedback');
         $effectiveExpr = $hasCorrected
             ? 'COALESCE(NULLIF(doctor_corrected_result, ""), toraks_result)'
             : 'toraks_result';
 
-        $tbcByDesa = TbcScreening::selectRaw("LOWER(COALESCE(desa, \"\")) as desa_key, SUM(CASE WHEN {$effectiveExpr} != \"Normal\" THEN 1 ELSE 0 END) as suspect_count")
-            ->groupBy('desa_key')
+        $tbcQuery = TbcScreening::selectRaw("LOWER(COALESCE(desa, \"\")) as desa_key, SUM(CASE WHEN {$effectiveExpr} != \"Normal\" THEN 1 ELSE 0 END) as suspect_count");
+        if ($hasFeedback) {
+            $tbcQuery->whereIn('doctor_feedback', ['sesuai', 'belum_sesuai', 'setuju', 'tidak_setuju']);
+        }
+        $tbcByDesa = $tbcQuery->groupBy('desa_key')
             ->get()
             ->keyBy('desa_key');
 
