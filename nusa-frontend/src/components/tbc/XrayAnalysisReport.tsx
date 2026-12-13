@@ -39,6 +39,9 @@ export function XrayHeatmapOverlay({
   toraksResult: string;
   xrayDetail?: XrayDetail | null;
 }) {
+  if (toraksResult.toLowerCase().includes("bukan foto rontgen")) {
+    return null;
+  }
   const zones: HeatmapZone[] =
     xrayDetail?.heatmap_zones && xrayDetail.heatmap_zones.length > 0
       ? xrayDetail.heatmap_zones

@@ -240,6 +240,11 @@ export default function TbcScanToraksPage() {
     record: TbcRecord,
     engine: "gemini" | "medgemma" = "gemini"
   ) => {
+    if (record.toraks_result.toLowerCase().includes("bukan foto rontgen")) {
+      setPatientAiAdvice("Foto yang diunggah bukan foto rontgen (X-Ray) paru-paru. Mohon unggah foto rontgen toraks PA/AP yang valid.");
+      setPatientAiBusy(false);
+      return;
+    }
     setPatientAiBusy(true);
     const gejalaList = [
       batuk ? "Batuk >= 2 Minggu (Ya)" : "Batuk >= 2 Minggu (Tidak)",
@@ -1070,7 +1075,7 @@ export default function TbcScanToraksPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-[11px]">
-                  {!isDokterParu && (
+                  {!isDokterParu && !latestResult.toraks_result.toLowerCase().includes("bukan foto rontgen") && (
                     isSavedResult ? (
                       <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
                         <CheckCircle2 className="w-3.5 h-3.5" /> Terkirim ke Antrean Dokter Paru &amp; SATUSEHAT (Menunggu Verifikasi)

@@ -79,6 +79,12 @@ export function SelfTbcCheck() {
   };
 
   const runClinicalAi = async (record: TbcResult, engine: "gemini" | "medgemma" = "gemini") => {
+    if (record.toraks_result.toLowerCase().includes("bukan foto rontgen")) {
+      setAiNote("Foto yang diunggah bukan foto rontgen (X-Ray) paru-paru. Mohon unggah foto rontgen dada PA/AP yang valid.");
+      setAiEngineLabel(record.ai_engine || "gemini-vision");
+      setAiLoading(false);
+      return;
+    }
     setAiLoading(true);
     if (engine === "gemini") {
       setAiNote(null);
@@ -383,9 +389,11 @@ export function SelfTbcCheck() {
               <div className="space-y-4">
                 <div
                   className={`p-4 rounded-xl border-l-4 ${
-                    result.toraks_result === "Normal"
-                      ? "bg-sky-50 border-green-600 dark:bg-sky-950/40"
-                      : "bg-yellow-50 border-yellow-500 dark:bg-yellow-950/30"
+                    result.toraks_result.toLowerCase().includes("bukan foto rontgen")
+                      ? "bg-rose-50 border-rose-600 dark:bg-rose-950/40"
+                      : result.toraks_result === "Normal"
+                        ? "bg-sky-50 border-green-600 dark:bg-sky-950/40"
+                        : "bg-yellow-50 border-yellow-500 dark:bg-yellow-950/30"
                   }`}
                 >
                   <div className="flex items-center justify-between text-xs">
@@ -445,7 +453,12 @@ export function SelfTbcCheck() {
                   )}
                 </div>
 
-                {savedNotice ? (
+                {result.toraks_result.toLowerCase().includes("bukan foto rontgen") ? (
+                  <div className="p-3 rounded-xl bg-rose-100/80 dark:bg-rose-900/40 border border-rose-300 dark:border-rose-700 text-rose-900 dark:text-rose-100 text-xs font-semibold flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <span>Foto ditolak: bukan foto rontgen paru-paru. Unggah foto X-Ray toraks yang valid untuk mengirim ke antrean.</span>
+                  </div>
+                ) : savedNotice ? (
                   <div className="p-3 rounded-xl bg-emerald-100/80 dark:bg-emerald-900/40 border border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-100 text-xs font-semibold flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>{savedNotice}</span>

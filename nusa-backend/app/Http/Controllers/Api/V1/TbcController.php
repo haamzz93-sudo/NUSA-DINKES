@@ -161,14 +161,17 @@ class TbcController extends Controller
         $aiEngineUsed = 'rule_preset';
         if (!empty($validated['image_base64'])) {
             $visionPrompt = "Anda adalah asisten AI radiologi toraks Kemenkes RI yang membantu dokter paru membaca foto X-Ray TBC.\n"
-                . "Analisis citra X-Ray toraks ini bersama skor gejala klinis pasien (Batuk>=2 minggu: "
+                . "LANGKAH 1 (VALIDASI CITRA WAJIB): Periksa terlebih dahulu apakah gambar ini benar-benar foto rontgen (X-Ray) toraks/dada/paru-paru manusia.\n"
+                . "Jika gambar BUKAN foto rontgen toraks (misalnya poster, teks pengumuman, foto wajah/orang, pemandangan, objek lain, atau gambar tidak valid), WAJIB balas JSON dengan:\n"
+                . "{\"is_chest_xray\":false,\"toraks_result\":\"Bukan Foto Rontgen Toraks\",\"ai_confidence\":0,\"ai_findings\":[\"Gambar yang diunggah bukan merupakan foto rontgen (X-Ray) toraks/paru-paru\",\"Pembacaan 7 parameter radiologi paru tidak dapat dilakukan\"],\"recommendation\":\"Mohon unggah ulang foto rontgen (X-Ray) toraks PA/AP yang valid.\",\"probabilitas\":{\"tb_aktif\":0,\"bekas_tb\":0,\"normal\":0},\"keparahan\":\"Tidak Valid\",\"tanda_radiologi\":{\"lokasi_lesi\":\"Tidak valid (bukan foto rontgen toraks)\",\"infiltrat\":\"Tidak dapat dinilai\",\"kavitas\":\"Tidak dapat dinilai\",\"konsolidasi\":\"Tidak dapat dinilai\",\"efusi_pleura\":\"Tidak dapat dinilai\",\"fibrosis_kalsifikasi\":\"Tidak dapat dinilai\",\"milier\":\"Tidak dapat dinilai\"},\"kesimpulan_klinis\":\"Foto yang diunggah bukan foto rontgen (X-Ray) paru-paru/toraks, sehingga tidak dapat dianalisis untuk skrining TBC.\",\"heatmap_zones\":[]}\n\n"
+                . "LANGKAH 2: Jika gambar BENAR-BENAR foto rontgen toraks, analisis citra X-Ray toraks ini bersama skor gejala klinis pasien (Batuk>=2 minggu: "
                 . (($validated['batuk_2_minggu'] ?? false) ? 'Ya' : 'Tidak')
                 . ", Demam/Keringat Malam: " . (($validated['demam_keringat_malam'] ?? false) ? 'Ya' : 'Tidak')
                 . ", Berat Badan Turun: " . (($validated['berat_badan_turun'] ?? false) ? 'Ya' : 'Tidak')
                 . ").\n"
                 . "Evaluasi 7 tanda khas dokter paru: Lokasi Lesi, Infiltrat, Kavitas, Konsolidasi, Efusi Pleura, Fibrosis/Kalsifikasi (bekas TBC), dan Milier.\n"
                 . "Balas HANYA JSON valid tanpa markdown dengan struktur persis:\n"
-                . "{\"toraks_result\":\"Indikasi TB Paru Aktif|Suspek TB Paru (Perlu Konfirmasi)|Normal\",\"ai_confidence\":integer 60-98,\"ai_findings\":[\"temuan 1\",\"temuan 2\",\"temuan 3\",\"temuan 4\"],\"recommendation\":\"rekomendasi tatalaksana Kemenkes singkat\",\"probabilitas\":{\"tb_aktif\":int,\"bekas_tb\":int,\"normal\":int},\"keparahan\":\"Minimal|Moderat|Luas|Milier|Normal\",\"tanda_radiologi\":{\"lokasi_lesi\":\"...\",\"infiltrat\":\"...\",\"kavitas\":\"...\",\"konsolidasi\":\"...\",\"efusi_pleura\":\"...\",\"fibrosis_kalsifikasi\":\"...\",\"milier\":\"...\"},\"kesimpulan_klinis\":\"kesimpulan singkat gaya dokter paru\",\"heatmap_zones\":[{\"x\":37,\"y\":30,\"radius\":22,\"severity\":\"aktif\",\"label\":\"Apeks Kanan\"}]}";
+                . "{\"is_chest_xray\":true,\"toraks_result\":\"Indikasi TB Paru Aktif|Suspek TB Paru (Perlu Konfirmasi)|Normal\",\"ai_confidence\":integer 60-98,\"ai_findings\":[\"temuan 1\",\"temuan 2\",\"temuan 3\",\"temuan 4\"],\"recommendation\":\"rekomendasi tatalaksana Kemenkes singkat\",\"probabilitas\":{\"tb_aktif\":int,\"bekas_tb\":int,\"normal\":int},\"keparahan\":\"Minimal|Moderat|Luas|Milier|Normal\",\"tanda_radiologi\":{\"lokasi_lesi\":\"...\",\"infiltrat\":\"...\",\"kavitas\":\"...\",\"konsolidasi\":\"...\",\"efusi_pleura\":\"...\",\"fibrosis_kalsifikasi\":\"...\",\"milier\":\"...\"},\"kesimpulan_klinis\":\"kesimpulan singkat gaya dokter paru\",\"heatmap_zones\":[{\"x\":37,\"y\":30,\"radius\":22,\"severity\":\"aktif\",\"label\":\"Apeks Kanan\"}]}";
             $rawJson = $this->callGemini(
                 $visionPrompt,
                 $validated['image_base64'],
@@ -206,7 +209,7 @@ class TbcController extends Controller
                     if (!empty($parsed['kesimpulan_klinis'])) {
                         $xrayDetail['kesimpulan_klinis'] = (string) $parsed['kesimpulan_klinis'];
                     }
-                    if (!empty($parsed['heatmap_zones']) && is_array($parsed['heatmap_zones'])) {
+                    if (isset($parsed['heatmap_zones']) && is_array($parsed['heatmap_zones'])) {
                         $xrayDetail['heatmap_zones'] = array_slice($parsed['heatmap_zones'], 0, 4);
                     }
                     $aiEngineUsed = 'gemini-3.5-flash-lite-vision';
