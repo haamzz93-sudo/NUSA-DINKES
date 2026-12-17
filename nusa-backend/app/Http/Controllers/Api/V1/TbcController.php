@@ -12,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
 class TbcController extends Controller
@@ -557,14 +558,20 @@ class TbcController extends Controller
 
         $models = ['gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash'];
         foreach ($models as $model) {
-            $attempts = $model === 'gemini-3.5-flash-lite' ? 2 : 1;
+            $attempts = $model === 'gemini-3.5-flash-lite' ? 3 : 1;
             for ($attempt = 1; $attempt <= $attempts; $attempt++) {
                 try {
-                    $response = Http::withoutVerifying()->timeout(30)->post(
+                    $payload = [
+                        'contents' => [['parts' => $parts]],
+                    ];
+                    if ($base64Image) {
+                        $payload['generationConfig'] = [
+                            'responseMimeType' => 'application/json',
+                        ];
+                    }
+                    $response = Http::withoutVerifying()->timeout(45)->post(
                         "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}",
-                        [
-                            'contents' => [['parts' => $parts]],
-                        ]
+                        $payload
                     );
 
                     if ($response->successful()) {
@@ -583,14 +590,26 @@ class TbcController extends Controller
                         }
                     }
 
-                    if (in_array($response->status(), [429, 503], true) && $attempt < $attempts) {
-                        sleep(2);
+                    Log::warning('Gemini API non-success', [
+                        'model' => $model,
+                        'attempt' => $attempt,
+                        'status' => $response->status(),
+                        'body' => mb_substr($response->body(), 0, 500),
+                    ]);
+
+                    if (in_array($response->status(), [429, 500, 502, 503, 504], true) && $attempt < $attempts) {
+                        sleep($attempt * 2);
                         continue;
                     }
                     break;
                 } catch (\Throwable $e) {
+                    Log::warning('Gemini API exception', [
+                        'model' => $model,
+                        'attempt' => $attempt,
+                        'error' => $e->getMessage(),
+                    ]);
                     if ($attempt < $attempts) {
-                        sleep(1);
+                        sleep($attempt * 2);
                         continue;
                     }
                     break;

@@ -33,6 +33,7 @@ import {
   AiUsageInfo,
   AiQuotaStrip,
   TbcWorkflowDisclaimer,
+  compressImageForAi,
 } from "@/components/tbc/XrayAnalysisReport";
 
 interface VillageTbStat {
@@ -238,7 +239,7 @@ export default function TbcScanToraksPage() {
     loadRecords(user?.role === "dokter_paru");
   }, [user?.role]);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) {
@@ -247,14 +248,20 @@ export default function TbcScanToraksPage() {
     }
     setScanError(null);
     setPreviewUrl(URL.createObjectURL(file));
-    setImageMime(file.type || "image/jpeg");
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = typeof reader.result === "string" ? reader.result : "";
-      const base64 = result.includes(",") ? result.split(",")[1] : result;
-      setImageBase64(base64 || null);
-    };
-    reader.readAsDataURL(file);
+    try {
+      const compressed = await compressImageForAi(file);
+      setImageBase64(compressed.base64);
+      setImageMime(compressed.mime);
+    } catch {
+      setImageMime(file.type || "image/jpeg");
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = typeof reader.result === "string" ? reader.result : "";
+        const base64 = result.includes(",") ? result.split(",")[1] : result;
+        setImageBase64(base64 || null);
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
   const runPatientClinicalAi = async (

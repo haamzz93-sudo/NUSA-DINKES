@@ -12,6 +12,7 @@ import {
   AiUsageInfo,
   AiQuotaStrip,
   TbcWorkflowDisclaimer,
+  compressImageForAi,
 } from "@/components/tbc/XrayAnalysisReport";
 
 interface TbcResult {
@@ -76,7 +77,7 @@ export function SelfTbcCheck() {
     return () => clearTimeout(t);
   }, [cooldownSec]);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) {
@@ -85,18 +86,24 @@ export function SelfTbcCheck() {
     }
     setScanError(null);
     setPreviewUrl(URL.createObjectURL(file));
-    setImageMime(file.type || "image/jpeg");
     setShowXrayHeatmap(false);
     setResult(null);
     setAiNote(null);
     setSavedNotice(null);
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = typeof reader.result === "string" ? reader.result : "";
-      const b64 = dataUrl.includes(",") ? dataUrl.split(",")[1] : dataUrl;
-      setImageBase64(b64 || null);
-    };
-    reader.readAsDataURL(file);
+    try {
+      const compressed = await compressImageForAi(file);
+      setImageBase64(compressed.base64);
+      setImageMime(compressed.mime);
+    } catch {
+      setImageMime(file.type || "image/jpeg");
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = typeof reader.result === "string" ? reader.result : "";
+        const b64 = dataUrl.includes(",") ? dataUrl.split(",")[1] : dataUrl;
+        setImageBase64(b64 || null);
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
   const runClinicalAi = async (record: TbcResult, engine: "gemini" | "medgemma" = "gemini") => {
