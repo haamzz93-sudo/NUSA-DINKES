@@ -109,112 +109,123 @@ class TbcController extends Controller
             'batuk_2_minggu' => 'boolean',
             'demam_keringat_malam' => 'boolean',
             'berat_badan_turun' => 'boolean',
-            'preset_type' => 'nullable|in:normal,suspek,aktif',
             'preview_only' => 'boolean',
             'image_base64' => 'nullable|string',
             'image_mime' => 'nullable|string|max:50',
             'ai_clinical_analysis' => 'nullable|string|max:5000',
         ]);
 
-        $symptomScore = ($validated['batuk_2_minggu'] ?? false ? 1 : 0)
-            + ($validated['demam_keringat_malam'] ?? false ? 1 : 0)
-            + ($validated['berat_badan_turun'] ?? false ? 1 : 0);
+        if (empty($validated['image_base64']) && !$request->hasFile('xray_image')) {
+            return response()->json([
+                'message' => 'Foto rontgen (X-Ray) toraks wajib diunggah untuk analisis AI real (non-dummy).',
+            ], 422);
+        }
 
-        $preset = $validated['preset_type'] ?? ($symptomScore >= 2 ? 'aktif' : ($symptomScore === 1 ? 'suspek' : 'normal'));
-        $xrayDetail = $this->buildPresetXrayDetail($preset);
+        $b64Input = $validated['image_base64'] ?? null;
+        $mimeInput = $validated['image_mime'] ?? 'image/jpeg';
+        if (empty($b64Input) && $request->hasFile('xray_image')) {
+            $file = $request->file('xray_image');
+            $mimeInput = $file->getMimeType() ?: 'image/jpeg';
+            $b64Input = base64_encode(file_get_contents($file->getRealPath()));
+        }
+
+        $xrayDetail = [
+            'probabilitas' => ['tb_aktif' => 0, 'bekas_tb' => 0, 'normal' => 0],
+            'keparahan' => '-',
+            'tanda_radiologi' => [
+                'lokasi_lesi' => '-',
+                'infiltrat' => '-',
+                'kavitas' => '-',
+                'konsolidasi' => '-',
+                'efusi_pleura' => '-',
+                'fibrosis_kalsifikasi' => '-',
+                'milier' => '-',
+            ],
+            'kesimpulan_klinis' => '',
+            'heatmap_zones' => [],
+        ];
         if (!empty($validated['ai_clinical_analysis'])) {
             $xrayDetail['ai_clinical_analysis'] = $validated['ai_clinical_analysis'];
         }
 
-        if ($preset === 'aktif') {
-            $result = 'Indikasi TB Paru Aktif';
-            $confidence = 91;
-            $findings = [
-                'Lokasi Lesi: Apeks / puncak paru kanan (lobus superior)',
-                'Infiltrat & Kavitas: Tampak bercak infiltrat dengan rongga kavitas dini berdinding tipis',
-                'Efusi Pleura & Milier: Sinus kostofrenikus tajam, tidak tampak efusi maupun pola milier',
-                'Kesimpulan: Mendukung TBC Paru Aktif (Keparahan: Moderat)',
-            ];
-            $recommendation = 'Segera rujuk pemeriksaan TCM (GeneXpert) & BTA Sputum 2x, mulai tata laksana OAT jika terkonfirmasi, serta pelacakan kontak serumah (Klaster 4).';
-        } elseif ($preset === 'suspek') {
-            $result = 'Suspek TB Paru (Perlu Konfirmasi)';
-            $confidence = 76;
-            $findings = [
-                'Lokasi Lesi: Lapang atas-tengah paru kiri',
-                'Infiltrat: Bercak infiltrat minimal, belum tampak kavitas jelas',
-                'Efusi & Parut: Sinus kostofrenikus tajam (tanpa efusi), fibrosis minimal',
-                'Kesimpulan: Suspek TB Paru (Keparahan: Minimal), perlu konfirmasi bakteriologis',
-            ];
-            $recommendation = 'Lakukan pemeriksaan dahak TCM (Tes Cepat Molekuler) di Puskesmas Jiwan dan edukasi etika batuk / masker.';
-        } else {
-            $result = 'Normal';
-            $confidence = 95;
-            $findings = [
-                'Lokasi Lesi: Lapang paru kanan dan kiri bersih',
-                'Infiltrat / Kavitas / Konsolidasi: Tidak ditemukan kelainan parenkim paru',
-                'Efusi Pleura & Parut: Cor dan sinus kostofrenikus dalam batas normal',
-                'Kesimpulan: Foto Toraks Normal (Tidak tampak tanda TBC aktif maupun lama)',
-            ];
-            $recommendation = 'Tidak ditemukan indikasi TB Paru pada foto toraks. Lanjutkan edukasi PHBS dan kontrol bila batuk menetap > 14 hari.';
+        $visionPrompt = "Anda adalah asisten AI radiologi toraks Kemenkes RI yang membantu dokter paru membaca foto X-Ray TBC.\n"
+            . "LANGKAH 1 (VALIDASI CITRA WAJIB): Periksa terlebih dahulu apakah gambar ini benar-benar foto rontgen (X-Ray) toraks/dada/paru-paru manusia.\n"
+            . "Jika gambar BUKAN foto rontgen toraks (misalnya poster, teks pengumuman, foto wajah/orang, pemandangan, objek lain, atau gambar tidak valid), WAJIB balas JSON dengan:\n"
+            . "{\"is_chest_xray\":false,\"toraks_result\":\"Bukan Foto Rontgen Toraks\",\"ai_confidence\":0,\"ai_findings\":[\"Gambar yang diunggah bukan merupakan foto rontgen (X-Ray) toraks/paru-paru\",\"Pembacaan 7 parameter radiologi paru tidak dapat dilakukan\"],\"recommendation\":\"Mohon unggah ulang foto rontgen (X-Ray) toraks PA/AP yang valid.\",\"probabilitas\":{\"tb_aktif\":0,\"bekas_tb\":0,\"normal\":0},\"keparahan\":\"Tidak Valid\",\"tanda_radiologi\":{\"lokasi_lesi\":\"Tidak valid (bukan foto rontgen toraks)\",\"infiltrat\":\"Tidak dapat dinilai\",\"kavitas\":\"Tidak dapat dinilai\",\"konsolidasi\":\"Tidak dapat dinilai\",\"efusi_pleura\":\"Tidak dapat dinilai\",\"fibrosis_kalsifikasi\":\"Tidak dapat dinilai\",\"milier\":\"Tidak dapat dinilai\"},\"kesimpulan_klinis\":\"Foto yang diunggah bukan foto rontgen (X-Ray) paru-paru/toraks, sehingga tidak dapat dianalisis untuk skrining TBC.\",\"heatmap_zones\":[]}\n\n"
+            . "LANGKAH 2: Jika gambar BENAR-BENAR foto rontgen toraks, analisis citra X-Ray toraks ini bersama skor gejala klinis pasien (Batuk>=2 minggu: "
+            . (($validated['batuk_2_minggu'] ?? false) ? 'Ya' : 'Tidak')
+            . ", Demam/Keringat Malam: " . (($validated['demam_keringat_malam'] ?? false) ? 'Ya' : 'Tidak')
+            . ", Berat Badan Turun: " . (($validated['berat_badan_turun'] ?? false) ? 'Ya' : 'Tidak')
+            . ").\n"
+            . "Evaluasi 7 tanda khas dokter paru: Lokasi Lesi, Infiltrat, Kavitas, Konsolidasi, Efusi Pleura, Fibrosis/Kalsifikasi (bekas TBC), dan Milier.\n"
+            . "Balas HANYA JSON valid tanpa markdown dengan struktur persis:\n"
+            . "{\"is_chest_xray\":true,\"toraks_result\":\"Indikasi TB Paru Aktif|Suspek TB Paru (Perlu Konfirmasi)|Normal\",\"ai_confidence\":integer 60-98,\"ai_findings\":[\"temuan 1\",\"temuan 2\",\"temuan 3\",\"temuan 4\"],\"recommendation\":\"rekomendasi tatalaksana Kemenkes singkat\",\"probabilitas\":{\"tb_aktif\":int,\"bekas_tb\":int,\"normal\":int},\"keparahan\":\"Minimal|Moderat|Luas|Milier|Normal\",\"tanda_radiologi\":{\"lokasi_lesi\":\"...\",\"infiltrat\":\"...\",\"kavitas\":\"...\",\"konsolidasi\":\"...\",\"efusi_pleura\":\"...\",\"fibrosis_kalsifikasi\":\"...\",\"milier\":\"...\"},\"kesimpulan_klinis\":\"kesimpulan singkat gaya dokter paru\",\"heatmap_zones\":[{\"x\":37,\"y\":30,\"radius\":22,\"severity\":\"aktif\",\"label\":\"Apeks Kanan\"}]}";
+
+        $aiEngineUsed = null;
+        $parsed = null;
+        $rawJson = $this->callGemini($visionPrompt, $b64Input, $mimeInput);
+        if ($rawJson) {
+            $clean = preg_replace('/^```(?:json)?\s*|\s*```$/m', '', trim($rawJson));
+            $decoded = json_decode((string) $clean, true);
+            if (!is_array($decoded) && preg_match('/\{.*\}/s', (string) $clean, $m)) {
+                $decoded = json_decode($m[0], true);
+            }
+            if (is_array($decoded) && !empty($decoded['toraks_result'])) {
+                $parsed = $decoded;
+                $aiEngineUsed = 'gemini-vision';
+            }
         }
 
-        $aiEngineUsed = 'rule_preset';
-        if (!empty($validated['image_base64'])) {
-            $visionPrompt = "Anda adalah asisten AI radiologi toraks Kemenkes RI yang membantu dokter paru membaca foto X-Ray TBC.\n"
-                . "LANGKAH 1 (VALIDASI CITRA WAJIB): Periksa terlebih dahulu apakah gambar ini benar-benar foto rontgen (X-Ray) toraks/dada/paru-paru manusia.\n"
-                . "Jika gambar BUKAN foto rontgen toraks (misalnya poster, teks pengumuman, foto wajah/orang, pemandangan, objek lain, atau gambar tidak valid), WAJIB balas JSON dengan:\n"
-                . "{\"is_chest_xray\":false,\"toraks_result\":\"Bukan Foto Rontgen Toraks\",\"ai_confidence\":0,\"ai_findings\":[\"Gambar yang diunggah bukan merupakan foto rontgen (X-Ray) toraks/paru-paru\",\"Pembacaan 7 parameter radiologi paru tidak dapat dilakukan\"],\"recommendation\":\"Mohon unggah ulang foto rontgen (X-Ray) toraks PA/AP yang valid.\",\"probabilitas\":{\"tb_aktif\":0,\"bekas_tb\":0,\"normal\":0},\"keparahan\":\"Tidak Valid\",\"tanda_radiologi\":{\"lokasi_lesi\":\"Tidak valid (bukan foto rontgen toraks)\",\"infiltrat\":\"Tidak dapat dinilai\",\"kavitas\":\"Tidak dapat dinilai\",\"konsolidasi\":\"Tidak dapat dinilai\",\"efusi_pleura\":\"Tidak dapat dinilai\",\"fibrosis_kalsifikasi\":\"Tidak dapat dinilai\",\"milier\":\"Tidak dapat dinilai\"},\"kesimpulan_klinis\":\"Foto yang diunggah bukan foto rontgen (X-Ray) paru-paru/toraks, sehingga tidak dapat dianalisis untuk skrining TBC.\",\"heatmap_zones\":[]}\n\n"
-                . "LANGKAH 2: Jika gambar BENAR-BENAR foto rontgen toraks, analisis citra X-Ray toraks ini bersama skor gejala klinis pasien (Batuk>=2 minggu: "
-                . (($validated['batuk_2_minggu'] ?? false) ? 'Ya' : 'Tidak')
-                . ", Demam/Keringat Malam: " . (($validated['demam_keringat_malam'] ?? false) ? 'Ya' : 'Tidak')
-                . ", Berat Badan Turun: " . (($validated['berat_badan_turun'] ?? false) ? 'Ya' : 'Tidak')
-                . ").\n"
-                . "Evaluasi 7 tanda khas dokter paru: Lokasi Lesi, Infiltrat, Kavitas, Konsolidasi, Efusi Pleura, Fibrosis/Kalsifikasi (bekas TBC), dan Milier.\n"
-                . "Balas HANYA JSON valid tanpa markdown dengan struktur persis:\n"
-                . "{\"is_chest_xray\":true,\"toraks_result\":\"Indikasi TB Paru Aktif|Suspek TB Paru (Perlu Konfirmasi)|Normal\",\"ai_confidence\":integer 60-98,\"ai_findings\":[\"temuan 1\",\"temuan 2\",\"temuan 3\",\"temuan 4\"],\"recommendation\":\"rekomendasi tatalaksana Kemenkes singkat\",\"probabilitas\":{\"tb_aktif\":int,\"bekas_tb\":int,\"normal\":int},\"keparahan\":\"Minimal|Moderat|Luas|Milier|Normal\",\"tanda_radiologi\":{\"lokasi_lesi\":\"...\",\"infiltrat\":\"...\",\"kavitas\":\"...\",\"konsolidasi\":\"...\",\"efusi_pleura\":\"...\",\"fibrosis_kalsifikasi\":\"...\",\"milier\":\"...\"},\"kesimpulan_klinis\":\"kesimpulan singkat gaya dokter paru\",\"heatmap_zones\":[{\"x\":37,\"y\":30,\"radius\":22,\"severity\":\"aktif\",\"label\":\"Apeks Kanan\"}]}";
-            $rawJson = $this->callGemini(
-                $visionPrompt,
-                $validated['image_base64'],
-                $validated['image_mime'] ?? 'image/jpeg'
-            );
-            if ($rawJson) {
-                $clean = preg_replace('/^```json\s*|\s*```$/m', '', trim($rawJson));
-                $parsed = json_decode((string) $clean, true);
-                if (is_array($parsed) && !empty($parsed['toraks_result'])) {
-                    $result = (string) $parsed['toraks_result'];
-                    $confidence = (int) ($parsed['ai_confidence'] ?? $confidence);
-                    if (!empty($parsed['ai_findings']) && is_array($parsed['ai_findings'])) {
-                        $findings = array_slice(array_map('strval', $parsed['ai_findings']), 0, 5);
-                    }
-                    if (!empty($parsed['recommendation'])) {
-                        $recommendation = (string) $parsed['recommendation'];
-                    }
-                    if (!empty($parsed['probabilitas']) && is_array($parsed['probabilitas'])) {
-                        $xrayDetail['probabilitas'] = [
-                            'tb_aktif' => (int) ($parsed['probabilitas']['tb_aktif'] ?? $xrayDetail['probabilitas']['tb_aktif']),
-                            'bekas_tb' => (int) ($parsed['probabilitas']['bekas_tb'] ?? $xrayDetail['probabilitas']['bekas_tb']),
-                            'normal' => (int) ($parsed['probabilitas']['normal'] ?? $xrayDetail['probabilitas']['normal']),
-                        ];
-                    }
-                    if (!empty($parsed['keparahan'])) {
-                        $xrayDetail['keparahan'] = (string) $parsed['keparahan'];
-                    }
-                    if (!empty($parsed['tanda_radiologi']) && is_array($parsed['tanda_radiologi'])) {
-                        foreach (array_keys($xrayDetail['tanda_radiologi']) as $key) {
-                            if (!empty($parsed['tanda_radiologi'][$key])) {
-                                $xrayDetail['tanda_radiologi'][$key] = (string) $parsed['tanda_radiologi'][$key];
-                            }
-                        }
-                    }
-                    if (!empty($parsed['kesimpulan_klinis'])) {
-                        $xrayDetail['kesimpulan_klinis'] = (string) $parsed['kesimpulan_klinis'];
-                    }
-                    if (isset($parsed['heatmap_zones']) && is_array($parsed['heatmap_zones'])) {
-                        $xrayDetail['heatmap_zones'] = array_slice($parsed['heatmap_zones'], 0, 4);
-                    }
-                    $aiEngineUsed = 'gemini-3.5-flash-lite-vision';
+        if (!$parsed) {
+            $mgRes = $medGemma->runClinicalAgent($visionPrompt, $b64Input, $mimeInput, 'TBC Scan Toraks');
+            $mgText = trim((string) ($mgRes['answer'] ?? ''));
+            if ($mgText !== '') {
+                $clean = preg_replace('/^```(?:json)?\s*|\s*```$/m', '', $mgText);
+                $decoded = json_decode((string) $clean, true);
+                if (!is_array($decoded) && preg_match('/\{.*\}/s', (string) $clean, $m)) {
+                    $decoded = json_decode($m[0], true);
+                }
+                if (is_array($decoded) && !empty($decoded['toraks_result'])) {
+                    $parsed = $decoded;
+                    $aiEngineUsed = ($mgRes['provider'] ?? 'ollama') . ':' . ($mgRes['model'] ?? 'medgemma2');
                 }
             }
+        }
+
+        if (!$parsed) {
+            return response()->json([
+                'message' => 'Layanan AI Vision (Gemini & MedGemma 2) sedang sibuk atau tidak merespons. Silakan coba beberapa saat lagi (tanpa fallback dummy).',
+            ], 503);
+        }
+
+        $result = (string) $parsed['toraks_result'];
+        $confidence = (int) ($parsed['ai_confidence'] ?? 0);
+        $findings = !empty($parsed['ai_findings']) && is_array($parsed['ai_findings'])
+            ? array_slice(array_map('strval', $parsed['ai_findings']), 0, 5)
+            : [];
+        $recommendation = (string) ($parsed['recommendation'] ?? '');
+        if (!empty($parsed['probabilitas']) && is_array($parsed['probabilitas'])) {
+            $xrayDetail['probabilitas'] = [
+                'tb_aktif' => (int) ($parsed['probabilitas']['tb_aktif'] ?? 0),
+                'bekas_tb' => (int) ($parsed['probabilitas']['bekas_tb'] ?? 0),
+                'normal' => (int) ($parsed['probabilitas']['normal'] ?? 0),
+            ];
+        }
+        if (!empty($parsed['keparahan'])) {
+            $xrayDetail['keparahan'] = (string) $parsed['keparahan'];
+        }
+        if (!empty($parsed['tanda_radiologi']) && is_array($parsed['tanda_radiologi'])) {
+            foreach (array_keys($xrayDetail['tanda_radiologi']) as $key) {
+                if (!empty($parsed['tanda_radiologi'][$key])) {
+                    $xrayDetail['tanda_radiologi'][$key] = (string) $parsed['tanda_radiologi'][$key];
+                }
+            }
+        }
+        if (!empty($parsed['kesimpulan_klinis'])) {
+            $xrayDetail['kesimpulan_klinis'] = (string) $parsed['kesimpulan_klinis'];
+        }
+        if (isset($parsed['heatmap_zones']) && is_array($parsed['heatmap_zones'])) {
+            $xrayDetail['heatmap_zones'] = array_slice($parsed['heatmap_zones'], 0, 4);
         }
 
         if (!empty($validated['preview_only'])) {
@@ -299,7 +310,7 @@ class TbcController extends Controller
         ], 201);
     }
 
-    public function analyzeCluster(Request $request): JsonResponse
+    public function analyzeCluster(Request $request, MedGemmaService $medGemma): JsonResponse
     {
         $validated = $request->validate([
             'prompt' => 'required|string|max:4000',
@@ -308,18 +319,23 @@ class TbcController extends Controller
         $geminiText = $this->callGemini($validated['prompt']);
         if ($geminiText !== null) {
             return response()->json([
-                'provider' => 'gemini-3.5-flash-lite',
+                'provider' => 'gemini',
                 'analysis' => $geminiText,
             ]);
         }
 
-        $hasKey = !empty(env('GEMINI_API_KEY'));
+        $mgRes = $medGemma->runClinicalAgent($validated['prompt'], null, 'image/jpeg', 'Analisis Klinis TBC');
+        if (($mgRes['ok'] ?? false) && !empty($mgRes['answer'])) {
+            return response()->json([
+                'provider' => ($mgRes['provider'] ?? 'ollama') . ':' . ($mgRes['model'] ?? 'medgemma2'),
+                'analysis' => $mgRes['answer'],
+            ]);
+        }
+
         return response()->json([
-            'provider' => $hasKey ? 'gemini' : 'fallback',
-            'analysis' => $hasKey
-                ? 'Gemini AI sedang sibuk atau mencapai batas permintaan. Sementara ini gunakan prioritas pelacakan kontak serumah (Klaster 4) pada desa dengan beban kasus tertinggi, rujuk suspek ke pemeriksaan TCM (GeneXpert) Puskesmas Jiwan, dan jadwalkan edukasi etika batuk.'
-                : 'GEMINI_API_KEY belum diisi di .env. Sementara ini gunakan prioritas pelacakan kontak serumah (Klaster 4) pada desa dengan beban kasus tertinggi, rujuk suspek ke pemeriksaan TCM (GeneXpert) Puskesmas Jiwan, dan jadwalkan edukasi etika batuk.',
-        ]);
+            'provider' => 'unavailable',
+            'analysis' => 'Layanan Gemini AI & MedGemma 2 sedang sibuk atau mencapai batas permintaan. Silakan coba klik ulang beberapa saat lagi.',
+        ], 503);
     }
 
     public function medgemmaOpinion(Request $request, MedGemmaService $medGemma): JsonResponse
@@ -527,19 +543,25 @@ class TbcController extends Controller
             ];
         }
 
-        try {
-            $response = Http::withoutVerifying()->timeout(25)->post(
-                "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={$apiKey}",
-                [
-                    'contents' => [['parts' => $parts]],
-                ]
-            );
+        $models = ['gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash'];
+        foreach ($models as $model) {
+            try {
+                $response = Http::withoutVerifying()->timeout(30)->post(
+                    "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}",
+                    [
+                        'contents' => [['parts' => $parts]],
+                    ]
+                );
 
-            if ($response->successful()) {
-                return $response->json('candidates.0.content.parts.0.text');
+                if ($response->successful()) {
+                    $text = $response->json('candidates.0.content.parts.0.text');
+                    if (!empty($text)) {
+                        return $text;
+                    }
+                }
+            } catch (\Throwable $e) {
+                continue;
             }
-        } catch (\Throwable $e) {
-            return null;
         }
 
         return null;

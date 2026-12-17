@@ -110,7 +110,7 @@ export default function TbcScanToraksPage() {
   const [batuk, setBatuk] = useState(true);
   const [demam, setDemam] = useState(true);
   const [bbTurun, setBbTurun] = useState(false);
-  const [presetType, setPresetType] = useState<"normal" | "suspek" | "aktif">("aktif");
+  const [scanError, setScanError] = useState<string | null>(null);
 
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [latestResult, setLatestResult] = useState<TbcRecord | null>(null);
@@ -275,6 +275,11 @@ export default function TbcScanToraksPage() {
 
   const handleAnalyzeToraks = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!imageBase64) {
+      setScanError("Wajib mengunggah foto rontgen (X-Ray) toraks asli terlebih dahulu.");
+      return;
+    }
+    setScanError(null);
     setIsAnalyzing(true);
     setLatestResult(null);
     setShowXrayHeatmap(false);
@@ -285,7 +290,7 @@ export default function TbcScanToraksPage() {
     setDoctorNotes("");
     setDoctorCorrectedResult("");
 
-    const res = await fetchApi<{ data: TbcRecord }>("/tbc/scan-toraks", {
+    const res = await fetchApi<{ data?: TbcRecord; message?: string }>("/tbc/scan-toraks", {
       method: "POST",
       body: JSON.stringify({
         nik,
@@ -296,9 +301,9 @@ export default function TbcScanToraksPage() {
         batuk_2_minggu: batuk,
         demam_keringat_malam: demam,
         berat_badan_turun: bbTurun,
-        preset_type: presetType,
         preview_only: true,
-        ...(imageBase64 ? { image_base64: imageBase64, image_mime: imageMime } : {}),
+        image_base64: imageBase64,
+        image_mime: imageMime,
       }),
     });
 
@@ -307,11 +312,13 @@ export default function TbcScanToraksPage() {
       setLatestResult(res.data);
       setShowXrayHeatmap(true);
       runPatientClinicalAi(res.data, "gemini");
+    } else {
+      setScanError(res?.message || "Gagal menganalisis foto X-Ray. Silakan coba lagi.");
     }
   };
 
   const handleSaveToraksResult = async () => {
-    if (!latestResult || isSavingResult || isSavedResult) return;
+    if (!latestResult || isSavingResult || isSavedResult || !imageBase64) return;
     setIsSavingResult(true);
     const res = await fetchApi<{ data: TbcRecord }>("/tbc/scan-toraks", {
       method: "POST",
@@ -324,10 +331,10 @@ export default function TbcScanToraksPage() {
         batuk_2_minggu: batuk,
         demam_keringat_malam: demam,
         berat_badan_turun: bbTurun,
-        preset_type: presetType,
         preview_only: false,
         ...(patientAiAdvice ? { ai_clinical_analysis: patientAiAdvice } : {}),
-        ...(imageBase64 ? { image_base64: imageBase64, image_mime: imageMime } : {}),
+        image_base64: imageBase64,
+        image_mime: imageMime,
       }),
     });
     setIsSavingResult(false);
@@ -357,7 +364,6 @@ export default function TbcScanToraksPage() {
           batuk_2_minggu: batuk,
           demam_keringat_malam: demam,
           berat_badan_turun: bbTurun,
-          preset_type: presetType,
           preview_only: false,
           ...(imageBase64 ? { image_base64: imageBase64, image_mime: imageMime } : {}),
         }),
@@ -610,8 +616,8 @@ export default function TbcScanToraksPage() {
                 <p className="text-xs font-semibold text-slate-200">Area Citra Foto Toraks (PA / AP)</p>
                 <p className="text-[11px] text-slate-400">
                   {isDokterParu
-                    ? "Pilih pasien di antrean atas untuk melihat foto X-Ray (jika tersedia) atau analisis radiologi."
-                    : 'Klik "Upload X-Ray Toraks" atau pilih simulasi skenario radiologi di bawah'}
+                    ? "Pilih pasien di antrean atas untuk melihat foto X-Ray dan analisis radiologi."
+                    : 'Klik "Upload X-Ray Toraks" untuk mengunggah foto rontgen toraks asli (PA / AP)'}
                 </p>
               </div>
             )}
@@ -728,35 +734,6 @@ export default function TbcScanToraksPage() {
             )
           ) : (
             <>
-              {/* Preset Radiologi */}
-              <div>
-                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Mode Pembacaan / Simulasi Citra Toraks:
-                </label>
-            <div className="grid grid-cols-3 gap-2">
-              {(
-                [
-                  { id: "normal", label: "Paru Normal" },
-                  { id: "suspek", label: "Suspek Infiltrat" },
-                  { id: "aktif", label: "TB Paru Aktif" },
-                ] as const
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setPresetType(opt.id)}
-                  className={`py-2 px-2 rounded-xl text-[11px] font-bold border transition-all ${
-                    presetType === opt.id
-                      ? "bg-sky-600 text-white border-sky-300"
-                      : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
           {/* Patient Inputs */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div>
@@ -830,6 +807,13 @@ export default function TbcScanToraksPage() {
               </label>
             </div>
           </div>
+
+          {scanError && (
+            <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-xs font-semibold flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>{scanError}</span>
+            </div>
+          )}
 
           <button
             type="submit"

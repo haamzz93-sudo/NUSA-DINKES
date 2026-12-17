@@ -48,7 +48,7 @@ export function SelfTbcCheck() {
   const [batuk, setBatuk] = useState(false);
   const [demam, setDemam] = useState(false);
   const [bbTurun, setBbTurun] = useState(false);
-  const [presetType, setPresetType] = useState<"normal" | "suspek" | "aktif">("suspek");
+  const [scanError, setScanError] = useState<string | null>(null);
 
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -134,13 +134,18 @@ export function SelfTbcCheck() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!patientName.trim()) return;
+    if (!imageBase64) {
+      setScanError("Wajib mengunggah foto rontgen (X-Ray) toraks asli terlebih dahulu.");
+      return;
+    }
+    setScanError(null);
     setIsAnalyzing(true);
     setResult(null);
     setAiNote(null);
     setSavedNotice(null);
     setShowXrayHeatmap(false);
 
-    const res = await fetchApi<{ data: TbcResult }>("/tbc/scan-toraks", {
+    const res = await fetchApi<{ data?: TbcResult; message?: string }>("/tbc/scan-toraks", {
       method: "POST",
       body: JSON.stringify({
         nik: nik || null,
@@ -149,9 +154,9 @@ export function SelfTbcCheck() {
         batuk_2_minggu: batuk,
         demam_keringat_malam: demam,
         berat_badan_turun: bbTurun,
-        preset_type: presetType,
         preview_only: true,
-        ...(imageBase64 ? { image_base64: imageBase64, image_mime: imageMime } : {}),
+        image_base64: imageBase64,
+        image_mime: imageMime,
       }),
     });
 
@@ -160,11 +165,13 @@ export function SelfTbcCheck() {
       setResult(res.data);
       setShowXrayHeatmap(true);
       runClinicalAi(res.data);
+    } else {
+      setScanError(res?.message || "Gagal menganalisis foto toraks. Pastikan koneksi AI aktif.");
     }
   };
 
   const handleSaveToQueue = async () => {
-    if (!result || !patientName.trim()) return;
+    if (!result || !patientName.trim() || !imageBase64) return;
     setIsSaving(true);
     const res = await fetchApi<{ data: TbcResult }>("/tbc/scan-toraks", {
       method: "POST",
@@ -175,9 +182,9 @@ export function SelfTbcCheck() {
         batuk_2_minggu: batuk,
         demam_keringat_malam: demam,
         berat_badan_turun: bbTurun,
-        preset_type: presetType,
         preview_only: false,
-        ...(imageBase64 ? { image_base64: imageBase64, image_mime: imageMime } : {}),
+        image_base64: imageBase64,
+        image_mime: imageMime,
       }),
     });
     setIsSaving(false);
@@ -319,24 +326,12 @@ export function SelfTbcCheck() {
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono"
               />
             </div>
-            <div>
+            <div className="sm:col-span-2">
               <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Kecamatan Domisili*</label>
               <CustomSelect
                 value={kecamatan}
                 onChange={(val) => setKecamatan(val)}
                 options={KECAMATAN_MADIUN.map((k) => ({ value: k, label: `Kec. ${k}` }))}
-              />
-            </div>
-            <div>
-              <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Simulasi Citra Toraks</label>
-              <CustomSelect
-                value={presetType}
-                onChange={(val) => setPresetType(val as "normal" | "suspek" | "aktif")}
-                options={[
-                  { value: "normal", label: "Paru Normal" },
-                  { value: "suspek", label: "Suspek Infiltrat Minimal" },
-                  { value: "aktif", label: "Indikasi TB Paru Aktif" },
-                ]}
               />
             </div>
           </div>
@@ -358,6 +353,13 @@ export function SelfTbcCheck() {
               </label>
             </div>
           </div>
+
+          {scanError && (
+            <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-xs font-semibold flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>{scanError}</span>
+            </div>
+          )}
 
           <button
             type="submit"
