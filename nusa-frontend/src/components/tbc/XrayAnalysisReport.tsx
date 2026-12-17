@@ -1,7 +1,24 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { CheckCircle2, Activity, ShieldAlert, Info, ZoomIn, ZoomOut, RotateCcw, X, Flame } from "lucide-react";
+import { CheckCircle2, Activity, ShieldAlert, Info, ZoomIn, ZoomOut, RotateCcw, X, Flame, Cpu, Clock, HelpCircle } from "lucide-react";
+
+export interface AiUsageInfo {
+  engine?: string;
+  model?: string;
+  prompt_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  scans_today: number;
+  total_tokens_today: number;
+  limits?: {
+    tier: string;
+    rpm: number;
+    rpd: number;
+    cooldown_seconds: number;
+    max_image_mb: number;
+  };
+}
 
 export interface HeatmapZone {
   x: number;
@@ -355,6 +372,85 @@ export function XrayZoomModal({
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+export function AiQuotaStrip({
+  aiUsage,
+  cooldownSec,
+}: {
+  aiUsage: AiUsageInfo | null;
+  cooldownSec: number;
+}) {
+  const rpm = aiUsage?.limits?.rpm ?? 15;
+  const rpd = aiUsage?.limits?.rpd ?? 250;
+  const maxMb = aiUsage?.limits?.max_image_mb ?? 5;
+  const cooldown = aiUsage?.limits?.cooldown_seconds ?? 10;
+
+  return (
+    <div className="p-2.5 rounded-xl bg-slate-50/90 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700/80 text-[11px] space-y-1">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-200">
+          <Cpu className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+          <span>Kuota &amp; Token AI ({aiUsage?.limits?.tier || "Gemini Free Tier"})</span>
+        </span>
+        {cooldownSec > 0 ? (
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 font-mono font-bold text-[10px]">
+            <Clock className="w-3 h-3" />
+            Jeda antrean: {cooldownSec} dtk
+          </span>
+        ) : (
+          <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 font-bold text-[10px]">
+            Siap Scan
+          </span>
+        )}
+      </div>
+
+      {aiUsage ? (
+        <p className="font-mono text-[10px] text-slate-600 dark:text-slate-300">
+          Scan ini: <strong>{aiUsage.total_tokens.toLocaleString("id-ID")}</strong> token (Prompt {aiUsage.prompt_tokens} + Output {aiUsage.output_tokens}) • Total hari ini:{" "}
+          <strong>{aiUsage.scans_today}/{rpd}</strong> scan ({aiUsage.total_tokens_today.toLocaleString("id-ID")} token)
+        </p>
+      ) : (
+        <p className="text-[10px] text-slate-600 dark:text-slate-400">
+          Batas sistem: maks <strong>{rpm} scan/menit</strong>, <strong>{rpd} scan/hari</strong>, jeda otomatis <strong>{cooldown} detik</strong> antar scan, ukuran foto maks <strong>{maxMb} MB</strong> (JPG/PNG).
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function TbcWorkflowDisclaimer() {
+  return (
+    <div className="p-4 rounded-2xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/60 space-y-2.5 text-xs">
+      <div className="flex items-center gap-2 font-bold text-sky-900 dark:text-sky-200">
+        <HelpCircle className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
+        <span>Cara Kerja AI &amp; Disclaimer Medis (Untuk Pengunjung / Pasien)</span>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-[11px] text-slate-700 dark:text-slate-300">
+        <div className="p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-sky-100 dark:border-slate-800">
+          <p className="font-bold text-slate-900 dark:text-white">1. Cek Keaslian Foto Rontgen</p>
+          <p className="mt-0.5 leading-relaxed">
+            Saat foto diunggah, AI memeriksa apakah gambar benar-benar foto rontgen dada (PA/AP). Foto bukan rontgen (poster, wajah, logo) otomatis ditolak.
+          </p>
+        </div>
+        <div className="p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-sky-100 dark:border-slate-800">
+          <p className="font-bold text-slate-900 dark:text-white">2. Pembacaan 7 Parameter Paru</p>
+          <p className="mt-0.5 leading-relaxed">
+            AI Gemini Vision &amp; MedGemma 2 membaca bercak (infiltrat), rongga (kavitas), dan gejala klinis, lalu menandai area fokus dengan Heatmap Grad-CAM.
+          </p>
+        </div>
+        <div className="p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-sky-100 dark:border-slate-800">
+          <p className="font-bold text-slate-900 dark:text-white">3. Verifikasi Dokter &amp; Peta GIS</p>
+          <p className="mt-0.5 leading-relaxed">
+            Hasil scan masuk ke antrean Dokter Spesialis Paru RS untuk diverifikasi (<em>Sesuai / Belum Sesuai</em>) sebelum dipetakan ke Peta Sebaran TBC Kab. Madiun.
+          </p>
+        </div>
+      </div>
+      <p className="text-[11px] text-amber-900 dark:text-amber-200 bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 rounded-xl px-3 py-2 leading-relaxed">
+        <strong>Disclaimer Medis:</strong> Hasil AI ini berfungsi sebagai <strong>alat bantu skrining awal</strong>, bukan diagnosis medis final. Kepastian diagnosis TBC dan pemberian obat (OAT) tetap ditentukan oleh Dokter &amp; pemeriksaan dahak TCM (GeneXpert) di Puskesmas/RS.
+      </p>
     </div>
   );
 }

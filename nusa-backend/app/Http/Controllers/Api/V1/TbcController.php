@@ -10,6 +10,7 @@ use App\Services\MedGemmaService;
 use App\Services\SatuSehatService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 
@@ -163,7 +164,8 @@ class TbcController extends Controller
 
         $aiEngineUsed = null;
         $parsed = null;
-        $rawJson = $this->callGemini($visionPrompt, $b64Input, $mimeInput);
+        $geminiRes = $this->callGeminiWithMeta($visionPrompt, $b64Input, $mimeInput);
+        $rawJson = $geminiRes['text'] ?? null;
         if ($rawJson) {
             $clean = preg_replace('/^```(?:json)?\s*|\s*```$/m', '', trim($rawJson));
             $decoded = json_decode((string) $clean, true);
@@ -172,7 +174,7 @@ class TbcController extends Controller
             }
             if (is_array($decoded) && !empty($decoded['toraks_result'])) {
                 $parsed = $decoded;
-                $aiEngineUsed = 'gemini-vision';
+                $aiEngineUsed = 'gemini-vision (' . ($geminiRes['model'] ?? 'gemini-3.5-flash-lite') . ')';
             }
         }
 
@@ -228,10 +230,13 @@ class TbcController extends Controller
             $xrayDetail['heatmap_zones'] = array_slice($parsed['heatmap_zones'], 0, 4);
         }
 
+        $aiUsage = $this->recordAndBuildAiUsage($geminiRes, $aiEngineUsed);
+
         if (!empty($validated['preview_only'])) {
             return response()->json([
                 'preview' => true,
                 'message' => 'Pratinjau hasil analisis AI siap. Klik Simpan Hasil jika ingin menyimpan ke NUSA & SATUSEHAT.',
+                'ai_usage' => $aiUsage,
                 'data' => [
                     'id' => 0,
                     'nik' => $validated['nik'] ?? null,
@@ -306,6 +311,7 @@ class TbcController extends Controller
             'message' => 'Analisis foto toraks TBC selesai & tersimpan ke sistem Dinas Kesehatan.',
             'satusehat' => $syncResult,
             'medgemma' => $medgemmaResult,
+            'ai_usage' => $aiUsage,
             'data' => $fresh,
         ], 201);
     }
@@ -528,9 +534,15 @@ class TbcController extends Controller
 
     private function callGemini(string $prompt, ?string $base64Image = null, ?string $mimeType = null): ?string
     {
+        $res = $this->callGeminiWithMeta($prompt, $base64Image, $mimeType);
+        return $res['text'] ?? null;
+    }
+
+    private function callGeminiWithMeta(string $prompt, ?string $base64Image = null, ?string $mimeType = null): array
+    {
         $apiKey = env('GEMINI_API_KEY');
         if (empty($apiKey)) {
-            return null;
+            return [];
         }
 
         $parts = [['text' => $prompt]];
@@ -545,25 +557,76 @@ class TbcController extends Controller
 
         $models = ['gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash'];
         foreach ($models as $model) {
-            try {
-                $response = Http::withoutVerifying()->timeout(30)->post(
-                    "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}",
-                    [
-                        'contents' => [['parts' => $parts]],
-                    ]
-                );
+            $attempts = $model === 'gemini-3.5-flash-lite' ? 2 : 1;
+            for ($attempt = 1; $attempt <= $attempts; $attempt++) {
+                try {
+                    $response = Http::withoutVerifying()->timeout(30)->post(
+                        "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}",
+                        [
+                            'contents' => [['parts' => $parts]],
+                        ]
+                    );
 
-                if ($response->successful()) {
-                    $text = $response->json('candidates.0.content.parts.0.text');
-                    if (!empty($text)) {
-                        return $text;
+                    if ($response->successful()) {
+                        $text = $response->json('candidates.0.content.parts.0.text');
+                        if (!empty($text)) {
+                            $meta = $response->json('usageMetadata') ?? [];
+                            return [
+                                'text' => $text,
+                                'model' => $model,
+                                'usage' => [
+                                    'prompt_tokens' => (int) ($meta['promptTokenCount'] ?? 0),
+                                    'output_tokens' => (int) ($meta['candidatesTokenCount'] ?? 0),
+                                    'total_tokens' => (int) ($meta['totalTokenCount'] ?? 0),
+                                ],
+                            ];
+                        }
                     }
+
+                    if (in_array($response->status(), [429, 503], true) && $attempt < $attempts) {
+                        sleep(2);
+                        continue;
+                    }
+                    break;
+                } catch (\Throwable $e) {
+                    if ($attempt < $attempts) {
+                        sleep(1);
+                        continue;
+                    }
+                    break;
                 }
-            } catch (\Throwable $e) {
-                continue;
             }
         }
 
-        return null;
+        return [];
+    }
+
+    private function recordAndBuildAiUsage(array $geminiRes, ?string $engineUsed): array
+    {
+        $usage = $geminiRes['usage'] ?? ['prompt_tokens' => 0, 'output_tokens' => 0, 'total_tokens' => 0];
+        $dateKey = 'tbc_ai_usage_' . date('Y-m-d');
+        $daily = Cache::get($dateKey, ['scans' => 0, 'prompt_tokens' => 0, 'output_tokens' => 0, 'total_tokens' => 0]);
+        $daily['scans'] = (int) ($daily['scans'] ?? 0) + 1;
+        $daily['prompt_tokens'] = (int) ($daily['prompt_tokens'] ?? 0) + (int) ($usage['prompt_tokens'] ?? 0);
+        $daily['output_tokens'] = (int) ($daily['output_tokens'] ?? 0) + (int) ($usage['output_tokens'] ?? 0);
+        $daily['total_tokens'] = (int) ($daily['total_tokens'] ?? 0) + (int) ($usage['total_tokens'] ?? 0);
+        Cache::put($dateKey, $daily, now()->endOfDay());
+
+        return [
+            'engine' => $engineUsed ?: 'medgemma2',
+            'model' => $geminiRes['model'] ?? 'medgemma2',
+            'prompt_tokens' => (int) ($usage['prompt_tokens'] ?? 0),
+            'output_tokens' => (int) ($usage['output_tokens'] ?? 0),
+            'total_tokens' => (int) ($usage['total_tokens'] ?? 0),
+            'scans_today' => $daily['scans'],
+            'total_tokens_today' => $daily['total_tokens'],
+            'limits' => [
+                'tier' => 'Gemini Free Tier',
+                'rpm' => 15,
+                'rpd' => 250,
+                'cooldown_seconds' => 10,
+                'max_image_mb' => 5,
+            ],
+        ];
     }
 }

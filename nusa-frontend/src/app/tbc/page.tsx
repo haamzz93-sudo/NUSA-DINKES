@@ -25,7 +25,15 @@ import {
 import { fetchApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { CustomSelect } from "@/components/CustomSelect";
-import { XrayHeatmapOverlay, XrayStructuredReport, XrayDetail, XrayZoomModal } from "@/components/tbc/XrayAnalysisReport";
+import {
+  XrayHeatmapOverlay,
+  XrayStructuredReport,
+  XrayDetail,
+  XrayZoomModal,
+  AiUsageInfo,
+  AiQuotaStrip,
+  TbcWorkflowDisclaimer,
+} from "@/components/tbc/XrayAnalysisReport";
 
 interface VillageTbStat {
   village_id: number;
@@ -137,6 +145,14 @@ export default function TbcScanToraksPage() {
   const [queueFilter, setQueueFilter] = useState<"all" | "pending" | "sesuai" | "belum_sesuai" | "pendapat_kedua">("pending");
   const [queueSearch, setQueueSearch] = useState("");
   const [verificationStats, setVerificationStats] = useState<VerificationStats | null>(null);
+  const [cooldownSec, setCooldownSec] = useState(0);
+  const [aiUsage, setAiUsage] = useState<AiUsageInfo | null>(null);
+
+  useEffect(() => {
+    if (cooldownSec <= 0) return;
+    const t = setTimeout(() => setCooldownSec((s) => Math.max(0, s - 1)), 1000);
+    return () => clearTimeout(t);
+  }, [cooldownSec]);
 
   const canDelete = user?.role === "admin" || user?.role === "nakes";
   const visibleRecords = isDokterParu ? records.filter((r) => Boolean(r.xray_image_url)) : records;
@@ -225,6 +241,11 @@ export default function TbcScanToraksPage() {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setScanError("Ukuran foto maksimal 5 MB (format JPG/PNG). Silakan pilih file yang lebih kecil.");
+      return;
+    }
+    setScanError(null);
     setPreviewUrl(URL.createObjectURL(file));
     setImageMime(file.type || "image/jpeg");
     const reader = new FileReader();
@@ -275,6 +296,7 @@ export default function TbcScanToraksPage() {
 
   const handleAnalyzeToraks = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (cooldownSec > 0) return;
     if (!imageBase64) {
       setScanError("Wajib mengunggah foto rontgen (X-Ray) toraks asli terlebih dahulu.");
       return;
@@ -290,7 +312,7 @@ export default function TbcScanToraksPage() {
     setDoctorNotes("");
     setDoctorCorrectedResult("");
 
-    const res = await fetchApi<{ data?: TbcRecord; message?: string }>("/tbc/scan-toraks", {
+    const res = await fetchApi<{ data?: TbcRecord; ai_usage?: AiUsageInfo; message?: string }>("/tbc/scan-toraks", {
       method: "POST",
       body: JSON.stringify({
         nik,
@@ -308,6 +330,10 @@ export default function TbcScanToraksPage() {
     });
 
     setIsAnalyzing(false);
+    if (res?.ai_usage) {
+      setAiUsage(res.ai_usage);
+    }
+    setCooldownSec(res?.ai_usage?.limits?.cooldown_seconds ?? 10);
     if (res?.data) {
       setLatestResult(res.data);
       setShowXrayHeatmap(true);
@@ -570,6 +596,8 @@ export default function TbcScanToraksPage() {
       </div>
       )}
 
+      <TbcWorkflowDisclaimer />
+
       {/* Main Two-Column Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left: Upload & Patient Form (Nakes/Admin) OR Patient X-Ray Preview (Dokter Paru) */}
@@ -815,15 +843,22 @@ export default function TbcScanToraksPage() {
             </div>
           )}
 
+          <AiQuotaStrip aiUsage={aiUsage} cooldownSec={cooldownSec} />
+
           <button
             type="submit"
-            disabled={isAnalyzing}
-            className="w-full py-3 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-colors "
+            disabled={isAnalyzing || cooldownSec > 0}
+            className="w-full py-3 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-colors "
           >
             {isAnalyzing ? (
               <>
                 <RefreshCw className="w-4 h-4 animate-spin text-sky-200" />
                 <span>Memproses Scan Foto Toraks...</span>
+              </>
+            ) : cooldownSec > 0 ? (
+              <>
+                <RefreshCw className="w-4 h-4 text-sky-200" />
+                <span>Jeda Antrean AI ({cooldownSec} detik)...</span>
               </>
             ) : (
               <>

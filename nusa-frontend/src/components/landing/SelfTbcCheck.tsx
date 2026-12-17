@@ -1,10 +1,18 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Stethoscope, Upload, Scan, CheckCircle2, RefreshCw, ShieldCheck, AlertTriangle, Bot, ZoomIn } from "lucide-react";
 import { fetchApi } from "@/lib/api";
 import { CustomSelect } from "@/components/CustomSelect";
-import { XrayHeatmapOverlay, XrayStructuredReport, XrayDetail, XrayZoomModal } from "@/components/tbc/XrayAnalysisReport";
+import {
+  XrayHeatmapOverlay,
+  XrayStructuredReport,
+  XrayDetail,
+  XrayZoomModal,
+  AiUsageInfo,
+  AiQuotaStrip,
+  TbcWorkflowDisclaimer,
+} from "@/components/tbc/XrayAnalysisReport";
 
 interface TbcResult {
   id: number;
@@ -59,10 +67,23 @@ export function SelfTbcCheck() {
   const [aiLoading, setAiLoading] = useState(false);
   const [aiEngineLabel, setAiEngineLabel] = useState<string | null>(null);
   const [zoomOpen, setZoomOpen] = useState(false);
+  const [cooldownSec, setCooldownSec] = useState(0);
+  const [aiUsage, setAiUsage] = useState<AiUsageInfo | null>(null);
+
+  useEffect(() => {
+    if (cooldownSec <= 0) return;
+    const t = setTimeout(() => setCooldownSec((s) => Math.max(0, s - 1)), 1000);
+    return () => clearTimeout(t);
+  }, [cooldownSec]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setScanError("Ukuran foto maksimal 5 MB (format JPG/PNG). Silakan pilih file yang lebih kecil.");
+      return;
+    }
+    setScanError(null);
     setPreviewUrl(URL.createObjectURL(file));
     setImageMime(file.type || "image/jpeg");
     setShowXrayHeatmap(false);
@@ -133,7 +154,7 @@ export function SelfTbcCheck() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!patientName.trim()) return;
+    if (!patientName.trim() || cooldownSec > 0) return;
     if (!imageBase64) {
       setScanError("Wajib mengunggah foto rontgen (X-Ray) toraks asli terlebih dahulu.");
       return;
@@ -145,7 +166,7 @@ export function SelfTbcCheck() {
     setSavedNotice(null);
     setShowXrayHeatmap(false);
 
-    const res = await fetchApi<{ data?: TbcResult; message?: string }>("/tbc/scan-toraks", {
+    const res = await fetchApi<{ data?: TbcResult; ai_usage?: AiUsageInfo; message?: string }>("/tbc/scan-toraks", {
       method: "POST",
       body: JSON.stringify({
         nik: nik || null,
@@ -161,6 +182,10 @@ export function SelfTbcCheck() {
     });
 
     setIsAnalyzing(false);
+    if (res?.ai_usage) {
+      setAiUsage(res.ai_usage);
+    }
+    setCooldownSec(res?.ai_usage?.limits?.cooldown_seconds ?? 10);
     if (res?.data) {
       setResult(res.data);
       setShowXrayHeatmap(true);
@@ -224,6 +249,8 @@ export function SelfTbcCheck() {
           </div>
         </div>
       </div>
+
+      <TbcWorkflowDisclaimer />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Form Cek Mandiri */}
@@ -361,15 +388,22 @@ export function SelfTbcCheck() {
             </div>
           )}
 
+          <AiQuotaStrip aiUsage={aiUsage} cooldownSec={cooldownSec} />
+
           <button
             type="submit"
-            disabled={isAnalyzing}
-            className="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold flex items-center justify-center gap-2  shadow-md transition-colors"
+            disabled={isAnalyzing || cooldownSec > 0}
+            className="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold flex items-center justify-center gap-2 shadow-md transition-colors"
           >
             {isAnalyzing ? (
               <>
                 <RefreshCw className="w-4 h-4 animate-spin text-sky-200" />
                 <span>Menganalisis Foto Toraks &amp; Gejala...</span>
+              </>
+            ) : cooldownSec > 0 ? (
+              <>
+                <RefreshCw className="w-4 h-4 text-sky-200" />
+                <span>Jeda Antrean AI ({cooldownSec} detik)...</span>
               </>
             ) : (
               <>
