@@ -621,7 +621,7 @@ class TbcController extends Controller
             'scans_today' => $daily['scans'],
             'total_tokens_today' => $daily['total_tokens'],
             'limits' => [
-                'tier' => 'Gemini Free Tier',
+                'tier' => 'NUSA AI Vision',
                 'rpm' => 15,
                 'rpd' => 250,
                 'cooldown_seconds' => 10,
