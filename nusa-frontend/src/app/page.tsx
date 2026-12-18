@@ -17,6 +17,7 @@ import {
 import JiwanMap from "@/components/gis/JiwanMap";
 import { HeroSlider } from "@/components/landing/HeroSlider";
 import { SelfTbcCheck } from "@/components/landing/SelfTbcCheck";
+import { BenchmarkEvidenceSection } from "@/components/landing/BenchmarkEvidenceSection";
 import { useAuth } from "@/lib/auth";
 import { fetchApi } from "@/lib/api";
 import {
@@ -85,6 +86,8 @@ export default function PublicLandingPage() {
       >
         <SelfTbcCheck />
       </motion.div>
+
+      <BenchmarkEvidenceSection />
 
       {/* 4-Step Patient Flow (Interactive Character Showcase) */}
       <motion.section
