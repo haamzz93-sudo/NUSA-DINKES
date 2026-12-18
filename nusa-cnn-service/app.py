@@ -68,20 +68,14 @@ def _jet_rgba(cam: np.ndarray, threshold: float = 0.22) -> Image.Image:
 
 
 def _compute_gradcam(tensor: torch.Tensor) -> Dict[str, Any]:
-    """Run deterministic forward + backward Grad-CAM on the final DenseNet conv block."""
+    """Run deterministic forward + autograd Grad-CAM on DenseNet denseblock4."""
     activations: List[torch.Tensor] = []
-    gradients: List[torch.Tensor] = []
-
-    target_layer = _model.features[-1]
+    target_layer = _model.features.denseblock4
 
     def fwd_hook(_module, _inp, output):
         activations.append(output)
 
-    def bwd_hook(_module, _grad_in, grad_out):
-        gradients.append(grad_out[0])
-
     h_fwd = target_layer.register_forward_hook(fwd_hook)
-    h_bwd = target_layer.register_full_backward_hook(bwd_hook)
 
     try:
         _model.zero_grad(set_to_none=True)
@@ -102,17 +96,16 @@ def _compute_gradcam(tensor: torch.Tensor) -> Dict[str, Any]:
             target_idx = int(torch.argmax(preds).item())
 
         target_name = _pathologies[target_idx]
-        preds[target_idx].backward()
-
-        act = activations[0][0]  # (C, H, W)
-        grad = gradients[0][0]   # (C, H, W)
-        weights = torch.mean(grad, dim=(1, 2))  # (C,)
+        act_tensor = activations[0]
+        grad = torch.autograd.grad(preds[target_idx], act_tensor)[0][0]  # (C, H, W)
+        act = act_tensor[0].detach()  # (C, H, W)
+        weights = torch.mean(grad.detach(), dim=(1, 2))  # (C,)
 
         cam = torch.zeros(act.shape[1:], dtype=torch.float32)
         for c, w in enumerate(weights):
             cam += w * act[c]
         cam = F.relu(cam)
-        cam_np = cam.detach().cpu().numpy()
+        cam_np = cam.cpu().numpy()
 
         max_val = float(np.max(cam_np))
         if max_val > 1e-8:
@@ -169,7 +162,6 @@ def _compute_gradcam(tensor: torch.Tensor) -> Dict[str, Any]:
         }
     finally:
         h_fwd.remove()
-        h_bwd.remove()
 
 
 @app.get("/health")

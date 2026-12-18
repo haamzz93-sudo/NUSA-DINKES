@@ -668,7 +668,7 @@ class TbcController extends Controller
     {
         $cnnUrl = rtrim((string) env('CNN_GRADCAM_URL', 'http://127.0.0.1:8002'), '/');
         try {
-            $res = Http::timeout(12)->post($cnnUrl . '/analyze', [
+            $res = Http::timeout(25)->post($cnnUrl . '/analyze', [
                 'image_base64' => $base64Image,
                 'image_mime' => $mimeType,
             ]);
