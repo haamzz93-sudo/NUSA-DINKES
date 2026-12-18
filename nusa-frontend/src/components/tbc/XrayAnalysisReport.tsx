@@ -47,6 +47,11 @@ export interface XrayDetail {
   kesimpulan_klinis?: string;
   ai_clinical_analysis?: string;
   heatmap_zones?: HeatmapZone[];
+  cnn_model?: string;
+  cnn_target_pathology?: string;
+  cnn_tb_score?: number;
+  cnn_top_findings?: Record<string, number>;
+  gradcam_overlay_base64?: string;
 }
 
 export function XrayHeatmapOverlay({
@@ -58,6 +63,24 @@ export function XrayHeatmapOverlay({
 }) {
   if (toraksResult.toLowerCase().includes("bukan foto rontgen")) {
     return null;
+  }
+
+  if (xrayDetail?.gradcam_overlay_base64) {
+    const topLabel =
+      xrayDetail.heatmap_zones?.[0]?.label ||
+      `Grad-CAM CNN: ${xrayDetail.cnn_target_pathology || "Infiltrat"}`;
+    return (
+      <div className="absolute inset-0 pointer-events-none">
+        <img
+          src={`data:image/png;base64,${xrayDetail.gradcam_overlay_base64}`}
+          alt="Grad-CAM CNN Overlay"
+          className="w-full h-full object-fill rounded opacity-80"
+        />
+        <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded-md bg-slate-950/90 text-white text-[9px] font-bold border border-white/20 shadow">
+          {topLabel}
+        </span>
+      </div>
+    );
   }
   const zones: HeatmapZone[] =
     xrayDetail?.heatmap_zones && xrayDetail.heatmap_zones.length > 0
@@ -179,6 +202,30 @@ export function XrayStructuredReport({
             <p className="text-[11px] text-slate-700 dark:text-slate-300 leading-relaxed pt-1 border-t border-slate-200/70 dark:border-slate-700/70">
               <strong>Kesimpulan Radiologi:</strong> {xrayDetail.kesimpulan_klinis}
             </p>
+          )}
+          {xrayDetail?.cnn_top_findings && Object.keys(xrayDetail.cnn_top_findings).length > 0 && (
+            <div className="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-1">
+              <div className="flex items-center justify-between text-[10px]">
+                <span className="font-bold text-sky-800 dark:text-sky-300">
+                  Grad-CAM Piksel CNN ({xrayDetail.cnn_model || "DenseNet121"})
+                </span>
+                {typeof xrayDetail.cnn_tb_score === "number" && (
+                  <span className="font-mono font-bold text-sky-700 dark:text-sky-300">
+                    Skor Lesi Paru: {xrayDetail.cnn_tb_score}%
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {Object.entries(xrayDetail.cnn_top_findings).map(([k, v]) => (
+                  <span
+                    key={k}
+                    className="px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/60 border border-sky-200/70 dark:border-sky-800/60 text-[10px] font-mono text-slate-700 dark:text-slate-200"
+                  >
+                    {k}: <strong>{v}%</strong>
+                  </span>
+                ))}
+              </div>
+            </div>
           )}
         </div>
       )}

@@ -231,6 +231,21 @@ class TbcController extends Controller
             $xrayDetail['heatmap_zones'] = array_slice($parsed['heatmap_zones'], 0, 4);
         }
 
+        if (($parsed['is_chest_xray'] ?? true) !== false) {
+            $cnn = $this->callCnnGradCam($b64Input, $mimeInput);
+            if ($cnn !== null) {
+                $xrayDetail['cnn_model'] = $cnn['model'] ?? 'DenseNet121 (torchxrayvision)';
+                $xrayDetail['cnn_target_pathology'] = $cnn['target_pathology'] ?? null;
+                $xrayDetail['cnn_tb_score'] = $cnn['cnn_tb_score'] ?? null;
+                $xrayDetail['cnn_top_findings'] = $cnn['top_findings'] ?? null;
+                $xrayDetail['gradcam_overlay_base64'] = $cnn['gradcam_overlay_base64'] ?? null;
+                if (!empty($cnn['heatmap_zones']) && is_array($cnn['heatmap_zones'])) {
+                    $xrayDetail['heatmap_zones'] = $cnn['heatmap_zones'];
+                }
+                $aiEngineUsed = ($aiEngineUsed ?: 'gemini-vision') . ' + DenseNet121-GradCAM';
+            }
+        }
+
         $aiUsage = $this->recordAndBuildAiUsage($geminiRes, $aiEngineUsed);
 
         if (!empty($validated['preview_only'])) {
@@ -647,5 +662,25 @@ class TbcController extends Controller
                 'max_image_mb' => 5,
             ],
         ];
+    }
+
+    private function callCnnGradCam(string $base64Image, string $mimeType): ?array
+    {
+        $cnnUrl = rtrim((string) env('CNN_GRADCAM_URL', 'http://127.0.0.1:8002'), '/');
+        try {
+            $res = Http::timeout(12)->post($cnnUrl . '/analyze', [
+                'image_base64' => $base64Image,
+                'image_mime' => $mimeType,
+            ]);
+            if ($res->successful()) {
+                $json = $res->json();
+                if (is_array($json) && !empty($json['gradcam_overlay_base64'])) {
+                    return $json;
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::info('CNN Grad-CAM service unavailable, using MLLM heatmap fallback', ['error' => $e->getMessage()]);
+        }
+        return null;
     }
 }
