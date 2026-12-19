@@ -50,4 +50,12 @@ return [
         'api_key' => env('MEDGEMMA_API_KEY', ''),
     ],
 
+    'gemini' => [
+        'api_key' => env('GEMINI_API_KEY', ''),
+    ],
+
+    'cnn' => [
+        'gradcam_url' => env('CNN_GRADCAM_URL', 'http://127.0.0.1:8002'),
+    ],
+
 ];

@@ -565,7 +565,7 @@ class TbcController extends Controller
 
     private function callGeminiWithMeta(string $prompt, ?string $base64Image = null, ?string $mimeType = null): array
     {
-        $apiKey = env('GEMINI_API_KEY');
+        $apiKey = config('services.gemini.api_key');
         if (empty($apiKey)) {
             return [];
         }
@@ -675,7 +675,7 @@ class TbcController extends Controller
 
     private function callCnnGradCam(string $base64Image, string $mimeType): ?array
     {
-        $cnnUrl = rtrim((string) env('CNN_GRADCAM_URL', 'http://127.0.0.1:8002'), '/');
+        $cnnUrl = rtrim((string) config('services.cnn.gradcam_url', 'http://127.0.0.1:8002'), '/');
         $attempts = 2;
 
         for ($attempt = 1; $attempt <= $attempts; $attempt++) {
