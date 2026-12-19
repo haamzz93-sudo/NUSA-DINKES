@@ -177,14 +177,14 @@ export function Navbar() {
 
     const checkIncoming = async () => {
       const res = await fetchApi<{
-        records?: Array<{
+        data?: Array<{
           id: number;
           patient_name: string;
           toraks_result?: string;
           doctor_feedback?: string;
         }>;
-      }>("/tbc-records");
-      const recs = res?.records || [];
+      }>("/tbc");
+      const recs = res?.data || [];
       if (recs.length === 0) return;
       const latest = recs[0];
       if (knownMaxId === null) {

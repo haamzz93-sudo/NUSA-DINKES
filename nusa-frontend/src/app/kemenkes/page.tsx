@@ -120,7 +120,7 @@ export default function KemenkesPanelPage() {
             <div className="p-3 rounded-xl bg-[#e7e9eb]/60 dark:bg-zinc-900/40 border border-[#b8bcb3] dark:border-zinc-700 text-[11px] flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 text-[#e03153] shrink-0 mt-0.5" />
               <span className="text-slate-700 dark:text-slate-300">
-                Data dipantau langsung oleh Verifikator Kemenkes RI untuk menurunkan kesenjangan tatalaksana (*care gap*) di Kabupaten Madiun.
+                Data dipantau langsung oleh Verifikator Kemenkes RI untuk menurunkan kesenjangan tatalaksana (<em>care gap</em>) di Kabupaten Madiun.
               </span>
             </div>
           </div>
