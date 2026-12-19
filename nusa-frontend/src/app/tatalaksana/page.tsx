@@ -202,11 +202,9 @@ export default function TatalaksanaPage() {
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300">
-                Database Real • ASIK Puskesmas Jiwan
-              </span>
-            </div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#e03153] mb-1">
+              Database Real • ASIK Puskesmas Jiwan
+            </p>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
               Data Tatalaksana Individu &amp; Agregat Excel CKG
             </h1>
@@ -219,14 +217,14 @@ export default function TatalaksanaPage() {
             <button
               type="button"
               onClick={() => (activeTab === "individu" ? loadIndividu() : loadAgregat())}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full backdrop-blur-xl bg-white/80 dark:bg-zinc-900/80 border border-[#b8bcb3]/70 dark:border-zinc-700 hover:border-[#e03153] text-xs font-bold text-[#171717] dark:text-white transition-all cursor-pointer"
             >
-              <RefreshCw className="w-3.5 h-3.5" />
+              <RefreshCw className="w-3.5 h-3.5 text-[#7a868c]" />
               <span>Muat Ulang</span>
             </button>
             <Link
               href="/ocr"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold text-xs transition-colors shadow-md shadow-sky-600/20"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#e03153] hover:bg-[#c82646] text-white font-bold text-xs transition-all shadow-sm"
             >
               <Scan className="w-4 h-4" />
               <span>Verifikasi KTP Pasien Datang</span>
@@ -234,31 +232,31 @@ export default function TatalaksanaPage() {
           </div>
         </div>
 
-        {/* Mode Tabs */}
-        <div className="flex flex-wrap gap-2">
+        {/* Liquid Glass Segmented Mode Tabs */}
+        <div className="flex flex-wrap gap-1.5 p-1.5 rounded-2xl backdrop-blur-xl bg-white/70 dark:bg-zinc-900/70 border border-white/80 dark:border-zinc-800 shadow-[inset_0_1px_1px_rgba(255,255,255,0.8)] w-fit">
           <button
             type="button"
             onClick={() => setActiveTab("individu")}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               activeTab === "individu"
-                ? "bg-sky-600 text-white shadow-sm"
-                : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-50"
+                ? "bg-[#171717] text-white shadow-sm dark:bg-white dark:text-[#171717]"
+                : "text-[#7a868c] hover:text-[#171717] dark:text-zinc-400 dark:hover:text-white"
             }`}
           >
             <Users className="w-4 h-4" />
-            <span>Data Individu Tatalaksana ({summary.total_all.toLocaleString("id-ID")})</span>
+            <span>Data Individu ({summary.total_all.toLocaleString("id-ID")})</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("agregat")}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               activeTab === "agregat"
-                ? "bg-teal-600 text-white shadow-sm"
-                : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-50"
+                ? "bg-[#171717] text-white shadow-sm dark:bg-white dark:text-[#171717]"
+                : "text-[#7a868c] hover:text-[#171717] dark:text-zinc-400 dark:hover:text-white"
             }`}
           >
             <FileSpreadsheet className="w-4 h-4" />
-            <span>Data Agregat Excel CKG ({agregatTotals.villages_count} Desa)</span>
+            <span>Agregat Excel CKG ({agregatTotals.villages_count} Desa)</span>
           </button>
         </div>
 
@@ -266,14 +264,14 @@ export default function TatalaksanaPage() {
           <>
             {/* Summary Cards (100% Real DB Counts) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="p-4 rounded-2xl liquid-glass border border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
+              <div className="p-5 rounded-3xl backdrop-blur-2xl bg-white/78 dark:bg-zinc-900/75 border border-white/80 dark:border-zinc-800 shadow-[inset_0_1px_1px_rgba(255,255,255,0.85),0_14px_34px_-16px_rgba(23,23,23,0.12)] flex items-center justify-between">
                 <div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Total Pasien Tatalaksana DB</p>
-                  <p className="text-2xl font-extrabold font-mono text-slate-900 dark:text-white mt-1">
+                  <p className="text-xs text-[#7a868c] dark:text-zinc-400">Total Pasien Tatalaksana DB</p>
+                  <p className="text-2xl font-extrabold font-mono text-[#171717] dark:text-white mt-1 tabular-nums">
                     {summary.total_all.toLocaleString("id-ID")}
                   </p>
                 </div>
-                <FileText className="w-7 h-7 text-sky-500/40" />
+                <FileText className="w-7 h-7 text-[#e03153]/45" />
               </div>
 
               <div className="p-4 rounded-2xl liquid-glass border border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
@@ -321,7 +319,7 @@ export default function TatalaksanaPage() {
                       }}
                       className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                         statusFilter === st
-                          ? "bg-sky-600 text-white"
+                          ? "bg-[#e03153] text-white"
                           : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
                       }`}
                     >
@@ -370,7 +368,7 @@ export default function TatalaksanaPage() {
                       setSearch(e.target.value);
                       setPage(1);
                     }}
-                    className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#e03153]"
                   />
                 </div>
               </div>
@@ -438,7 +436,7 @@ export default function TatalaksanaPage() {
                           <td className="py-3 px-4 text-right">
                             <Link
                               href="/ocr"
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-semibold transition-colors"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#e03153] hover:bg-[#c82646] text-white text-[11px] font-semibold transition-colors"
                             >
                               <Scan className="w-3 h-3" />
                               <span>Tatalaksana</span>
@@ -670,6 +668,136 @@ export default function TatalaksanaPage() {
                   </div>
                 </div>
               )}
+            </div>
+
+            {/* Visualisasi Grafik Pembacaan CKG, DM & Hipertensi 14 Desa */}
+            {agregatRows.length > 0 && (() => {
+              const sortedCkg = [...agregatRows].sort((a, b) => b.total_screened - a.total_screened);
+              const maxScreened = Math.max(1, ...sortedCkg.map((r) => r.total_screened));
+              const sortedCases = [...agregatRows].sort(
+                (a, b) => b.total_dm_cases + b.total_ht_cases - (a.total_dm_cases + a.total_ht_cases)
+              );
+              const maxCase = Math.max(
+                1,
+                ...sortedCases.map((r) => Math.max(r.total_dm_cases, r.total_ht_cases))
+              );
+              return (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  {/* Chart 1: Peserta CKG per Desa */}
+                  <div className="p-6 rounded-3xl backdrop-blur-2xl bg-white/78 dark:bg-zinc-900/75 border border-white/80 dark:border-zinc-800 shadow-[inset_0_1px_1px_rgba(255,255,255,0.85),0_16px_38px_-16px_rgba(23,23,23,0.12)] space-y-4">
+                    <div className="space-y-0.5">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#e03153]">
+                        Grafik Cakupan Skrining
+                      </p>
+                      <h3 className="text-sm font-extrabold text-[#171717] dark:text-white">
+                        Total Peserta CKG per Desa (Urut Tertinggi)
+                      </h3>
+                    </div>
+                    <div className="space-y-2.5">
+                      {sortedCkg.map((row) => {
+                        const pct = Math.max(2, (row.total_screened / maxScreened) * 100);
+                        return (
+                          <div key={row.id} className="space-y-1 text-xs">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-[#171717] dark:text-zinc-200 truncate">
+                                Desa {row.village_name}
+                              </span>
+                              <span className="font-mono font-bold text-[#7a868c] tabular-nums shrink-0">
+                                {row.total_screened.toLocaleString("id-ID")}
+                              </span>
+                            </div>
+                            <div className="w-full h-2 rounded-full bg-[#e7e9eb] dark:bg-zinc-800 overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-gradient-to-r from-[#171717] to-[#e03153] transition-all duration-500"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Chart 2: Kasus DM vs Hipertensi */}
+                  <div className="p-6 rounded-3xl backdrop-blur-2xl bg-white/78 dark:bg-zinc-900/75 border border-white/80 dark:border-zinc-800 shadow-[inset_0_1px_1px_rgba(255,255,255,0.85),0_16px_38px_-16px_rgba(23,23,23,0.12)] space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="space-y-0.5">
+                        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#e03153]">
+                          Grafik Perbandingan Kasus
+                        </p>
+                        <h3 className="text-sm font-extrabold text-[#171717] dark:text-white">
+                          Diabetes (DM) vs Hipertensi (HT) per Desa
+                        </h3>
+                      </div>
+                      <div className="flex items-center gap-3 text-[11px] font-semibold">
+                        <span className="inline-flex items-center gap-1.5 text-[#171717] dark:text-zinc-200">
+                          <span className="w-2.5 h-2.5 rounded-full bg-[#e03153]" /> DM
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 text-[#171717] dark:text-zinc-200">
+                          <span className="w-2.5 h-2.5 rounded-full bg-[#171717] dark:bg-zinc-400" /> HT
+                        </span>
+                      </div>
+                    </div>
+                    <div className="space-y-2.5">
+                      {sortedCases.map((row) => {
+                        const dmPct = row.total_dm_cases > 0 ? Math.max(3, (row.total_dm_cases / maxCase) * 100) : 0;
+                        const htPct = row.total_ht_cases > 0 ? Math.max(3, (row.total_ht_cases / maxCase) * 100) : 0;
+                        return (
+                          <div key={row.id} className="space-y-1 text-xs">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-[#171717] dark:text-zinc-200 truncate">
+                                Desa {row.village_name}
+                              </span>
+                              <span className="font-mono text-[11px] text-[#7a868c] tabular-nums shrink-0">
+                                <strong className="text-[#e03153]">{row.total_dm_cases} DM</strong> •{" "}
+                                <strong className="text-[#171717] dark:text-zinc-200">{row.total_ht_cases} HT</strong>
+                              </span>
+                            </div>
+                            <div className="space-y-1">
+                              <div className="w-full h-1.5 rounded-full bg-[#e7e9eb] dark:bg-zinc-800 overflow-hidden">
+                                <div
+                                  className="h-full rounded-full bg-[#e03153] transition-all duration-500"
+                                  style={{ width: `${dmPct}%` }}
+                                />
+                              </div>
+                              <div className="w-full h-1.5 rounded-full bg-[#e7e9eb] dark:bg-zinc-800 overflow-hidden">
+                                <div
+                                  className="h-full rounded-full bg-[#171717] dark:bg-zinc-400 transition-all duration-500"
+                                  style={{ width: `${htPct}%` }}
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Disclaimer & Catatan Cara Baca Data Agregat */}
+            <div className="p-5 rounded-3xl backdrop-blur-2xl bg-white/75 dark:bg-zinc-900/70 border border-white/80 dark:border-zinc-800 shadow-[inset_0_1px_1px_rgba(255,255,255,0.85)] text-xs text-[#4a5258] dark:text-zinc-300 space-y-2">
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#e03153]">
+                Disclaimer &amp; Catatan Validitas Data
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-[11px] leading-relaxed">
+                <p>
+                  <strong>1. Sumber Data Resmi:</strong> Seluruh angka dihitung langsung dari rekapitulasi Excel{" "}
+                  <strong>SehatIndonesiaku (ASIK) Kemenkes RI</strong> di server Puskesmas Jiwan dan diverifikasi kode
+                  anti-duplikasi <code>SHA-256</code>.
+                </p>
+                <p>
+                  <strong>2. Cara Baca Grafik:</strong> Kolom <em>Total DM</em> menjumlahkan kasus DM baru dan riwayat
+                  (kelompok Dewasa + Lansia). Kolom <em>Total HT</em> menampilkan hasil skrining Hipertensi terkonfirmasi
+                  per desa.
+                </p>
+                <p>
+                  <strong>3. Disclaimer Klinis:</strong> Data ini bersifat <strong>agregat surveilans wilayah</strong>{" "}
+                  tanpa identitas personal. Keputusan diagnosis, obat, dan rujukan tetap mengacu pada pemeriksaan dokter
+                  serta rekam medis individu di SATUSEHAT.
+                </p>
+              </div>
             </div>
           </>
         )}

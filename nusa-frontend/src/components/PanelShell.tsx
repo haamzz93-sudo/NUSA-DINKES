@@ -20,9 +20,26 @@ import {
   ChevronRight,
   UserCircle2,
   Bot,
+  ShieldCheck,
 } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
+import { Navbar } from "./Navbar";
 import { useAuth } from "@/lib/auth";
+
+function NusaWatermarkBackdrop() {
+  return (
+    <div
+      aria-hidden="true"
+      className="fixed inset-0 z-0 pointer-events-none select-none overflow-hidden flex flex-col items-center justify-center"
+    >
+      <span
+        className="whitespace-nowrap font-black uppercase tracking-[-0.05em] leading-[0.82] text-[14.5vw] text-transparent bg-clip-text [-webkit-background-clip:text] [background-image:linear-gradient(180deg,rgba(23,23,23,0.068)_0%,rgba(23,23,23,0.015)_72%,transparent_100%)] [-webkit-text-stroke:1px_rgba(23,23,23,0.048)] dark:[background-image:linear-gradient(180deg,rgba(255,255,255,0.065)_0%,rgba(255,255,255,0.012)_72%,transparent_100%)] dark:[-webkit-text-stroke:1px_rgba(255,255,255,0.045)]"
+      >
+        NUSA SEHATI
+      </span>
+    </div>
+  );
+}
 
 export function PanelShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -45,7 +62,9 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
     { href: "/gis", label: "Peta GIS Kab. Madiun", icon: MapPin, roles: ["admin", "nakes", "kemenkes", "dokter_paru"] },
     { href: "/tatalaksana", label: "Data Tatalaksana & Agregat", icon: FileText, roles: ["admin", "nakes", "kemenkes"] },
     { href: "/satusehat", label: "SATUSEHAT FHIR", icon: Database, roles: ["admin", "nakes", "kemenkes"] },
-    { href: "/admin", label: "Pengaturan .env & User", icon: Settings, roles: ["admin"] },
+    { href: "/profile", label: "Profil & Ganti Sandi", icon: ShieldCheck, roles: ["admin", "nakes", "kemenkes", "dokter_paru"] },
+    { href: "/admin#users", label: "Kelola Akun & Role", icon: UserCircle2, roles: ["admin"] },
+    { href: "/admin", label: "Pengaturan .env & CMS", icon: Settings, roles: ["admin"] },
   ].filter((item) => !user || item.roles.includes(user.role));
 
   const currentLabel = navItems.find((n) => n.href === pathname)?.label || "Control Panel";
@@ -58,12 +77,48 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
       ? "Dokter Spesialis Paru"
       : "Petugas Nakes";
 
+  const isAdminSidebar = user?.role === "admin" || pathname.startsWith("/admin");
+
+  if (!isAdminSidebar) {
+    return (
+      <div className="relative min-h-screen flex flex-col bg-[#f5f6f7] dark:bg-[#09090b] text-[#171717] dark:text-[#e7e9eb]">
+        {/* Architectural grid backdrop matching TBcheck-inspired clean layout */}
+        <div
+          className="fixed inset-0 z-0 pointer-events-none opacity-45 dark:hidden"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, rgba(122,134,140,0.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(122,134,140,0.12) 1px, transparent 1px)",
+            backgroundSize: "40px 40px",
+          }}
+        />
+        <div
+          className="fixed inset-0 z-0 hidden dark:block bg-cover bg-center bg-no-repeat opacity-75 pointer-events-none"
+          style={{ backgroundImage: "url('/nusa-bg-dark.jpg')" }}
+        />
+        <NusaWatermarkBackdrop />
+        <Navbar />
+        <main className="relative z-10 flex-1 pt-20 overflow-x-hidden">
+          {children}
+        </main>
+        <footer className="relative z-10 border-t border-[#e7e9eb] dark:border-zinc-800 px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#7a868c] dark:text-zinc-400 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-md">
+          <span>Copyright © 2026 NUSA Sehati • Dinas Kesehatan Kab. Madiun &amp; Kemenkes RI</span>
+          <span className="font-mono">Version 2.0 • IHS: 1000122846</span>
+        </footer>
+      </div>
+    );
+  }
+
   return (
-    <div className="relative min-h-screen flex bg-sky-50/40 dark:bg-[#08101c]/95">
+    <div className="relative min-h-screen flex bg-[#e7e9eb]/45 dark:bg-[#09090b]">
       <div
-        className="fixed inset-0 z-0 bg-cover bg-center bg-no-repeat opacity-75 dark:opacity-20 pointer-events-none"
+        className="fixed inset-0 z-0 bg-cover bg-center bg-no-repeat opacity-75 dark:hidden pointer-events-none"
         style={{ backgroundImage: "url('/nusa-panel-bg.jpg')" }}
       />
+      <div
+        className="fixed inset-0 z-0 hidden dark:block bg-cover bg-center bg-no-repeat opacity-75 pointer-events-none"
+        style={{ backgroundImage: "url('/nusa-bg-dark.jpg')" }}
+      />
+      <NusaWatermarkBackdrop />
       {/* Animated Mobile Sidebar Backdrop */}
       <AnimatePresence>
         {mobileOpen && (
@@ -80,12 +135,12 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
 
       {/* Fixed / Sticky Height-Locked Sidebar (Never stretches on scroll) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 lg:sticky lg:top-0 lg:h-screen bg-gradient-to-b from-sky-700 via-sky-800 to-blue-900 text-white shadow-xl flex flex-col transition-[width,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] shrink-0 overflow-hidden ${
+        className={`fixed inset-y-0 left-0 z-50 lg:sticky lg:top-0 lg:h-screen bg-[#171717] text-white shadow-xl border-r border-[#7a868c]/25 flex flex-col transition-[width,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] shrink-0 overflow-hidden ${
           mobileOpen ? "translate-x-0 w-64" : "-translate-x-full lg:translate-x-0"
         } ${desktopCollapsed ? "lg:w-0 lg:border-none" : "lg:w-64"}`}
       >
         {/* Top Brand Box */}
-        <div className="h-14 px-4 bg-sky-800/80 border-b border-white/15 flex items-center justify-between text-white shrink-0">
+        <div className="h-14 px-4 bg-[#121214] border-b border-white/10 flex items-center justify-between text-white shrink-0">
           <Link
             href="/dashboard"
             className="font-bold text-base tracking-tight flex items-center gap-2 whitespace-nowrap group"
@@ -99,7 +154,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
           </Link>
           <button
             onClick={() => setMobileOpen(false)}
-            className="lg:hidden p-1.5 rounded-full text-white hover:bg-sky-600 active:scale-95 transition-all"
+            className="lg:hidden p-1.5 rounded-full text-white hover:bg-[#e03153] active:scale-95 transition-all"
             aria-label="Tutup Sidebar"
           >
             <X className="w-5 h-5" />
@@ -114,14 +169,14 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
           <div className="min-w-0">
             <p className="text-xs font-bold text-white truncate">{user?.name || "Memuat..."}</p>
             <div className="flex items-center gap-1.5 mt-1">
-              <span className="w-2 h-2 rounded-full bg-emerald-300 animate-pulse shrink-0" />
-              <span className="text-[11px] text-sky-100 truncate">Online • {roleBadge}</span>
+              <span className="w-2 h-2 rounded-full bg-[#e03153] animate-pulse shrink-0" />
+              <span className="text-[11px] text-[#e7e9eb]/80 truncate">Online • {roleBadge}</span>
             </div>
           </div>
         </div>
 
         {/* Navigation Header */}
-        <div className="px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-sky-200 bg-sky-950/30 shrink-0">
+        <div className="px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#8f8f87] bg-black/25 shrink-0">
           Main Navigation
         </div>
 
@@ -137,8 +192,8 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
                 onClick={() => setMobileOpen(false)}
                 className={`relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-colors whitespace-nowrap active:scale-[0.98] ${
                   isActive
-                    ? "text-sky-800 font-bold"
-                    : "text-sky-100 hover:bg-white/15 hover:text-white"
+                    ? "text-[#171717] font-bold"
+                    : "text-[#e7e9eb]/80 hover:bg-white/10 hover:text-white"
                 }`}
               >
                 {isActive && (
@@ -149,7 +204,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
                   />
                 )}
                 <span className="relative z-10 flex items-center gap-3 min-w-0">
-                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-sky-700" : "text-sky-200"}`} />
+                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-[#e03153]" : "text-[#7a868c]"}`} />
                   <span className="truncate">{item.label}</span>
                 </span>
               </Link>
@@ -159,7 +214,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
           <div className="pt-2 mt-2 border-t border-white/15 space-y-1">
             <Link
               href="/"
-              className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-sky-100 hover:bg-white/15 hover:text-white active:scale-[0.98] transition-all whitespace-nowrap"
+              className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-[#e7e9eb] hover:bg-white/15 hover:text-white active:scale-[0.98] transition-all whitespace-nowrap"
             >
               <Home className="w-4 h-4 shrink-0" />
               <span>Landing Page Publik</span>
@@ -178,13 +233,13 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
 
       {/* Main Content Area */}
       <div className="relative z-10 flex-1 flex flex-col min-w-0">
-        {/* Sticky Top Clinical Blue Header */}
-        <header className="sticky top-0 z-30 h-14 bg-sky-600/95 backdrop-blur-md text-white px-4 sm:px-6 flex items-center justify-between shadow-sm shrink-0">
+        {/* Sticky Top Medical Express Header */}
+        <header className="sticky top-0 z-30 h-14 bg-white/95 dark:bg-[#121214]/95 backdrop-blur-md text-[#171717] dark:text-[#e7e9eb] border-b border-[#b8bcb3]/60 dark:border-zinc-800 px-4 sm:px-6 flex items-center justify-between shadow-xs shrink-0">
           <div className="flex items-center gap-3">
             {/* Mobile drawer button */}
             <button
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-2 rounded-full hover:bg-sky-700 active:scale-95 transition-all"
+              className="lg:hidden p-2 rounded-full hover:bg-[#e7e9eb] dark:hover:bg-zinc-800 active:scale-95 transition-all"
               aria-label="Buka Sidebar"
             >
               <Menu className="w-5 h-5" />
@@ -192,27 +247,27 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
             {/* Desktop collapse toggle */}
             <button
               onClick={() => setDesktopCollapsed((prev) => !prev)}
-              className="hidden lg:inline-flex p-2 rounded-full hover:bg-sky-700 active:scale-95 transition-all"
+              className="hidden lg:inline-flex p-2 rounded-full hover:bg-[#e7e9eb] dark:hover:bg-zinc-800 active:scale-95 transition-all"
               title={desktopCollapsed ? "Tampilkan Sidebar" : "Sembunyikan Sidebar"}
               aria-label="Toggle Sidebar"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div className="hidden sm:flex items-center gap-1.5 text-xs text-sky-100">
+            <div className="hidden sm:flex items-center gap-1.5 text-xs text-[#7a868c]">
               <span>Home</span>
               <ChevronRight className="w-3.5 h-3.5" />
-              <span className="font-semibold text-white">{currentLabel}</span>
+              <span className="font-semibold text-[#171717] dark:text-white">{currentLabel}</span>
             </div>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <span className="hidden md:inline-block text-xs font-medium text-sky-100">
+            <span className="hidden md:inline-block text-xs font-medium text-[#7a868c]">
               {user?.name} ({roleBadge})
             </span>
             <ThemeToggle />
             <button
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-sky-700 hover:bg-sky-800 active:scale-95 text-xs font-bold transition-all shadow-sm"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#e03153] hover:bg-[#c82646] text-white active:scale-95 text-xs font-semibold transition-all shadow-xs"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">LOGOUT</span>
@@ -222,14 +277,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
 
         {/* Page Body */}
         <main className="flex-1 overflow-x-hidden">
-          <motion.div
-            key={pathname}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-          >
-            {children}
-          </motion.div>
+          {children}
         </main>
 
         <footer className="border-t border-slate-200 dark:border-slate-800 px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 bg-white/70 dark:bg-slate-900/50">

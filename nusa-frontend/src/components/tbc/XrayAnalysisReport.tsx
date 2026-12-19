@@ -76,7 +76,7 @@ export function XrayHeatmapOverlay({
           alt="Grad-CAM CNN Overlay"
           className="w-full h-full object-fill rounded opacity-80"
         />
-        <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded-md bg-slate-950/90 text-white text-[9px] font-bold border border-white/20 shadow">
+        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-slate-950/90 text-white text-[9px] font-bold border border-white/20 shadow max-w-[68%] truncate">
           {topLabel}
         </span>
       </div>
@@ -160,10 +160,12 @@ export function XrayStructuredReport({
   findings,
   xrayDetail,
   compact = false,
+  plainLanguage = false,
 }: {
   findings: string[];
   xrayDetail?: XrayDetail | null;
   compact?: boolean;
+  plainLanguage?: boolean;
 }) {
   const prob = xrayDetail?.probabilitas;
   const tanda = xrayDetail?.tanda_radiologi;
@@ -175,11 +177,11 @@ export function XrayStructuredReport({
         <div className="p-3 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <span className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-              <Activity className="w-3.5 h-3.5 text-sky-600" />
+              <Activity className="w-3.5 h-3.5 text-[#e03153]" />
               Probabilitas &amp; Klasifikasi AI
             </span>
             {xrayDetail?.keparahan && (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#e7e9eb] text-[#171717] dark:bg-zinc-900 dark:text-white/90">
                 Keparahan: {xrayDetail.keparahan}
               </span>
             )}
@@ -206,11 +208,11 @@ export function XrayStructuredReport({
           {xrayDetail?.cnn_top_findings && Object.keys(xrayDetail.cnn_top_findings).length > 0 && (
             <div className="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-1">
               <div className="flex items-center justify-between text-[10px]">
-                <span className="font-bold text-sky-800 dark:text-sky-300">
+                <span className="font-bold text-[#171717] dark:text-[#e7e9eb]">
                   Grad-CAM Piksel CNN ({xrayDetail.cnn_model || "DenseNet121"})
                 </span>
                 {typeof xrayDetail.cnn_tb_score === "number" && (
-                  <span className="font-mono font-bold text-sky-700 dark:text-sky-300">
+                  <span className="font-mono font-bold text-[#171717] dark:text-[#e7e9eb]">
                     Skor Lesi Paru: {xrayDetail.cnn_tb_score}%
                   </span>
                 )}
@@ -219,11 +221,33 @@ export function XrayStructuredReport({
                 {Object.entries(xrayDetail.cnn_top_findings).map(([k, v]) => (
                   <span
                     key={k}
-                    className="px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/60 border border-sky-200/70 dark:border-sky-800/60 text-[10px] font-mono text-slate-700 dark:text-slate-200"
+                    className="px-2 py-0.5 rounded-md bg-[#e7e9eb]/60 dark:bg-zinc-900/60 border border-[#b8bcb3]/70 dark:border-zinc-700/60 text-[10px] font-mono text-slate-700 dark:text-slate-200"
                   >
                     {k}: <strong>{v}%</strong>
                   </span>
                 ))}
+              </div>
+              <div className="mt-2 p-2.5 rounded-lg bg-[#f5f6f7] dark:bg-zinc-950/60 border border-[#e7e9eb] dark:border-zinc-800 text-[10.5px] leading-relaxed text-[#4a5258] dark:text-zinc-300">
+                {plainLanguage ? (
+                  <>
+                    <strong className="text-[#171717] dark:text-white">Arti Warna di Foto Paru Anda:</strong>{" "}
+                    Bagian berwarna <span className="font-semibold text-[#e03153]">merah/kuning</span> adalah area yang
+                    paling diperhatikan AI karena terlihat lebih berkabut atau lebih putih dibanding paru sehat (hijau).
+                    Ini <strong>bukan vonis sakit TBC</strong> — hanya petunjuk awal agar dokter bisa memeriksa lebih
+                    cepat. Kepastian tetap lewat <strong>cek dahak gratis (TCM)</strong> di Puskesmas.
+                  </>
+                ) : (
+                  <>
+                    <strong className="text-[#171717] dark:text-white">Kenapa Area Heatmap Ini Terdeteksi?</strong>{" "}
+                    Warna <span className="font-semibold text-[#e03153]">merah/kuning</span> pada Grad-CAM menandai area
+                    piksel rontgen yang paling memicu skor patologi{" "}
+                    <strong>{xrayDetail.cnn_target_pathology || "Lung Opacity"}</strong>{" "}
+                    ({typeof xrayDetail.cnn_tb_score === "number" ? `${xrayDetail.cnn_tb_score}%` : "aktivasi tinggi"}) pada
+                    model <strong>DenseNet121</strong> — misalnya bercak/bayangan lebih putih dari paru normal (hijau).
+                    Heatmap ini menunjukkan <em>fokus perhatian AI</em>, bukan vonis kuman TBC; konfirmasi tetap melalui{" "}
+                    <strong>TCM GeneXpert</strong> &amp; <strong>Dokter Sp.P</strong>.
+                  </>
+                )}
               </div>
             </div>
           )}
@@ -249,7 +273,7 @@ export function XrayStructuredReport({
       {tanda && !compact && (
         <div className="p-3 rounded-xl bg-slate-50/90 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 space-y-2">
           <p className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-            <ShieldAlert className="w-3.5 h-3.5 text-sky-600" />
+            <ShieldAlert className="w-3.5 h-3.5 text-[#e03153]" />
             7 Parameter Pembacaan X-Ray Dokter Paru
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]">
@@ -261,7 +285,7 @@ export function XrayStructuredReport({
                   key={key}
                   className="p-2 rounded-lg bg-white dark:bg-slate-950/70 border border-slate-200/70 dark:border-slate-800"
                 >
-                  <span className="block font-bold text-sky-900 dark:text-sky-200">{label}</span>
+                  <span className="block font-bold text-[#171717] dark:text-white/90">{label}</span>
                   <span className="text-slate-600 dark:text-slate-300 leading-snug">{val}</span>
                 </div>
               );
@@ -272,7 +296,7 @@ export function XrayStructuredReport({
 
       {/* Disclaimer */}
       <p className="flex items-start gap-1.5 text-[10px] text-slate-500 dark:text-slate-400">
-        <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-sky-600" />
+        <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#e03153]" />
         <span>AI berfungsi sebagai alat bantu skrining awal radiologi; keputusan diagnosis dan terapi OAT tetap ditentukan oleh dokter / petugas medis.</span>
       </p>
     </div>
@@ -437,13 +461,13 @@ export function AiQuotaStrip({
   const scansToday = aiUsage?.scans_today ?? 0;
   const pct = Math.min(100, Math.round((scansToday / rpd) * 100));
   const barColor =
-    pct >= 85 ? "bg-rose-500" : pct >= 60 ? "bg-amber-500" : "bg-sky-600 dark:bg-sky-500";
+    pct >= 85 ? "bg-rose-500" : pct >= 60 ? "bg-amber-500" : "bg-[#e03153] dark:bg-[#e03153]";
 
   return (
     <div className="p-3 rounded-xl bg-slate-50/90 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700/80 text-[11px] space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-200">
-          <Cpu className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+          <Cpu className="w-3.5 h-3.5 text-[#e03153] dark:text-[#e03153]" />
           <span>Kuota &amp; Pemakaian AI Harian</span>
         </span>
         <div className="flex items-center gap-2">
@@ -486,25 +510,25 @@ export function AiQuotaStrip({
 
 export function TbcWorkflowDisclaimer() {
   return (
-    <div className="p-4 rounded-2xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/60 space-y-2.5 text-xs">
-      <div className="flex items-center gap-2 font-bold text-sky-900 dark:text-sky-200">
-        <HelpCircle className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
+    <div className="p-4 rounded-2xl bg-[#e7e9eb]/70 dark:bg-zinc-900/30 border border-[#b8bcb3]/80 dark:border-zinc-700/60 space-y-2.5 text-xs">
+      <div className="flex items-center gap-2 font-bold text-[#171717] dark:text-white/90">
+        <HelpCircle className="w-4 h-4 text-[#e03153] dark:text-[#e03153] shrink-0" />
         <span>Cara Kerja AI &amp; Disclaimer Medis (Untuk Pengunjung / Pasien)</span>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-[11px] text-slate-700 dark:text-slate-300">
-        <div className="p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-sky-100 dark:border-slate-800">
+        <div className="p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-[#e7e9eb] dark:border-slate-800">
           <p className="font-bold text-slate-900 dark:text-white">1. Cek Keaslian Foto Rontgen</p>
           <p className="mt-0.5 leading-relaxed">
             Saat foto diunggah, AI memeriksa apakah gambar benar-benar foto rontgen dada (PA/AP). Foto bukan rontgen (poster, wajah, logo) otomatis ditolak.
           </p>
         </div>
-        <div className="p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-sky-100 dark:border-slate-800">
+        <div className="p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-[#e7e9eb] dark:border-slate-800">
           <p className="font-bold text-slate-900 dark:text-white">2. Pembacaan 7 Parameter Paru</p>
           <p className="mt-0.5 leading-relaxed">
             AI Gemini Vision &amp; MedGemma 2 membaca bercak (infiltrat), rongga (kavitas), dan gejala klinis, lalu menandai area fokus dengan Heatmap Grad-CAM.
           </p>
         </div>
-        <div className="p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-sky-100 dark:border-slate-800">
+        <div className="p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-[#e7e9eb] dark:border-slate-800">
           <p className="font-bold text-slate-900 dark:text-white">3. Verifikasi Dokter &amp; Peta GIS</p>
           <p className="mt-0.5 leading-relaxed">
             Hasil scan masuk ke antrean Dokter Spesialis Paru RS untuk diverifikasi (<em>Sesuai / Belum Sesuai</em>) sebelum dipetakan ke Peta Sebaran TBC Kab. Madiun.
@@ -553,4 +577,101 @@ export async function compressImageForAi(
     };
     img.src = url;
   });
+}
+
+/**
+ * Cleanly formats AI clinical text from Gemini / MedGemma 2 by stripping raw
+ * markdown asterisks, separating numbered items into crisp rows, and rendering
+ * source/disclaimer notes as subtle footnotes (zero raw AI-slop text blob).
+ */
+export function FormattedClinicalNote({ text }: { text: string }) {
+  const cleanText = text
+    .replace(/\*\*/g, "")
+    .replace(/\r\n/g, "\n")
+    .trim();
+
+  if (!cleanText) return null;
+
+  const lines = cleanText
+    .split(/\n+/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  const introLines: string[] = [];
+  const numberedItems: Array<{ num: string; body: string }> = [];
+  const footnotes: string[] = [];
+
+  for (const line of lines) {
+    const isFootnote =
+      /^\*?(sumber data|peringatan|catatan|disclaimer)/i.test(line) ||
+      (/^\*[^*]+\*$/.test(line) && line.length > 12);
+
+    if (isFootnote) {
+      footnotes.push(line.replace(/^\*+|\*+$/g, "").trim());
+      continue;
+    }
+
+    const match = line.match(/^(\d+)[.)]\s+(.+)$/);
+    if (match) {
+      numberedItems.push({ num: match[1], body: match[2].replace(/\*/g, "").trim() });
+      continue;
+    }
+
+    if (numberedItems.length === 0) {
+      introLines.push(line.replace(/\*/g, "").trim());
+    } else {
+      footnotes.push(line.replace(/^\*+|\*+$/g, "").trim());
+    }
+  }
+
+  // Fallback: if LLM put numbered points on one line ("... 1. ... 2. ...")
+  if (numberedItems.length === 0 && /\s1\.\s/.test(cleanText)) {
+    const parts = cleanText.split(/\s(?=\d+\.\s)/);
+    const intro = parts.shift()?.replace(/\*/g, "").trim();
+    if (intro) {
+      introLines.length = 0;
+      introLines.push(intro);
+    }
+    for (const part of parts) {
+      const m = part.match(/^(\d+)\.\s+([\s\S]+)$/);
+      if (m) {
+        const splitFoot = m[2].split(/\*(?=Sumber data|Peringatan)/i);
+        numberedItems.push({ num: m[1], body: splitFoot[0].replace(/\*/g, "").trim() });
+        for (const f of splitFoot.slice(1)) {
+          const cleanFoot = f.replace(/\*+/g, "").trim();
+          if (cleanFoot) footnotes.push(cleanFoot);
+        }
+      }
+    }
+  }
+
+  return (
+    <div className="space-y-2.5 text-[11.5px] leading-relaxed text-[#374151] dark:text-zinc-200">
+      {introLines.map((line, i) => (
+        <p key={`intro-${i}`}>{line}</p>
+      ))}
+      {numberedItems.length > 0 && (
+        <ol className="space-y-1.5">
+          {numberedItems.map((item) => (
+            <li
+              key={`item-${item.num}`}
+              className="flex items-start gap-2.5 p-2.5 rounded-xl bg-white/80 dark:bg-zinc-900/70 border border-[#e7e9eb] dark:border-zinc-800"
+            >
+              <span className="w-5 h-5 rounded-md bg-[#e03153]/12 text-[#e03153] font-mono font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">
+                {item.num}
+              </span>
+              <span>{item.body}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      {footnotes.length > 0 && (
+        <div className="pt-2 border-t border-[#e7e9eb] dark:border-zinc-800 space-y-1 text-[10px] italic text-[#6b7280] dark:text-zinc-400">
+          {footnotes.map((f, i) => (
+            <p key={`foot-${i}`}>{f}</p>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }

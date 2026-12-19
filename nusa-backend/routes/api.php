@@ -13,16 +13,20 @@ use App\Http\Controllers\Api\V1\TbcController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
-    Route::post('/auth/login', [AuthController::class, 'login']);
+    Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::post('/auth/change-password', [AuthController::class, 'changePassword']);
+    Route::put('/auth/profile', [AuthController::class, 'updateProfile']);
+    Route::post('/auth/request-password-reset', [AuthController::class, 'requestPasswordReset'])->middleware('throttle:5,1');
+    Route::post('/auth/forgot-password-request', [AuthController::class, 'forgotPasswordRequest'])->middleware('throttle:5,1');
+    Route::get('/auth/password-requests', [AuthController::class, 'myPasswordRequests']);
 
     Route::get('/gis/jiwan-choropleth', [GisController::class, 'jiwanChoropleth']);
     Route::get('/tbc', [TbcController::class, 'index']);
-    Route::post('/tbc/scan-toraks', [TbcController::class, 'scanToraks']);
-    Route::post('/tbc/analyze-cluster', [TbcController::class, 'analyzeCluster']);
-    Route::post('/tbc/medgemma-opinion', [TbcController::class, 'medgemmaOpinion']);
+    Route::post('/tbc/scan-toraks', [TbcController::class, 'scanToraks'])->middleware('throttle:15,1');
+    Route::post('/tbc/analyze-cluster', [TbcController::class, 'analyzeCluster'])->middleware('throttle:15,1');
+    Route::post('/tbc/medgemma-opinion', [TbcController::class, 'medgemmaOpinion'])->middleware('throttle:15,1');
     Route::get('/tbc/xray-image/{filename}', [TbcController::class, 'serveXrayImage']);
     Route::get('/landing/settings', [LandingCmsController::class, 'show']);
     Route::get('/landing/media/{filename}', [LandingCmsController::class, 'media']);
@@ -33,6 +37,8 @@ Route::prefix('v1')->group(function () {
         Route::post('/admin/users', [AdminController::class, 'createUser']);
         Route::put('/admin/users/{id}', [AdminController::class, 'updateUser']);
         Route::delete('/admin/users/{id}', [AdminController::class, 'deleteUser']);
+        Route::get('/admin/password-requests', [AdminController::class, 'getPasswordRequests']);
+        Route::post('/admin/password-requests/{id}/resolve', [AdminController::class, 'resolvePasswordRequest']);
         Route::post('/admin/landing-settings', [LandingCmsController::class, 'update']);
         Route::post('/admin/landing-upload', [LandingCmsController::class, 'uploadMedia']);
         Route::post('/admin/landing-reset-media', [LandingCmsController::class, 'resetMedia']);

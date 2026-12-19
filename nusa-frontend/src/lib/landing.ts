@@ -42,7 +42,7 @@ export interface LandingSettings {
 export const DEFAULT_LANDING_SETTINGS: LandingSettings = {
   brand_name: "NUSA Sehati",
   brand_subtitle: "Kab. Madiun • Jiwan",
-  logo_url: "/nusa-logo.jpg",
+  logo_url: "/nusa-logo.png",
   hero_bg_url: "/nusa-hero-bg.jpg",
   page_bg_url: "/nusa-bg.jpg",
   hero_badge: "Dinas Kesehatan Kab. Madiun • NUSA Sehati",

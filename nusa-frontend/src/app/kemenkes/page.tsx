@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { Building2, CheckCircle2, AlertTriangle, Activity, Stethoscope, Database } from "lucide-react";
@@ -38,9 +38,9 @@ export default function KemenkesPanelPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         {/* Welcome Header */}
         <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm text-center space-y-1">
-          <span className="inline-block px-3 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300 text-[11px] font-bold">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#e03153]">
             Kementerian Kesehatan RI • Panel Monev Terpadu
-          </span>
+          </p>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
             Monitoring Nasional Program CKG, TBC &amp; Interoperabilitas SATUSEHAT
           </h1>
@@ -51,13 +51,13 @@ export default function KemenkesPanelPage() {
 
         {/* 4 Summary Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-5 rounded-2xl bg-sky-600 text-white shadow-md space-y-1">
+          <div className="p-5 rounded-2xl bg-[#e03153] text-white shadow-md space-y-1">
             <div className="flex items-center justify-between">
-              <span className="text-xs text-sky-100 font-medium">Peserta Skrining CKG</span>
-              <Activity className="w-5 h-5 text-sky-200" />
+              <span className="text-xs text-[#e7e9eb] font-medium">Peserta Skrining CKG</span>
+              <Activity className="w-5 h-5 text-white/90" />
             </div>
             <p className="text-3xl font-bold font-mono">449.035</p>
-            <p className="text-[11px] text-sky-100">26 Puskesmas Kab. Madiun</p>
+            <p className="text-[11px] text-[#e7e9eb]">26 Puskesmas Kab. Madiun</p>
           </div>
 
           <div className="p-5 rounded-2xl bg-amber-500 text-white shadow-md space-y-1">
@@ -94,15 +94,15 @@ export default function KemenkesPanelPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-5 p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
             <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-sky-600" />
+              <Building2 className="w-4 h-4 text-[#e03153]" />
               Cascade Evaluasi Program Prioritas (Kemenkes)
             </h2>
             <div className="space-y-3 text-xs">
               {[
-                { label: "Total Peserta Skrining CKG", val: "449.035", pct: "100%", color: "bg-sky-600" },
+                { label: "Total Peserta Skrining CKG", val: "449.035", pct: "100%", color: "bg-[#e03153]" },
                 { label: "Teridentifikasi Perlu Tatalaksana", val: "308.252", pct: "68.7%", color: "bg-amber-500" },
                 { label: "Tercatat Pencatatan Tatalaksana", val: "25.229", pct: "8.2%", color: "bg-emerald-600" },
-                { label: "Selesai Tertatalaksana Penuh", val: "11.693", pct: "3.8%", color: "bg-sky-600" },
+                { label: "Selesai Tertatalaksana Penuh", val: "11.693", pct: "3.8%", color: "bg-[#e03153]" },
               ].map((row) => (
                 <div key={row.label} className="space-y-1">
                   <div className="flex justify-between font-medium">
@@ -117,8 +117,8 @@ export default function KemenkesPanelPage() {
                 </div>
               ))}
             </div>
-            <div className="p-3 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-[11px] flex items-start gap-2">
-              <CheckCircle2 className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
+            <div className="p-3 rounded-xl bg-[#e7e9eb]/60 dark:bg-zinc-900/40 border border-[#b8bcb3] dark:border-zinc-700 text-[11px] flex items-start gap-2">
+              <CheckCircle2 className="w-4 h-4 text-[#e03153] shrink-0 mt-0.5" />
               <span className="text-slate-700 dark:text-slate-300">
                 Data dipantau langsung oleh Verifikator Kemenkes RI untuk menurunkan kesenjangan tatalaksana (*care gap*) di Kabupaten Madiun.
               </span>

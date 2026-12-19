@@ -204,6 +204,85 @@ class AdminController extends Controller
         ]);
     }
 
+    public function getPasswordRequests(Request $request): JsonResponse
+    {
+        $admin = $this->authorizeAdmin($request);
+        if (!$admin) {
+            return response()->json(['message' => 'Akses ditolak. Khusus Admin Dinas Kesehatan.'], 403);
+        }
+
+        $path = storage_path('app/password_requests.json');
+        $items = file_exists($path) ? (json_decode((string) file_get_contents($path), true) ?: []) : [];
+        $clean = array_values(array_map(
+            fn ($item) => collect($item)->except('requested_password_hash')->all(),
+            $items
+        ));
+
+        return response()->json(['requests' => $clean]);
+    }
+
+    public function resolvePasswordRequest(Request $request, string $id): JsonResponse
+    {
+        $admin = $this->authorizeAdmin($request);
+        if (!$admin) {
+            return response()->json(['message' => 'Akses ditolak. Khusus Admin Dinas Kesehatan.'], 403);
+        }
+
+        $validated = $request->validate([
+            'action' => 'required|in:approve,reject',
+            'new_password' => 'nullable|string|min:6',
+            'admin_note' => 'nullable|string|max:255',
+        ]);
+
+        $path = storage_path('app/password_requests.json');
+        $items = file_exists($path) ? (json_decode((string) file_get_contents($path), true) ?: []) : [];
+        $foundIndex = null;
+
+        foreach ($items as $idx => $item) {
+            if (($item['id'] ?? '') === $id) {
+                $foundIndex = $idx;
+                break;
+            }
+        }
+
+        if ($foundIndex === null) {
+            return response()->json(['message' => 'Permintaan tidak ditemukan.'], 404);
+        }
+
+        $reqItem = $items[$foundIndex];
+
+        if ($validated['action'] === 'approve') {
+            $user = User::find($reqItem['user_id'] ?? 0);
+            if (!$user) {
+                return response()->json(['message' => 'Akun pegawai tidak ditemukan.'], 404);
+            }
+
+            if (!empty($validated['new_password'])) {
+                $user->update(['password' => Hash::make($validated['new_password'])]);
+            } elseif (!empty($reqItem['requested_password_hash'])) {
+                $user->update(['password' => $reqItem['requested_password_hash']]);
+            } else {
+                return response()->json(['message' => 'Masukkan kata sandi baru untuk menyetujui permintaan.'], 422);
+            }
+            $items[$foundIndex]['status'] = 'approved';
+        } else {
+            $items[$foundIndex]['status'] = 'rejected';
+        }
+
+        $items[$foundIndex]['admin_note'] = $validated['admin_note'] ?? null;
+        $items[$foundIndex]['resolved_at'] = now()->toIso8601String();
+        unset($items[$foundIndex]['requested_password_hash']);
+
+        file_put_contents($path, json_encode($items, JSON_PRETTY_PRINT));
+
+        return response()->json([
+            'message' => $validated['action'] === 'approve'
+                ? 'Kata sandi pegawai berhasil direset.'
+                : 'Permintaan reset password ditolak.',
+            'request' => collect($items[$foundIndex])->except('requested_password_hash'),
+        ]);
+    }
+
     private function readEnvFile(): array
     {
         $envPath = base_path('.env');

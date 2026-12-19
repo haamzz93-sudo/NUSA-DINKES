@@ -2,15 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
-import { MapPin, Users, Activity, HeartPulse, ShieldCheck, Stethoscope, Layers } from "lucide-react";
+import { MapPin, Users, Activity, HeartPulse, ShieldCheck, Stethoscope, Layers, Box, Map } from "lucide-react";
 import dynamic from "next/dynamic";
 import { fetchApi } from "@/lib/api";
 import type { GeoFeature, RegionProperties } from "./JiwanLeafletInner";
+import Madiun3DMap from "./Madiun3DMap";
 
 const JiwanLeafletInner = dynamic(() => import("./JiwanLeafletInner"), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-full flex items-center justify-center bg-sky-50 dark:bg-sky-950/30 text-xs text-sky-600 dark:text-green-300">
+    <div className="w-full h-full flex items-center justify-center bg-[#e7e9eb]/60 dark:bg-zinc-900/30 text-xs text-[#e03153] dark:text-green-300">
       Memuat Peta Spasial Kab. Madiun...
     </div>
   ),
@@ -19,6 +20,7 @@ const JiwanLeafletInner = dynamic(() => import("./JiwanLeafletInner"), {
 export default function JiwanMap() {
   const { resolvedTheme } = useTheme();
   const [mapScope, setMapScope] = useState<"madiun" | "jiwan">("madiun");
+  const [viewMode, setViewMode] = useState<"3d" | "2d">("3d");
   const [madiunFeatures, setMadiunFeatures] = useState<GeoFeature[]>([]);
   const [jiwanFeatures, setJiwanFeatures] = useState<GeoFeature[]>([]);
   const [selectedMetric, setSelectedMetric] = useState<"dm" | "ht" | "tbc" | "screened">("dm");
@@ -89,7 +91,7 @@ export default function JiwanMap() {
 
   if (!mounted) {
     return (
-      <div className="w-full h-[450px] sm:h-[560px] rounded-2xl bg-sky-50 dark:bg-sky-950/20 animate-pulse flex items-center justify-center text-sky-600 dark:text-green-300 text-xs">
+      <div className="w-full h-[450px] sm:h-[560px] rounded-2xl bg-[#e7e9eb]/60 dark:bg-zinc-900/20 animate-pulse flex items-center justify-center text-[#e03153] dark:text-green-300 text-xs">
         Memuat Peta GIS Kabupaten Madiun...
       </div>
     );
@@ -97,20 +99,20 @@ export default function JiwanMap() {
 
   return (
     <div className="space-y-4">
-      <div className="relative isolate w-full rounded-2xl overflow-hidden border border-sky-200 dark:border-sky-800/60 shadow-xl bg-slate-900">
+      <div className="relative isolate w-full rounded-2xl overflow-hidden border border-[#b8bcb3] dark:border-zinc-700/60 shadow-xl bg-slate-900">
         {/* Top-Left Scope & Indicator Controls */}
         <div className="absolute top-3 left-3 right-3 md:right-auto z-[1000] flex flex-col gap-2">
           {/* Level Selector: Kab. Madiun (15 Kec) vs Kec. Jiwan (14 Desa) */}
           <div className="flex flex-wrap items-center gap-1.5 liquid-glass p-1.5 rounded-2xl shadow-md w-fit">
-            <span className="text-[10px] font-bold px-2 text-sky-800 dark:text-sky-300 flex items-center gap-1">
+            <span className="text-[10px] font-bold px-2 text-[#171717] dark:text-[#e7e9eb] flex items-center gap-1">
               <Layers className="w-3 h-3" /> Wilayah:
             </span>
             <button
               onClick={() => handleSwitchScope("madiun")}
               className={`px-2.5 py-1 rounded-xl text-[11px] font-bold transition-all ${
                 mapScope === "madiun"
-                  ? "bg-sky-600 text-white shadow-sm"
-                  : "text-slate-700 dark:text-slate-300 hover:bg-sky-50 dark:hover:bg-sky-950/50"
+                  ? "bg-[#e03153] text-white shadow-sm"
+                  : "text-slate-700 dark:text-slate-300 hover:bg-[#e7e9eb]/70 dark:hover:bg-sky-950/50"
               }`}
             >
               Kab. Madiun (15 Kec.)
@@ -119,11 +121,34 @@ export default function JiwanMap() {
               onClick={() => handleSwitchScope("jiwan")}
               className={`px-2.5 py-1 rounded-xl text-[11px] font-bold transition-all ${
                 mapScope === "jiwan"
-                  ? "bg-sky-600 text-white shadow-sm"
-                  : "text-slate-700 dark:text-slate-300 hover:bg-sky-50 dark:hover:bg-sky-950/50"
+                  ? "bg-[#e03153] text-white shadow-sm"
+                  : "text-slate-700 dark:text-slate-300 hover:bg-[#e7e9eb]/70 dark:hover:bg-sky-950/50"
               }`}
             >
               Kec. Jiwan (14 Desa)
+            </button>
+            <span className="h-4 w-px bg-slate-300 dark:bg-zinc-700 mx-0.5" />
+            <button
+              onClick={() => setViewMode("3d")}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold transition-all ${
+                viewMode === "3d"
+                  ? "bg-[#171717] text-white shadow-sm"
+                  : "text-slate-700 dark:text-slate-300 hover:bg-[#e7e9eb]/70"
+              }`}
+            >
+              <Box className="w-3 h-3 text-[#e03153]" />
+              <span>3D</span>
+            </button>
+            <button
+              onClick={() => setViewMode("2d")}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold transition-all ${
+                viewMode === "2d"
+                  ? "bg-[#171717] text-white shadow-sm"
+                  : "text-slate-700 dark:text-slate-300 hover:bg-[#e7e9eb]/70"
+              }`}
+            >
+              <Map className="w-3 h-3" />
+              <span>2D</span>
             </button>
           </div>
 
@@ -133,8 +158,8 @@ export default function JiwanMap() {
               onClick={() => setSelectedMetric("dm")}
               className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition-all ${
                 selectedMetric === "dm"
-                  ? "bg-sky-600 text-white shadow-sm"
-                  : "text-slate-700 dark:text-slate-300 hover:bg-sky-50 dark:hover:bg-sky-950/40"
+                  ? "bg-[#e03153] text-white shadow-sm"
+                  : "text-slate-700 dark:text-slate-300 hover:bg-[#e7e9eb]/70 dark:hover:bg-sky-950/40"
               }`}
             >
               <Activity className="w-3.5 h-3.5" />
@@ -145,7 +170,7 @@ export default function JiwanMap() {
               className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition-all ${
                 selectedMetric === "ht"
                   ? "bg-amber-500 text-white font-bold shadow-sm"
-                  : "text-slate-700 dark:text-slate-300 hover:bg-sky-50 dark:hover:bg-sky-950/40"
+                  : "text-slate-700 dark:text-slate-300 hover:bg-[#e7e9eb]/70 dark:hover:bg-sky-950/40"
               }`}
             >
               <HeartPulse className="w-3.5 h-3.5" />
@@ -156,7 +181,7 @@ export default function JiwanMap() {
               className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition-all ${
                 selectedMetric === "tbc"
                   ? "bg-rose-600 text-white shadow-sm"
-                  : "text-slate-700 dark:text-slate-300 hover:bg-sky-50 dark:hover:bg-sky-950/40"
+                  : "text-slate-700 dark:text-slate-300 hover:bg-[#e7e9eb]/70 dark:hover:bg-sky-950/40"
               }`}
             >
               <Stethoscope className="w-3.5 h-3.5" />
@@ -167,7 +192,7 @@ export default function JiwanMap() {
               className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition-all ${
                 selectedMetric === "screened"
                   ? "bg-teal-600 text-white shadow-sm"
-                  : "text-slate-700 dark:text-slate-300 hover:bg-sky-50 dark:hover:bg-sky-950/40"
+                  : "text-slate-700 dark:text-slate-300 hover:bg-[#e7e9eb]/70 dark:hover:bg-sky-950/40"
               }`}
             >
               <Users className="w-3.5 h-3.5" />
@@ -202,17 +227,28 @@ export default function JiwanMap() {
           </div>
         )}
 
-        {/* Map Container */}
+        {/* Map Container (3D Extruded Three.js or 2D Leaflet) */}
         <div className="w-full h-[450px] sm:h-[560px]">
-          <JiwanLeafletInner
-            mapScope={mapScope}
-            features={activeFeatures}
-            jiwanBoundary={jiwanBoundary}
-            selectedMetric={selectedMetric}
-            selectedRegion={selectedRegion}
-            onSelectRegion={setSelectedRegion}
-            isDark={resolvedTheme === "dark"}
-          />
+          {viewMode === "3d" ? (
+            <Madiun3DMap
+              mapScope={mapScope}
+              features={activeFeatures}
+              selectedMetric={selectedMetric}
+              selectedRegion={selectedRegion}
+              onSelectRegion={setSelectedRegion}
+              isDark={resolvedTheme === "dark"}
+            />
+          ) : (
+            <JiwanLeafletInner
+              mapScope={mapScope}
+              features={activeFeatures}
+              jiwanBoundary={jiwanBoundary}
+              selectedMetric={selectedMetric}
+              selectedRegion={selectedRegion}
+              onSelectRegion={setSelectedRegion}
+              isDark={resolvedTheme === "dark"}
+            />
+          )}
         </div>
       </div>
 
@@ -242,27 +278,27 @@ function RegionDetailCard({
     <>
       <div className="flex items-start justify-between border-b border-slate-200/70 dark:border-slate-700/70 pb-2 mb-3">
         <div>
-          <span className="text-[10px] uppercase font-bold text-sky-600 dark:text-sky-500 tracking-wider">
+          <span className="text-[10px] uppercase font-bold text-[#e03153] dark:text-[#e03153] tracking-wider">
             {mapScope === "madiun" ? "Kecamatan Kab. Madiun" : "Desa Puskesmas Jiwan"}
           </span>
           <h3 className="font-bold text-base text-slate-900 dark:text-white flex items-center gap-1.5">
-            <MapPin className="w-4 h-4 text-green-600 dark:text-sky-500" />
+            <MapPin className="w-4 h-4 text-green-600 dark:text-[#e03153]" />
             {mapScope === "madiun" ? `Kec. ${region.name}` : `Desa ${region.name}`}
           </h3>
         </div>
-        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-yellow-100 text-yellow-900 dark:bg-yellow-900/40 dark:text-sky-200">
+        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-yellow-100 text-yellow-900 dark:bg-yellow-900/40 dark:text-white/90">
           {scr.toLocaleString("id-ID")} CKG
         </span>
       </div>
 
       <div className="grid grid-cols-3 gap-2 text-xs mb-3">
-        <div className="p-2 rounded-xl bg-sky-50/70 dark:bg-sky-950/40 border border-slate-200/60 dark:border-slate-700/50">
+        <div className="p-2 rounded-xl bg-[#e7e9eb]/70 dark:bg-zinc-900/40 border border-slate-200/60 dark:border-slate-700/50">
           <span className="text-slate-500 dark:text-slate-400 block text-[10px]">Diabetes</span>
-          <span className="text-base font-bold text-sky-800 dark:text-green-300 font-mono">{dm}</span>
+          <span className="text-base font-bold text-[#171717] dark:text-green-300 font-mono">{dm}</span>
         </div>
         <div className="p-2 rounded-xl bg-yellow-50/80 dark:bg-yellow-950/30 border border-yellow-200/70 dark:border-yellow-800/40">
           <span className="text-slate-500 dark:text-slate-400 block text-[10px]">Hipertensi</span>
-          <span className="text-base font-bold text-yellow-700 dark:text-sky-500 font-mono">{ht}</span>
+          <span className="text-base font-bold text-yellow-700 dark:text-[#e03153] font-mono">{ht}</span>
         </div>
         <div className="p-2 rounded-xl bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-800/40">
           <span className="text-slate-500 dark:text-slate-400 block text-[10px]">TBC/Suspek</span>
@@ -270,8 +306,8 @@ function RegionDetailCard({
         </div>
       </div>
 
-      <div className="p-2.5 rounded-xl bg-sky-50/60 dark:bg-sky-950/30 border border-slate-200/60 dark:border-slate-700/40 text-[11px]">
-        <div className="flex items-center gap-1.5 text-sky-800 dark:text-sky-200 font-semibold mb-1">
+      <div className="p-2.5 rounded-xl bg-[#e7e9eb]/70 dark:bg-zinc-900/30 border border-slate-200/60 dark:border-slate-700/40 text-[11px]">
+        <div className="flex items-center gap-1.5 text-[#171717] dark:text-white/90 font-semibold mb-1">
           <ShieldCheck className="w-3.5 h-3.5" />
           <span>Rekomendasi Dinas Kesehatan</span>
         </div>

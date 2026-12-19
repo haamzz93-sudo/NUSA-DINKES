@@ -21,7 +21,7 @@ export function ThemeToggle() {
   return (
     <button
       onClick={() => setTheme(isDark ? "light" : "dark")}
-      className="relative p-2 rounded-full liquid-glass text-slate-700 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-400 active:scale-95 transition-all shadow-sm"
+      className="relative p-2 rounded-full liquid-glass text-slate-700 dark:text-slate-300 hover:text-[#e03153] dark:hover:text-[#e03153] active:scale-95 transition-all shadow-sm"
       title={`Beralih ke mode ${isDark ? "Terang" : "Gelap"}`}
       aria-label="Toggle theme"
     >

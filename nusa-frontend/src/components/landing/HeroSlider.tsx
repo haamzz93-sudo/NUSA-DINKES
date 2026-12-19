@@ -82,7 +82,7 @@ export function HeroSlider({ cms, isLoggedIn }: HeroSliderProps) {
     >
       {/* Top Interactive Slide Switcher Bar (Always visible above the fold) */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex flex-wrap items-center gap-1.5 p-1 rounded-full liquid-glass border border-sky-200/80 dark:border-sky-800/60">
+        <div className="inline-flex flex-wrap items-center gap-1.5 p-1 rounded-full bg-[#e7e9eb]/90 dark:bg-zinc-900 border border-[#b8bcb3]/70 dark:border-zinc-800">
           {[
             { label: "01 • Scanner Anatomi", icon: Stethoscope },
             { label: "02 • TBC AI & Grad-CAM", icon: ShieldCheck },
@@ -95,10 +95,10 @@ export function HeroSlider({ cms, isLoggedIn }: HeroSliderProps) {
                 key={tab.label}
                 type="button"
                 onClick={() => setIndex(idx)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold transition-all duration-200 cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold transition-all duration-200 cursor-pointer ${
                   active
-                    ? "bg-sky-600 text-white shadow-sm"
-                    : "text-slate-600 dark:text-slate-300 hover:bg-sky-100/80 dark:hover:bg-sky-900/50"
+                    ? "bg-[#171717] text-white dark:bg-white dark:text-zinc-900 shadow-sm"
+                    : "text-[#7a868c] dark:text-zinc-300 hover:bg-white/80 dark:hover:bg-zinc-800/70"
                 }`}
               >
                 <TabIcon className="w-3.5 h-3.5" />
@@ -113,7 +113,7 @@ export function HeroSlider({ cms, isLoggedIn }: HeroSliderProps) {
             type="button"
             aria-label="Slide sebelumnya"
             onClick={() => setIndex((prev) => (prev - 1 + slides.length) % slides.length)}
-            className="p-2 rounded-full liquid-glass hover:bg-sky-600 hover:text-white text-slate-700 dark:text-slate-200 transition-all cursor-pointer"
+            className="p-2 rounded-full liquid-glass hover:bg-[#e03153] hover:text-white text-slate-700 dark:text-slate-200 transition-all cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -124,7 +124,7 @@ export function HeroSlider({ cms, isLoggedIn }: HeroSliderProps) {
             type="button"
             aria-label="Slide berikutnya"
             onClick={() => setIndex((prev) => (prev + 1) % slides.length)}
-            className="p-2 rounded-full liquid-glass hover:bg-sky-600 hover:text-white text-slate-700 dark:text-slate-200 transition-all cursor-pointer"
+            className="p-2 rounded-full liquid-glass hover:bg-[#e03153] hover:text-white text-slate-700 dark:text-slate-200 transition-all cursor-pointer"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -142,27 +142,27 @@ export function HeroSlider({ cms, isLoggedIn }: HeroSliderProps) {
         >
           {/* Left Copy & Animated Buttons */}
           <div className="lg:col-span-6 space-y-5">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-100/90 text-sky-900 dark:bg-sky-950/90 dark:text-sky-200 text-xs font-bold border border-sky-200/80 dark:border-sky-800 shadow-xs">
-              <span className="w-2 h-2 rounded-full bg-sky-600 animate-pulse" />
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#e7e9eb]/90 dark:bg-zinc-900 text-[#171717] dark:text-zinc-100 text-xs font-semibold border border-[#b8bcb3]/70 dark:border-zinc-800">
+              <span className="w-2 h-2 rounded-full bg-[#e03153] animate-pulse" />
               <span>{current.badge}</span>
             </div>
 
-            <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-slate-900 dark:text-white leading-[1.15]">
+            <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-[#171717] dark:text-white leading-[1.15]">
               {current.title}{" "}
-              <span className="text-sky-600 dark:text-sky-400 sm:whitespace-nowrap">
+              <span className="text-[#e03153] sm:whitespace-nowrap">
                 {current.highlight}
               </span>
             </h1>
 
-            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
+            <p className="text-sm sm:text-base text-[#7a868c] dark:text-zinc-300 leading-relaxed max-w-xl">
               {current.description}
             </p>
 
-            {/* MentalWell-inspired animated CTA buttons */}
+            {/* Medical Express 1 + 21st.dev CTA buttons */}
             <div className="flex flex-wrap gap-3 pt-1">
               <a
                 href={current.ctaHref}
-                className="group inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-sky-600 hover:bg-sky-700 hover:-translate-y-1 active:translate-y-0 active:scale-[0.98] text-white font-bold text-xs sm:text-sm transition-all duration-300 shadow-lg shadow-sky-600/25 hover:shadow-xl hover:shadow-sky-600/35 border border-sky-400/30"
+                className="group inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-[#e03153] hover:bg-[#c82646] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] text-white font-semibold text-xs sm:text-sm transition-all duration-300 shadow-lg shadow-[#e03153]/25"
               >
                 <CtaIcon className="w-4 h-4 shrink-0" />
                 <span>{current.ctaLabel}</span>
@@ -171,9 +171,9 @@ export function HeroSlider({ cms, isLoggedIn }: HeroSliderProps) {
 
               <Link
                 href={isLoggedIn ? "/dashboard" : "/login"}
-                className="group inline-flex items-center gap-2 px-5 py-3.5 rounded-full liquid-glass hover:bg-sky-50 dark:hover:bg-sky-950/60 hover:-translate-y-1 active:translate-y-0 active:scale-[0.98] text-slate-800 dark:text-white font-bold text-xs sm:text-sm transition-all duration-300 shadow-sm hover:shadow-md"
+                className="group inline-flex items-center gap-2 px-5 py-3.5 rounded-full bg-white dark:bg-zinc-900 border border-[#b8bcb3] dark:border-zinc-700 hover:bg-[#e7e9eb] dark:hover:bg-zinc-800 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] text-[#171717] dark:text-white font-semibold text-xs sm:text-sm transition-all duration-300 shadow-xs"
               >
-                <LogIn className="w-4 h-4 text-sky-600 dark:text-sky-400 transition-transform duration-300 group-hover:translate-x-0.5" />
+                <LogIn className="w-4 h-4 text-[#e03153] transition-transform duration-300 group-hover:translate-x-0.5" />
                 <span>{isLoggedIn ? "Masuk Panel Petugas" : cms.hero_cta_secondary}</span>
               </Link>
             </div>
@@ -184,7 +184,7 @@ export function HeroSlider({ cms, isLoggedIn }: HeroSliderProps) {
                 <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
                   {cms.hero_stat_1_label}
                 </span>
-                <span className="text-lg sm:text-xl font-bold font-mono text-sky-700 dark:text-sky-300">
+                <span className="text-lg sm:text-xl font-bold font-mono text-[#171717] dark:text-[#e7e9eb]">
                   {cms.hero_stat_1_value}
                 </span>
               </div>
@@ -192,7 +192,7 @@ export function HeroSlider({ cms, isLoggedIn }: HeroSliderProps) {
                 <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
                   {cms.hero_stat_2_label}
                 </span>
-                <span className="text-lg sm:text-xl font-bold font-mono text-sky-700 dark:text-sky-300">
+                <span className="text-lg sm:text-xl font-bold font-mono text-[#171717] dark:text-[#e7e9eb]">
                   {cms.hero_stat_2_value}
                 </span>
               </div>
@@ -220,7 +220,7 @@ export function HeroSlider({ cms, isLoggedIn }: HeroSliderProps) {
                 transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                 className="relative w-full max-w-[520px] rounded-3xl overflow-hidden liquid-glass p-2.5 shadow-2xl shadow-sky-900/10 dark:shadow-black/40"
               >
-                <div className="relative aspect-[4/3] w-full rounded-2xl overflow-hidden bg-sky-50 dark:bg-slate-900">
+                <div className="relative aspect-[4/3] w-full rounded-2xl overflow-hidden bg-[#e7e9eb]/60 dark:bg-slate-900">
                   <img
                     src={current.image}
                     alt={current.imageAlt}
@@ -228,7 +228,7 @@ export function HeroSlider({ cms, isLoggedIn }: HeroSliderProps) {
                   />
                   <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between px-3.5 py-2 rounded-xl bg-slate-950/70 backdrop-blur-md border border-white/15 text-white text-[11px]">
                     <span className="font-semibold truncate">{current.tag}</span>
-                    <span className="font-mono text-sky-300 shrink-0">
+                    <span className="font-mono text-[#e7e9eb] shrink-0">
                       {index + 1} / {slides.length}
                     </span>
                   </div>
@@ -249,7 +249,7 @@ export function HeroSlider({ cms, isLoggedIn }: HeroSliderProps) {
             onClick={() => setIndex(idx)}
             className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
               idx === index
-                ? "w-8 bg-sky-600 dark:bg-sky-400"
+                ? "w-8 bg-[#e03153] dark:bg-sky-400"
                 : "w-2 bg-slate-300 dark:bg-slate-700 hover:bg-sky-400"
             }`}
           />

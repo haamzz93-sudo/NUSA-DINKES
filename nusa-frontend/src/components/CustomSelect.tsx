@@ -52,15 +52,15 @@ export function CustomSelect({
         onClick={() => setOpen((prev) => !prev)}
         className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-left transition cursor-pointer bg-white dark:bg-slate-900 ${
           open
-            ? "border-sky-500 ring-2 ring-sky-500/20"
-            : "border-slate-200 dark:border-slate-700 hover:border-sky-400"
+            ? "border-[#e03153] ring-2 ring-[#e03153]/20"
+            : "border-slate-200 dark:border-slate-700 hover:border-[#e03153]"
         }`}
       >
         <span className="truncate text-slate-900 dark:text-slate-100">
           {selected ? selected.label : placeholder}
         </span>
         <ChevronDown
-          className={`w-4 h-4 shrink-0 text-sky-600 dark:text-sky-400 transition-transform duration-150 ${
+          className={`w-4 h-4 shrink-0 text-[#e03153] dark:text-[#e03153] transition-transform duration-150 ${
             open ? "rotate-180" : ""
           }`}
         />
@@ -80,12 +80,12 @@ export function CustomSelect({
                 }}
                 className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-left text-xs transition cursor-pointer ${
                   isSelected
-                    ? "bg-sky-50 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300 font-semibold"
+                    ? "bg-[#e7e9eb]/60 dark:bg-zinc-900/70 text-[#171717] dark:text-[#e7e9eb] font-semibold"
                     : "text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
                 }`}
               >
                 <span className="truncate">{opt.label}</span>
-                {isSelected && <Check className="w-3.5 h-3.5 shrink-0 text-sky-600 dark:text-sky-400" />}
+                {isSelected && <Check className="w-3.5 h-3.5 shrink-0 text-[#e03153] dark:text-[#e03153]" />}
               </button>
             );
           })}

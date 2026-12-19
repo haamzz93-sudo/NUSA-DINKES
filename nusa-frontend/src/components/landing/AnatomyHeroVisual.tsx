@@ -46,10 +46,10 @@ export function AnatomyHeroVisual() {
 
       {/* Top HUD */}
       <div className="relative z-10 flex items-center justify-between text-[11px] mb-3">
-        <span className="px-2.5 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 font-mono text-sky-300 font-semibold">
+        <span className="px-2.5 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 font-mono text-[#e7e9eb] font-semibold">
           NUSA ANATOMY SCANNER
         </span>
-        <span className="flex items-center gap-1.5 text-sky-200 font-mono">
+        <span className="flex items-center gap-1.5 text-white/90 font-mono">
           <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse" />
           Interactive Mode
         </span>
@@ -75,7 +75,7 @@ export function AnatomyHeroVisual() {
           onClick={() => setActiveSpot("lungs")}
           className={`absolute top-8 left-3 sm:left-6 px-2.5 py-1.5 rounded-full backdrop-blur-md text-[11px] font-bold flex items-center gap-1.5 transition-all border ${
             activeSpot === "lungs"
-              ? "bg-sky-500 text-white border-white/60 shadow-lg scale-105"
+              ? "bg-[#e03153] text-white border-white/60 shadow-lg scale-105"
               : "bg-white/10 text-white border-white/20 hover:bg-white/20"
           }`}
         >
@@ -88,7 +88,7 @@ export function AnatomyHeroVisual() {
           onClick={() => setActiveSpot("heart")}
           className={`absolute top-24 right-2 sm:right-5 px-2.5 py-1.5 rounded-full backdrop-blur-md text-[11px] font-bold flex items-center gap-1.5 transition-all border ${
             activeSpot === "heart"
-              ? "bg-sky-500 text-white border-white/60 shadow-lg scale-105"
+              ? "bg-[#e03153] text-white border-white/60 shadow-lg scale-105"
               : "bg-white/10 text-white border-white/20 hover:bg-white/20"
           }`}
         >
@@ -101,7 +101,7 @@ export function AnatomyHeroVisual() {
           onClick={() => setActiveSpot("metabolic")}
           className={`absolute bottom-4 left-4 sm:left-8 px-2.5 py-1.5 rounded-full backdrop-blur-md text-[11px] font-bold flex items-center gap-1.5 transition-all border ${
             activeSpot === "metabolic"
-              ? "bg-sky-500 text-white border-white/60 shadow-lg scale-105"
+              ? "bg-[#e03153] text-white border-white/60 shadow-lg scale-105"
               : "bg-white/10 text-white border-white/20 hover:bg-white/20"
           }`}
         >
@@ -119,8 +119,8 @@ export function AnatomyHeroVisual() {
         className="relative z-10 mt-2 p-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 text-xs space-y-1"
       >
         <div className="flex items-center justify-between">
-          <span className="font-bold text-sky-300">{current.title}</span>
-          <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-sky-950/80 text-sky-200 border border-sky-400/30">
+          <span className="font-bold text-[#e7e9eb]">{current.title}</span>
+          <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-sky-950/80 text-white/90 border border-sky-400/30">
             {current.badge}
           </span>
         </div>

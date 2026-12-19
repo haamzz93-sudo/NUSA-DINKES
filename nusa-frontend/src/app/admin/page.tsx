@@ -21,6 +21,20 @@ import { AuthGuard } from "@/components/AuthGuard";
 import { LandingCmsManager } from "@/components/admin/LandingCmsManager";
 import { CustomSelect } from "@/components/CustomSelect";
 import { fetchApi, fetchApiWithStatus } from "@/lib/api";
+import { notifyIsland } from "@/lib/island";
+
+interface PasswordRequestItem {
+  id: string;
+  user_id: number;
+  user_name: string;
+  user_email: string;
+  user_role: string;
+  reason: string;
+  has_requested_password?: boolean;
+  status: "pending" | "approved" | "rejected";
+  admin_note?: string | null;
+  created_at: string;
+}
 
 interface StaffUser {
   id: number;
@@ -91,6 +105,17 @@ export default function AdminPanelPage() {
   const [asikBusy, setAsikBusy] = useState(false);
   const [asikNotice, setAsikNotice] = useState("");
 
+  // Password reset requests from staff
+  const [passwordRequests, setPasswordRequests] = useState<PasswordRequestItem[]>([]);
+  const [resetPasswords, setResetPasswords] = useState<Record<string, string>>({});
+  const [resolvingReqId, setResolvingReqId] = useState<string | null>(null);
+
+  const loadPasswordRequests = () => {
+    fetchApi<{ requests?: PasswordRequestItem[] }>("/admin/password-requests").then((res) => {
+      if (res?.requests) setPasswordRequests(res.requests);
+    });
+  };
+
   const loadAsikStatus = () => {
     fetchApi<{ inbox_path: string; history: AsikHistoryEntry[] }>("/import/asik-status").then((res) => {
       if (res) {
@@ -110,6 +135,7 @@ export default function AdminPanelPage() {
   useEffect(() => {
     loadSettings();
     loadAsikStatus();
+    loadPasswordRequests();
   }, []);
 
   const handleUploadAsik = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -196,6 +222,12 @@ export default function AdminPanelPage() {
       setNewEmail("");
       setNewPassword("");
       setUserNotice("Akun pegawai berhasil ditambahkan.");
+      notifyIsland({
+        status: "success",
+        title: "Pegawai Ditambahkan",
+        message: `Akun ${newName} (${newRole}) berhasil dibuat`,
+        important: true,
+      });
       loadSettings();
     } else {
       setUserNotice(res.data?.message || "Gagal menambahkan akun.");
@@ -211,12 +243,12 @@ export default function AdminPanelPage() {
             <img
               src="/nusa-char-nakes.jpg"
               alt="Administrator NUSA Sehati"
-              className="hidden sm:block w-24 h-20 rounded-2xl object-cover border border-sky-200 dark:border-sky-800 shadow-sm shrink-0"
+              className="hidden sm:block w-24 h-20 rounded-2xl object-cover border border-[#b8bcb3] dark:border-zinc-700 shadow-sm shrink-0"
             />
             <div>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200">
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#e03153]">
                 Administrator Dinas Kesehatan
-              </span>
+              </p>
               <h1 className="text-2xl font-bold text-slate-900 dark:text-white mt-1.5">
                 Panel Manajemen Sistem, Kredensial .env &amp; Pegawai
               </h1>
@@ -225,24 +257,50 @@ export default function AdminPanelPage() {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 text-xs font-mono px-3 py-2 rounded-xl bg-sky-50 dark:bg-sky-950/50 border border-slate-200 dark:border-slate-700 text-sky-800 dark:text-green-300">
+          <div className="flex items-center gap-2 text-xs font-mono px-3 py-2 rounded-xl bg-[#e7e9eb]/60 dark:bg-zinc-900/50 border border-slate-200 dark:border-slate-700 text-[#171717] dark:text-green-300">
             <ShieldCheck className="w-4 h-4" />
             <span>IHS Org: {envForm.SATUSEHAT_ORG_ID}</span>
           </div>
         </div>
 
+        {/* Quick Section Jump Pills */}
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <a
+            href="#users"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#171717] text-white font-bold shadow-xs hover:bg-[#2a2c30] transition-all"
+          >
+            <UserPlus className="w-3.5 h-3.5 text-[#e03153]" />
+            <span>Tambah Akun &amp; Role User</span>
+          </a>
+          <a
+            href="#password-requests"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/90 dark:bg-zinc-900 border border-[#b8bcb3]/70 dark:border-zinc-700 font-bold text-[#171717] dark:text-white hover:border-[#e03153] transition-all"
+          >
+            <KeyRound className="w-3.5 h-3.5 text-[#e03153]" />
+            <span>Permintaan Reset Sandi ({passwordRequests.filter((r) => r.status === "pending").length})</span>
+          </a>
+          <a
+            href="#env"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/90 dark:bg-zinc-900 border border-[#b8bcb3]/70 dark:border-zinc-700 font-bold text-[#171717] dark:text-white hover:border-[#e03153] transition-all"
+          >
+            <Settings className="w-3.5 h-3.5 text-[#e03153]" />
+            <span>Konfigurasi .env</span>
+          </a>
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* Left: .env Manager */}
           <form
+            id="env"
             onSubmit={handleSaveEnv}
-            className="lg:col-span-7 p-6 rounded-2xl liquid-glass border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 text-xs"
+            className="lg:col-span-7 p-6 rounded-2xl liquid-glass border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 text-xs scroll-mt-24"
           >
             <div className="flex items-center justify-between border-b border-slate-200/70 dark:border-slate-700/60 pb-3">
               <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <Settings className="w-4 h-4 text-sky-600 dark:text-sky-500" />
+                <Settings className="w-4 h-4 text-[#e03153] dark:text-[#e03153]" />
                 Konfigurasi Environment (.env) &amp; SATUSEHAT API
               </h2>
-              <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-green-300">
+              <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-[#e7e9eb] text-[#171717] dark:bg-zinc-900 dark:text-green-300">
                 nusa-backend/.env
               </span>
             </div>
@@ -351,7 +409,7 @@ export default function AdminPanelPage() {
               </div>
 
               <div className="sm:col-span-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/60">
-                <p className="font-bold text-sky-700 dark:text-sky-300">
+                <p className="font-bold text-[#171717] dark:text-[#e7e9eb]">
                   Konfigurasi MedGemma 2 AI (Ollama Lokal / Hugging Face / VPS)
                 </p>
               </div>
@@ -428,7 +486,7 @@ export default function AdminPanelPage() {
             </div>
 
             {envNotice && (
-              <div className="p-3 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-green-300 text-sky-800 dark:text-green-300 flex items-center gap-2 font-semibold">
+              <div className="p-3 rounded-xl bg-[#e7e9eb]/60 dark:bg-zinc-900/40 border border-green-300 text-[#171717] dark:text-green-300 flex items-center gap-2 font-semibold">
                 <CheckCircle2 className="w-4 h-4" />
                 <span>{envNotice}</span>
               </div>
@@ -437,20 +495,21 @@ export default function AdminPanelPage() {
             <button
               type="submit"
               disabled={savingEnv}
-              className="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold flex items-center justify-center gap-2 "
+              className="w-full py-3 rounded-xl bg-[#e03153] hover:bg-[#c82646] text-white font-bold flex items-center justify-center gap-2 "
             >
-              <Save className="w-4 h-4 text-sky-200" />
+              <Save className="w-4 h-4 text-white/90" />
               <span>{savingEnv ? "Menyimpan .env..." : "SIMPAN KONFIGURASI .ENV"}</span>
             </button>
           </form>
 
           {/* Right: Add Pegawai Form */}
           <form
+            id="users"
             onSubmit={handleCreateUser}
-            className="lg:col-span-5 p-6 rounded-2xl liquid-glass border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 text-xs h-fit"
+            className="lg:col-span-5 p-6 rounded-2xl liquid-glass border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 text-xs h-fit scroll-mt-24"
           >
             <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 border-b border-slate-200/70 dark:border-slate-700/60 pb-3">
-              <UserPlus className="w-4 h-4 text-sky-600 dark:text-sky-500" />
+              <UserPlus className="w-4 h-4 text-[#e03153] dark:text-[#e03153]" />
               Tambah Akun Pegawai Kesehatan
             </h2>
 
@@ -523,12 +582,12 @@ export default function AdminPanelPage() {
             </div>
 
             {userNotice && (
-              <p className="text-sky-600 dark:text-green-400 font-semibold">{userNotice}</p>
+              <p className="text-[#e03153] dark:text-green-400 font-semibold">{userNotice}</p>
             )}
 
             <button
               type="submit"
-              className="w-full py-2.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold"
+              className="w-full py-2.5 rounded-xl bg-[#e7e9eb] hover:bg-[#d8dce0] text-[#171717] font-bold"
             >
               Tambah Pegawai
             </button>
@@ -538,12 +597,12 @@ export default function AdminPanelPage() {
         {/* Users Table */}
         <div className="p-6 rounded-2xl liquid-glass border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
           <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Users className="w-4 h-4 text-sky-600 dark:text-sky-500" />
+            <Users className="w-4 h-4 text-[#e03153] dark:text-[#e03153]" />
             Daftar Akun Pegawai &amp; Administrator
           </h3>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-sky-50 dark:bg-sky-950/60 text-sky-900 dark:text-green-200 font-semibold border-b border-slate-200 dark:border-slate-700">
+              <thead className="bg-[#e7e9eb]/60 dark:bg-zinc-900/60 text-[#171717] dark:text-green-200 font-semibold border-b border-slate-200 dark:border-slate-700">
                 <tr>
                   <th className="py-3 px-4">Nama</th>
                   <th className="py-3 px-4">Email</th>
@@ -561,8 +620,8 @@ export default function AdminPanelPage() {
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
                           u.role === "admin"
-                            ? "bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200"
-                            : "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-green-300"
+                            ? "bg-[#e7e9eb] text-[#171717] dark:bg-zinc-900 dark:text-white/90"
+                            : "bg-[#e7e9eb] text-[#171717] dark:bg-zinc-900 dark:text-green-300"
                         }`}
                       >
                         {u.role}
@@ -706,12 +765,159 @@ export default function AdminPanelPage() {
           )}
         </div>
 
+        {/* Password Reset Requests from Staff (/profile) */}
+        <div
+          id="password-requests"
+          className="p-6 rounded-2xl liquid-glass border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 scroll-mt-24"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <KeyRound className="w-4 h-4 text-[#e03153]" />
+                Permintaan Reset Password Pegawai
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Pengajuan ganti kata sandi yang dikirim petugas/dokter melalui menu Profil (<code>/profile</code>).
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={loadPasswordRequests}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:border-[#e03153]"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Muat Ulang</span>
+            </button>
+          </div>
+
+          {passwordRequests.length === 0 ? (
+            <p className="text-xs text-slate-500 py-3">
+              Belum ada permintaan reset kata sandi dari pegawai.
+            </p>
+          ) : (
+            <div className="space-y-2.5">
+              {passwordRequests.map((req) => (
+                <div
+                  key={req.id}
+                  className="p-4 rounded-xl bg-white/80 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs"
+                >
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-slate-900 dark:text-white">{req.user_name}</span>
+                      <span className="font-mono text-[11px] text-slate-500">{req.user_email}</span>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-[#e7e9eb] text-[#171717]">
+                        {req.user_role}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                          req.status === "approved"
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            : req.status === "rejected"
+                            ? "bg-rose-50 text-[#e03153] border border-[#e03153]/30"
+                            : "bg-amber-50 text-amber-800 border border-amber-200"
+                        }`}
+                      >
+                        {req.status === "approved"
+                          ? "Disetujui"
+                          : req.status === "rejected"
+                          ? "Ditolak"
+                          : "Menunggu"}
+                      </span>
+                    </div>
+                    <p className="text-slate-600 dark:text-slate-300">
+                      Alasan: <strong>{req.reason}</strong>
+                      {req.has_requested_password && " • Pegawai melampirkan sandi usulan"}
+                    </p>
+                  </div>
+
+                  {req.status === "pending" && (
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <input
+                        type="password"
+                        minLength={6}
+                        placeholder={
+                          req.has_requested_password ? "Opsional: timpa sandi baru" : "Isi sandi baru (min 6)"
+                        }
+                        value={resetPasswords[req.id] || ""}
+                        onChange={(e) =>
+                          setResetPasswords((prev) => ({ ...prev, [req.id]: e.target.value }))
+                        }
+                        className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                      />
+                      <button
+                        type="button"
+                        disabled={resolvingReqId === req.id}
+                        onClick={async () => {
+                          setResolvingReqId(req.id);
+                          const res = await fetchApiWithStatus<{ message?: string }>(
+                            `/admin/password-requests/${req.id}/resolve`,
+                            {
+                              method: "POST",
+                              body: JSON.stringify({
+                                action: "approve",
+                                new_password: resetPasswords[req.id]?.trim() || null,
+                                admin_note: "Disetujui Admin Dinkes",
+                              }),
+                            }
+                          );
+                          setResolvingReqId(null);
+                          if (res.ok) {
+                            notifyIsland({
+                              status: "success",
+                              title: "Password Direset",
+                              message: `Kata sandi ${req.user_name.split(",")[0]} berhasil direset`,
+                              important: true,
+                            });
+                            loadPasswordRequests();
+                          }
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-[#171717] hover:bg-[#2a2c30] text-white font-bold cursor-pointer disabled:opacity-60"
+                      >
+                        Setujui &amp; Reset
+                      </button>
+                      <button
+                        type="button"
+                        disabled={resolvingReqId === req.id}
+                        onClick={async () => {
+                          setResolvingReqId(req.id);
+                          const res = await fetchApiWithStatus<{ message?: string }>(
+                            `/admin/password-requests/${req.id}/resolve`,
+                            {
+                              method: "POST",
+                              body: JSON.stringify({
+                                action: "reject",
+                                admin_note: "Ditolak oleh Admin Dinkes",
+                              }),
+                            }
+                          );
+                          setResolvingReqId(null);
+                          if (res.ok) {
+                            notifyIsland({
+                              status: "info",
+                              title: "Permintaan Ditolak",
+                              message: `Permintaan reset ${req.user_name.split(",")[0]} ditolak`,
+                            });
+                            loadPasswordRequests();
+                          }
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-[#e03153] font-bold border border-[#e03153]/30 cursor-pointer disabled:opacity-60"
+                      >
+                        Tolak
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
         {/* Auto-Sync Excel SehatIndonesiaku (ASIK) */}
         <div className="p-6 rounded-2xl liquid-glass border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <FileSpreadsheet className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+                <FileSpreadsheet className="w-4 h-4 text-[#e03153] dark:text-[#e03153]" />
                 Auto-Sync Excel SehatIndonesiaku (ASIK)
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -723,7 +929,7 @@ export default function AdminPanelPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-full bg-sky-600 hover:bg-sky-700 active:scale-95 text-white text-xs font-bold transition-all shadow-sm">
+              <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#e03153] hover:bg-[#c82646] active:scale-95 text-white text-xs font-bold transition-all shadow-sm">
                 <Upload className="w-3.5 h-3.5" />
                 <span>{asikBusy ? "Memproses..." : "Upload .xlsx ASIK"}</span>
                 <input
@@ -738,23 +944,23 @@ export default function AdminPanelPage() {
                 type="button"
                 onClick={handleScanAsikInbox}
                 disabled={asikBusy}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full liquid-glass hover:bg-sky-50 dark:hover:bg-slate-800 active:scale-95 text-xs font-semibold transition-all"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full liquid-glass hover:bg-[#e7e9eb]/70 dark:hover:bg-slate-800 active:scale-95 text-xs font-semibold transition-all"
               >
-                <RefreshCw className={`w-3.5 h-3.5 text-sky-600 ${asikBusy ? "animate-spin" : ""}`} />
+                <RefreshCw className={`w-3.5 h-3.5 text-[#e03153] ${asikBusy ? "animate-spin" : ""}`} />
                 <span>Scan Folder Inbox</span>
               </button>
             </div>
           </div>
 
           {asikNotice && (
-            <p className="text-xs font-semibold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 px-3.5 py-2.5 rounded-xl">
+            <p className="text-xs font-semibold text-[#171717] dark:text-[#e7e9eb] bg-[#e7e9eb]/60 dark:bg-zinc-900/40 border border-[#b8bcb3] dark:border-zinc-700 px-3.5 py-2.5 rounded-xl">
               {asikNotice}
             </p>
           )}
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-sky-50 dark:bg-sky-950/60 text-sky-900 dark:text-sky-200 font-semibold border-b border-slate-200 dark:border-slate-700">
+              <thead className="bg-[#e7e9eb]/60 dark:bg-zinc-900/60 text-[#171717] dark:text-white/90 font-semibold border-b border-slate-200 dark:border-slate-700">
                 <tr>
                   <th className="py-2.5 px-4">File Excel</th>
                   <th className="py-2.5 px-4">Kelompok</th>
@@ -778,7 +984,7 @@ export default function AdminPanelPage() {
                       <td className="py-2.5 px-4 uppercase font-mono text-[11px]">{item.group}</td>
                       <td className="py-2.5 px-4 font-mono">{item.villages_updated} Desa</td>
                       <td className="py-2.5 px-4">
-                        <span className="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300 text-[10px] font-bold">
+                        <span className="px-2 py-0.5 rounded-full bg-[#e7e9eb] text-[#171717] dark:bg-zinc-900 dark:text-[#e7e9eb] text-[10px] font-bold">
                           {item.source}
                         </span>
                       </td>

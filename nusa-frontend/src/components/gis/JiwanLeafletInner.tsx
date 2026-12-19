@@ -162,7 +162,7 @@ export default function JiwanLeafletInner({
       if (jiwanBoundary) {
         boundaryLayer = L.geoJSON(jiwanBoundary as GeoJsonObject, {
           style: {
-            color: "#0284c7",
+            color: "#e03153",
             weight: 3,
             dashArray: "6 4",
             fillColor: "#38bdf8",
@@ -219,7 +219,7 @@ export default function JiwanLeafletInner({
         return {
           fillColor,
           fillOpacity: isSelected ? 0.72 : 0.45,
-          color: isSelected ? "#0369a1" : "#0284c7",
+          color: isSelected ? "#0369a1" : "#e03153",
           weight: isSelected ? 3 : 1.5,
         };
       },

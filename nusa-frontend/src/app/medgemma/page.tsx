@@ -122,13 +122,11 @@ export default function MedGemmaAgentPage() {
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300">
-                Google MedGemma 2 (Gemma 4) • Agentic Tool Calling
-              </span>
-            </div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#e03153] mb-1">
+              Google MedGemma 2 • Asisten Klinis Lokal
+            </p>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
-              <Bot className="w-6 h-6 text-sky-600 dark:text-sky-400" />
+              <Bot className="w-6 h-6 text-[#e03153] dark:text-[#e03153]" />
               Asisten Klinis &amp; Radiologi MedGemma 2
             </h1>
             <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
@@ -140,14 +138,14 @@ export default function MedGemmaAgentPage() {
             <button
               onClick={loadStatus}
               disabled={checking}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full liquid-glass text-xs font-semibold hover:bg-sky-50 dark:hover:bg-slate-800 active:scale-95 transition-all"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full liquid-glass text-xs font-semibold hover:bg-[#e7e9eb]/70 dark:hover:bg-slate-800 active:scale-95 transition-all"
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-sky-600 ${checking ? "animate-spin" : ""}`} />
+              <RefreshCw className={`w-3.5 h-3.5 text-[#e03153] ${checking ? "animate-spin" : ""}`} />
               <span>Cek Koneksi Model</span>
             </button>
             <Link
               href="/admin"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold active:scale-95 transition-all"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#e03153] hover:bg-[#c82646] text-white text-xs font-bold active:scale-95 transition-all"
             >
               <span>Atur Ollama / VPS</span>
             </Link>
@@ -193,7 +191,7 @@ export default function MedGemmaAgentPage() {
                 key={idx}
                 type="button"
                 onClick={() => setPrompt(p)}
-                className="text-[11px] px-3 py-1.5 rounded-full bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/50 dark:hover:bg-sky-900/50 text-sky-800 dark:text-sky-200 border border-sky-200 dark:border-sky-800 transition-all text-left"
+                className="text-[11px] px-3 py-1.5 rounded-full bg-[#e7e9eb]/60 hover:bg-[#e7e9eb] dark:bg-zinc-900/50 dark:hover:bg-zinc-800/50 text-[#171717] dark:text-white/90 border border-[#b8bcb3] dark:border-zinc-700 transition-all text-left"
               >
                 <Cpu className="w-3 h-3 inline mr-1" />
                 Skenario {idx + 1}
@@ -215,8 +213,8 @@ export default function MedGemmaAgentPage() {
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-full liquid-glass hover:bg-sky-50 dark:hover:bg-slate-800 text-xs font-semibold">
-              <Upload className="w-3.5 h-3.5 text-sky-600" />
+            <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-full liquid-glass hover:bg-[#e7e9eb]/70 dark:hover:bg-slate-800 text-xs font-semibold">
+              <Upload className="w-3.5 h-3.5 text-[#e03153]" />
               <span>{imageFile ? imageFile.name : "Lampirkan Foto Toraks / Medis (Opsional)"}</span>
               <input
                 type="file"
@@ -229,7 +227,7 @@ export default function MedGemmaAgentPage() {
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-sky-600 hover:bg-sky-700 active:scale-95 text-white text-xs font-bold transition-all shadow-sm"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#e03153] hover:bg-[#c82646] active:scale-95 text-white text-xs font-bold transition-all shadow-sm"
             >
               <Send className="w-3.5 h-3.5" />
               <span>{loading ? "MedGemma 2 Menganalisis..." : "Jalankan Agen MedGemma 2"}</span>
@@ -241,8 +239,8 @@ export default function MedGemmaAgentPage() {
         {response && (
           <div className="space-y-4">
             {response.tool_trace && response.tool_trace.length > 0 && (
-              <div className="p-5 rounded-2xl liquid-glass border border-sky-200 dark:border-sky-800 space-y-3">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300 flex items-center gap-2">
+              <div className="p-5 rounded-2xl liquid-glass border border-[#b8bcb3] dark:border-zinc-700 space-y-3">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-[#171717] dark:text-[#e7e9eb] flex items-center gap-2">
                   <Wrench className="w-4 h-4" />
                   Jejak Pemanggilan Tool Otomatis ({response.tool_trace.length} Langkah)
                 </h2>
@@ -252,7 +250,7 @@ export default function MedGemmaAgentPage() {
                       key={i}
                       className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 text-[11px] space-y-1"
                     >
-                      <p className="font-mono font-bold text-sky-700 dark:text-sky-300">
+                      <p className="font-mono font-bold text-[#171717] dark:text-[#e7e9eb]">
                         Step {t.step}: {t.tool}()
                       </p>
                       <pre className="font-mono text-[10px] text-slate-600 dark:text-slate-300 overflow-x-auto">
@@ -267,7 +265,7 @@ export default function MedGemmaAgentPage() {
             <div className="p-6 rounded-2xl liquid-glass border border-slate-200 dark:border-slate-800 space-y-2">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Stethoscope className="w-4 h-4 text-sky-600" />
+                  <Stethoscope className="w-4 h-4 text-[#e03153]" />
                   Hasil Penalaran Klinis MedGemma 2
                 </h2>
                 <span className="font-mono text-[11px] text-slate-500">

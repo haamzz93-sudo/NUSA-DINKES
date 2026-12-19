@@ -18,6 +18,7 @@ interface AuthContextValue {
   loading: boolean;
   login: (email: string, password: string) => Promise<{ ok: boolean; message?: string; user?: AuthUser }>;
   logout: () => Promise<void>;
+  updateLocalUser: (nextUser: AuthUser) => void;
 }
 
 const AuthContext = createContext<AuthContextValue>({
@@ -25,6 +26,7 @@ const AuthContext = createContext<AuthContextValue>({
   loading: true,
   login: async () => ({ ok: false }),
   logout: async () => {},
+  updateLocalUser: () => {},
 });
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -85,8 +87,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
   };
 
+  const updateLocalUser = (nextUser: AuthUser) => {
+    setUser(nextUser);
+    localStorage.setItem("nusa_user", JSON.stringify(nextUser));
+  };
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, updateLocalUser }}>
       {children}
     </AuthContext.Provider>
   );

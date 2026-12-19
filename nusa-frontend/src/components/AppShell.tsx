@@ -39,24 +39,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {children}
           </motion.div>
         </main>
-        <footer className="border-t border-sky-300/40 dark:border-sky-800/60 bg-gradient-to-r from-sky-800 via-sky-900 to-blue-950 text-white">
+        {!PUBLIC_ROUTES.includes(pathname) && (
+        <footer className="border-t border-[#b8bcb3]/40 dark:border-zinc-800 bg-[#171717] text-white">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <img
-                src={resolveLandingMediaUrl(cms.logo_url, "/nusa-logo.jpg")}
+                src={resolveLandingMediaUrl(cms.logo_url, "/nusa-logo.png")}
                 alt={`Logo ${cms.brand_name}`}
-                className="w-9 h-9 rounded-xl object-cover bg-white shadow-sm"
+                className="w-9 h-9 object-contain"
               />
               <div>
                 <p className="font-bold text-sm tracking-tight">
                   {cms.footer_title}
                 </p>
-                <p className="text-xs text-sky-200">
+                <p className="text-xs text-white/90">
                   {cms.footer_subtitle}
                 </p>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-4 text-xs text-sky-100">
+            <div className="flex flex-wrap items-center gap-4 text-xs text-[#e7e9eb]">
               <Link href="/" className="hover:text-white transition-colors">
                 Beranda
               </Link>
@@ -71,13 +72,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Link>
               <Link
                 href="/login"
-                className="px-3.5 py-1.5 rounded-full bg-white text-sky-800 font-bold hover:bg-sky-50 transition-colors"
+                className="px-3.5 py-1.5 rounded-full bg-white text-[#171717] font-bold hover:bg-[#e7e9eb]/70 transition-colors"
               >
                 Login Petugas
               </Link>
             </div>
           </div>
         </footer>
+        )}
       </div>
     );
   }

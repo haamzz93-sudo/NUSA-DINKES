@@ -438,33 +438,57 @@ class SatuSehatService
             ];
         }
 
-        $ihsId = null;
-        if (!empty($record->nik)) {
-            $lookup = $this->getPatientByNik($record->nik);
-            $ihsId = $lookup['ihs_id'] ?? null;
-        }
-
-        if (!$ihsId) {
-            $record->update(['satusehat_status' => 'FAILED']);
+        $cleanNik = preg_replace('/\D/', '', (string) ($record->nik ?? ''));
+        if (strlen($cleanNik) !== 16) {
+            $record->update(['satusehat_status' => 'SKIPPED']);
             SatuSehatSyncLog::create([
                 'patient_name' => $record->patient_name,
                 'resource_type' => 'DiagnosticReport',
-                'resource_id' => 'missing-ihs-' . now()->format('His'),
+                'resource_id' => 'skip-invalid-nik-' . now()->format('His'),
                 'sync_direction' => 'PUSH',
-                'status' => 'FAILED',
+                'status' => 'SKIPPED',
                 'payload_summary' => [
                     'org_id' => $this->orgId,
                     'endpoint' => $endpoint,
-                    'error' => 'IHS ID pasien tidak ditemukan di SATUSEHAT (NIK kosong atau tidak terdaftar).',
+                    'reason' => 'NIK kosong atau bukan 16 digit (data uji / skrining mandiri tanpa NIK valid).',
                     'mode' => 'LIVE_FHIR',
                 ],
             ]);
 
             return [
                 'ok' => false,
+                'skipped' => true,
                 'mode' => 'LIVE_FHIR',
                 'http_status' => 422,
-                'error' => 'IHS ID pasien tidak ditemukan di SATUSEHAT.',
+                'error' => 'PUSH dilewati: NIK kosong atau bukan 16 digit.',
+            ];
+        }
+
+        $lookup = $this->getPatientByNik($cleanNik);
+        $ihsId = $lookup['ihs_id'] ?? null;
+
+        if (!$ihsId) {
+            $record->update(['satusehat_status' => 'SKIPPED']);
+            SatuSehatSyncLog::create([
+                'patient_name' => $record->patient_name,
+                'resource_type' => 'DiagnosticReport',
+                'resource_id' => 'skip-no-ihs-' . now()->format('His'),
+                'sync_direction' => 'PUSH',
+                'status' => 'SKIPPED',
+                'payload_summary' => [
+                    'org_id' => $this->orgId,
+                    'endpoint' => $endpoint,
+                    'reason' => 'IHS ID pasien belum terdaftar di SATUSEHAT staging (bukan kegagalan koneksi).',
+                    'mode' => 'LIVE_FHIR',
+                ],
+            ]);
+
+            return [
+                'ok' => false,
+                'skipped' => true,
+                'mode' => 'LIVE_FHIR',
+                'http_status' => 422,
+                'error' => 'IHS ID pasien belum terdaftar di SATUSEHAT.',
             ];
         }
 

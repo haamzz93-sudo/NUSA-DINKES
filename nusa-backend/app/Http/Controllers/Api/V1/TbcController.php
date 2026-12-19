@@ -449,8 +449,12 @@ class TbcController extends Controller
             abort(404);
         }
         $mime = mime_content_type($path) ?: 'image/jpeg';
+        if (!in_array($mime, ['image/jpeg', 'image/png'], true)) {
+            abort(403);
+        }
         return response()->file($path, [
             'Content-Type' => $mime,
+            'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'public, max-age=86400',
         ]);
     }
@@ -458,13 +462,18 @@ class TbcController extends Controller
     private function storeXrayBase64(string $base64, string $mime): ?string
     {
         $raw = base64_decode($base64, true);
-        if ($raw === false || strlen($raw) < 100) {
+        if ($raw === false || strlen($raw) < 100 || strlen($raw) > 5 * 1024 * 1024) {
             return null;
         }
-        $ext = str_contains($mime, 'png') ? 'png' : 'jpg';
+        $imgInfo = @getimagesizefromstring($raw);
+        $detectedMime = is_array($imgInfo) ? ($imgInfo['mime'] ?? '') : '';
+        if (!in_array($detectedMime, ['image/jpeg', 'image/png'], true)) {
+            return null;
+        }
+        $ext = $detectedMime === 'image/png' ? 'png' : 'jpg';
         $dir = storage_path('app/tbc_xrays');
         if (!is_dir($dir)) {
-            mkdir($dir, 0775, true);
+            mkdir($dir, 0755, true);
         }
         $filename = uniqid('xray_', true) . '.' . $ext;
         file_put_contents($dir . '/' . $filename, $raw);
@@ -584,7 +593,7 @@ class TbcController extends Controller
                             'responseMimeType' => 'application/json',
                         ];
                     }
-                    $response = Http::withoutVerifying()->timeout(45)->post(
+                    $response = Http::withoutVerifying()->connectTimeout(5)->timeout(25)->post(
                         "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}",
                         $payload
                     );
@@ -613,7 +622,7 @@ class TbcController extends Controller
                     ]);
 
                     if (in_array($response->status(), [429, 500, 502, 503, 504], true) && $attempt < $attempts) {
-                        sleep($attempt * 2);
+                        usleep($attempt * 700_000);
                         continue;
                     }
                     break;
@@ -624,7 +633,7 @@ class TbcController extends Controller
                         'error' => $e->getMessage(),
                     ]);
                     if ($attempt < $attempts) {
-                        sleep($attempt * 2);
+                        usleep($attempt * 700_000);
                         continue;
                     }
                     break;
@@ -667,20 +676,38 @@ class TbcController extends Controller
     private function callCnnGradCam(string $base64Image, string $mimeType): ?array
     {
         $cnnUrl = rtrim((string) env('CNN_GRADCAM_URL', 'http://127.0.0.1:8002'), '/');
-        try {
-            $res = Http::timeout(25)->post($cnnUrl . '/analyze', [
-                'image_base64' => $base64Image,
-                'image_mime' => $mimeType,
-            ]);
-            if ($res->successful()) {
-                $json = $res->json();
-                if (is_array($json) && !empty($json['gradcam_overlay_base64'])) {
-                    return $json;
+        $attempts = 2;
+
+        for ($attempt = 1; $attempt <= $attempts; $attempt++) {
+            try {
+                // First attempt allows warm-up on cold-start; second attempt retries transient error.
+                $timeout = $attempt === 1 ? 35 : 25;
+                $res = Http::connectTimeout(5)->timeout($timeout)->post($cnnUrl . '/analyze', [
+                    'image_base64' => $base64Image,
+                    'image_mime' => $mimeType,
+                ]);
+                if ($res->successful()) {
+                    $json = $res->json();
+                    if (is_array($json) && !empty($json['gradcam_overlay_base64'])) {
+                        return $json;
+                    }
                 }
+                Log::warning('CNN Grad-CAM non-success', [
+                    'attempt' => $attempt,
+                    'status' => $res->status(),
+                ]);
+            } catch (\Throwable $e) {
+                Log::info('CNN Grad-CAM attempt failed', [
+                    'attempt' => $attempt,
+                    'error' => $e->getMessage(),
+                ]);
             }
-        } catch (\Throwable $e) {
-            Log::info('CNN Grad-CAM service unavailable, using MLLM heatmap fallback', ['error' => $e->getMessage()]);
+
+            if ($attempt < $attempts) {
+                usleep(800_000);
+            }
         }
+
         return null;
     }
 }

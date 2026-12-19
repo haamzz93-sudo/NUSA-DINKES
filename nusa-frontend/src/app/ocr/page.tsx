@@ -1,6 +1,8 @@
-﻿"use client";
+"use client";
 
+import Link from "next/link";
 import { AuthGuard } from "@/components/AuthGuard";
+import { Steps } from "@/components/ui/steps";
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -28,6 +30,7 @@ import {
   Smartphone,
 } from "lucide-react";
 import { fetchApi, fetchApiWithStatus } from "@/lib/api";
+import { notifyIsland } from "@/lib/island";
 
 interface FhirCondition {
   id: string | null;
@@ -203,6 +206,78 @@ export default function OcrScannerPage() {
   const [loadingRealPatients, setLoadingRealPatients] = useState(true);
   const [officerValidated, setOfficerValidated] = useState(false);
   const [deletingScreeningId, setDeletingScreeningId] = useState<number | null>(null);
+  const [draftLoaded, setDraftLoaded] = useState(false);
+
+  // Restore in-progress OCR & Smart-Triage session when navigating to /gis or /satusehat and returning
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem("nusa_ocr_draft_v1");
+      if (raw) {
+        const d = JSON.parse(raw);
+        if (d.patient) setPatient(d.patient);
+        if (d.activeSlide) setActiveSlide(d.activeSlide);
+        if (d.triageSession) setTriageSession(d.triageSession);
+        if (d.answers) setAnswers(d.answers);
+        if (d.answerNotes) setAnswerNotes(d.answerNotes);
+        if (d.verifiedTriage) setVerifiedTriage(d.verifiedTriage);
+        if (typeof d.sistolik === "string") setSistolik(d.sistolik);
+        if (typeof d.diastolik === "string") setDiastolik(d.diastolik);
+        if (typeof d.gds === "string") setGds(d.gds);
+        if (typeof d.diagnosa === "string") setDiagnosa(d.diagnosa);
+        if (typeof d.tindakan === "string") setTindakan(d.tindakan);
+        if (typeof d.isSaved === "boolean") setIsSaved(d.isSaved);
+        if (typeof d.syncMessage === "string") setSyncMessage(d.syncMessage);
+        if (typeof d.medGemmaAdvice === "string") setMedGemmaAdvice(d.medGemmaAdvice);
+      }
+    } catch {
+      // ignore
+    } finally {
+      setDraftLoaded(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!draftLoaded) return;
+    try {
+      sessionStorage.setItem(
+        "nusa_ocr_draft_v1",
+        JSON.stringify({
+          patient,
+          activeSlide,
+          triageSession,
+          answers,
+          answerNotes,
+          verifiedTriage,
+          sistolik,
+          diastolik,
+          gds,
+          diagnosa,
+          tindakan,
+          isSaved,
+          syncMessage,
+          medGemmaAdvice,
+        })
+      );
+    } catch {
+      // ignore
+    }
+  }, [
+    draftLoaded,
+    patient,
+    activeSlide,
+    triageSession,
+    answers,
+    answerNotes,
+    verifiedTriage,
+    sistolik,
+    diastolik,
+    gds,
+    diagnosa,
+    tindakan,
+    isSaved,
+    syncMessage,
+    medGemmaAdvice,
+  ]);
 
   useEffect(() => {
     let active = true;
@@ -333,6 +408,13 @@ export default function OcrScannerPage() {
     setPatient(merged);
     setActiveSlide("triage");
     setIsScanning(false);
+    notifyIsland({
+      status: "success",
+      title: "Scan e-KTP Selesai",
+      message: `${merged.nama} • Wawancara MedGemma 2 siap`,
+      important: true,
+      href: "/ocr",
+    });
     await loadTriageQuestions(merged);
   };
 
@@ -622,87 +704,108 @@ export default function OcrScannerPage() {
       setSyncMessage(
         `Bundle FHIR Observation (${sync.observation_id}) tersimpan, Peta GIS Desa ${patient.desa} diperbarui & terkirim ke SATUSEHAT (${sync.mode}).`
       );
+      notifyIsland({
+        status: "success",
+        title: "CKG & SATUSEHAT Tersinkron",
+        message: `${patient.nama} • GIS Desa ${patient.desa} & FHIR diperbarui`,
+        important: true,
+        href: "/gis",
+      });
     } else {
       setSyncMessage(
         `Data skrining tersimpan & Peta GIS Desa ${patient.desa} otomatis diperbarui. (SATUSEHAT ${sync?.mode ?? "LIVE_FHIR"}: NIK belum terdaftar di Sandbox).`
       );
+      notifyIsland({
+        status: "success",
+        title: "Skrining CKG Tersimpan",
+        message: `${patient.nama} • Peta GIS Desa ${patient.desa} diperbarui`,
+        important: true,
+        href: "/gis",
+      });
     }
   };
 
   return (
     <AuthGuard>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        {/* Modern Header + 4-Step Stepper */}
+        {/* Modern Header + Quick Feature Links + Animated 4-Step Progress */}
         <div className="flex flex-col gap-5">
-          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
             <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200 border border-sky-200/80 dark:border-sky-800">
-                <Cpu className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
-                <span>Smart-Triage Satu Meja • OCR + MedGemma 2 + Audio Avatar + LIVE_FHIR</span>
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Pendaftaran e-KTP OCR &amp; Wawancara Smart-Triage
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-3xl">
-                Khusus Petugas Kesehatan: pindai e-KTP untuk membaca NIK &amp; riwayat penyakit sebelumnya, jalankan{" "}
-                <strong>pertanyaan adaptif MedGemma 2 + Audio Avatar</strong>, validasi triase, lalu simpan otomatis ke{" "}
-                <strong>SATUSEHAT &amp; Peta GIS</strong>.
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#e03153]">
+                Smart-Triage Satu Meja • OCR &amp; MedGemma 2
               </p>
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#171717] dark:text-white">
+                Pendaftaran e-KTP OCR &amp; Smart-Triage Klinis
+              </h1>
+              <p className="text-xs sm:text-sm text-[#7a868c] dark:text-zinc-400 max-w-3xl">
+                Ekstraksi NIK berbasis Tesseract OCR + Weighted Fuzzy Levenshtein, triase adaptif{" "}
+                <strong className="text-[#171717] dark:text-white">MedGemma 2</strong>, dan sinkronisasi{" "}
+                <strong className="text-[#171717] dark:text-white">HL7 FHIR SATUSEHAT &amp; GIS</strong>.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <Link
+                href="/gis"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/90 dark:bg-zinc-900 border border-[#b8bcb3]/70 dark:border-zinc-700 text-xs font-bold text-[#171717] dark:text-white hover:border-[#e03153] transition-all shadow-xs"
+              >
+                <MapPin className="w-3.5 h-3.5 text-[#e03153]" />
+                <span>Peta GIS</span>
+              </Link>
+              <Link
+                href="/tbc"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/90 dark:bg-zinc-900 border border-[#b8bcb3]/70 dark:border-zinc-700 text-xs font-bold text-[#171717] dark:text-white hover:border-[#e03153] transition-all shadow-xs"
+              >
+                <Activity className="w-3.5 h-3.5 text-[#e03153]" />
+                <span>TBC Toraks</span>
+              </Link>
+              <Link
+                href="/satusehat"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/90 dark:bg-zinc-900 border border-[#b8bcb3]/70 dark:border-zinc-700 text-xs font-bold text-[#171717] dark:text-white hover:border-[#e03153] transition-all shadow-xs"
+              >
+                <Database className="w-3.5 h-3.5 text-[#e03153]" />
+                <span>SATUSEHAT</span>
+              </Link>
             </div>
           </div>
 
-          {/* 4-Step Modern Pill Stepper */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-            {[
-              { num: "01", label: "Scan e-KTP (OCR)", active: !patient, done: !!patient },
+          {/* Animated 4-Step Progress Bar with Arrows */}
+          <Steps
+            current={isSaved ? 3 : !patient ? 0 : activeSlide === "triage" ? 1 : 2}
+            clickable={!!patient && !isSaved}
+            onStepChange={(idx) => {
+              if (idx === 1 && patient) setActiveSlide("triage");
+              if (idx === 2 && patient) setActiveSlide("form");
+            }}
+            items={[
               {
-                num: "02",
-                label: "Wawancara MedGemma 2",
-                active: !!patient && activeSlide === "triage" && !isSaved,
-                done: !!patient && (activeSlide === "form" || isSaved),
+                title: "Scan e-KTP (OCR)",
+                description: patient ? patient.nama : "Pindai KTP / pilih sampel",
               },
               {
-                num: "03",
-                label: "Validasi Vital & ICD-10",
-                active: !!patient && activeSlide === "form" && !isSaved,
-                done: isSaved,
+                title: "Wawancara MedGemma 2",
+                description: "Pertanyaan adaptif + Audio",
               },
-              { num: "04", label: "Sync SATUSEHAT & GIS", active: isSyncing || isSaved, done: isSaved },
-            ].map((st) => (
-              <div
-                key={st.num}
-                className={`p-3 rounded-2xl border flex items-center gap-2.5 font-semibold transition-all ${
-                  st.active
-                    ? "bg-gradient-to-r from-sky-600 to-blue-600 text-white border-sky-400 shadow-md shadow-sky-600/20"
-                    : st.done
-                    ? "bg-sky-50/90 dark:bg-sky-950/40 text-sky-800 dark:text-sky-200 border-sky-200 dark:border-sky-800"
-                    : "liquid-glass text-slate-600 dark:text-slate-300 border-slate-200/70 dark:border-slate-800"
-                }`}
-              >
-                <span
-                  className={`w-6 h-6 rounded-full text-[10px] font-mono font-bold flex items-center justify-center shrink-0 ${
-                    st.active
-                      ? "bg-white/20 text-white"
-                      : st.done
-                      ? "bg-sky-600 text-white"
-                      : "bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
-                  }`}
-                >
-                  {st.num}
-                </span>
-                <span className="truncate">{st.label}</span>
-              </div>
-            ))}
-          </div>
+              {
+                title: "Validasi Vital & ICD-10",
+                description: "Tensi, GDS & diagnosa",
+              },
+              {
+                title: "Sync SATUSEHAT & GIS",
+                description: isSaved ? "Tersinkron ke GIS & FHIR" : "Simpan 1-klik ke FHIR",
+              },
+            ]}
+          />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-7">
           {/* Left Column: Modern Scanner HUD (5 Cols) */}
           <div className="lg:col-span-5 space-y-5">
-            <div className="p-6 rounded-3xl liquid-glass border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-5">
+            <div className="p-6 rounded-3xl backdrop-blur-2xl bg-white/78 dark:bg-zinc-900/75 border border-white/80 dark:border-zinc-800 shadow-[inset_0_1px_1px_rgba(255,255,255,0.85),0_18px_42px_-16px_rgba(23,23,23,0.14)] space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Camera className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+                <h2 className="text-sm font-bold text-[#171717] dark:text-white flex items-center gap-2">
+                  <Camera className="w-4 h-4 text-[#e03153]" />
                   Area Pemindaian e-KTP
                 </h2>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -710,10 +813,10 @@ export default function OcrScannerPage() {
                     type="button"
                     onClick={() => (cameraActive ? stopCamera() : startCamera())}
                     disabled={isScanning}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full active:scale-95 text-xs font-semibold transition-all shadow-sm ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full active:scale-95 text-xs font-semibold transition-all shadow-xs ${
                       cameraActive
-                        ? "bg-rose-600 hover:bg-rose-700 text-white"
-                        : "bg-teal-600 hover:bg-teal-700 text-white"
+                        ? "bg-[#e03153] hover:bg-[#c82646] text-white"
+                        : "bg-[#171717] hover:bg-[#2a2c30] text-white"
                     }`}
                   >
                     <Camera className="w-3.5 h-3.5" />
@@ -723,16 +826,16 @@ export default function OcrScannerPage() {
                     type="button"
                     onClick={handleScanNfc}
                     disabled={isScanning || nfcScanning}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500 hover:bg-amber-600 active:scale-95 text-xs font-semibold text-white transition-all shadow-sm disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#e7e9eb]/90 hover:bg-[#e7e9eb] border border-[#b8bcb3] active:scale-95 text-xs font-semibold text-[#171717] transition-all disabled:opacity-60"
                   >
-                    <Smartphone className="w-3.5 h-3.5" />
+                    <Smartphone className="w-3.5 h-3.5 text-[#7a868c]" />
                     <span>{nfcScanning ? "Menunggu NFC..." : "NFC"}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={isScanning}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sky-600 hover:bg-sky-700 active:scale-95 text-xs font-semibold text-white transition-all shadow-sm"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#e03153] hover:bg-[#c82646] active:scale-95 text-xs font-semibold text-white transition-all shadow-xs"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     <span>Unggah</span>
@@ -749,8 +852,8 @@ export default function OcrScannerPage() {
               </div>
 
               {/* Modern Clinical Scanner Viewport */}
-              <div className="relative w-full h-56 rounded-2xl border border-sky-400/30 bg-gradient-to-br from-slate-900 via-slate-900 to-sky-950 flex flex-col items-center justify-center overflow-hidden p-3 text-center shadow-inner">
-                <div className="absolute inset-3 rounded-xl border border-dashed border-sky-400/35 pointer-events-none z-10" />
+              <div className="relative w-full h-56 rounded-2xl border border-white/15 bg-[#171717] flex flex-col items-center justify-center overflow-hidden p-3 text-center shadow-[inset_0_1px_1px_rgba(255,255,255,0.12),0_12px_28px_-12px_rgba(23,23,23,0.45)]">
+                <div className="absolute inset-3 rounded-xl border border-dashed border-[#e03153]/40 pointer-events-none z-10" />
                 {cameraActive ? (
                   <div className="relative w-full h-full flex items-center justify-center">
                     <video
@@ -763,7 +866,7 @@ export default function OcrScannerPage() {
                     <button
                       type="button"
                       onClick={handleCaptureCamera}
-                      className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-lg active:scale-95 transition-all"
+                      className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#e03153] hover:bg-[#c82646] text-white text-xs font-bold shadow-lg active:scale-95 transition-all"
                     >
                       <Scan className="w-4 h-4" />
                       <span>Ambil Foto &amp; Scan OCR</span>
@@ -771,8 +874,8 @@ export default function OcrScannerPage() {
                   </div>
                 ) : isScanning ? (
                   <div className="space-y-3 relative z-10">
-                    <div className="w-12 h-12 rounded-full border-4 border-sky-400 border-t-transparent animate-spin mx-auto" />
-                    <p className="text-xs font-mono text-sky-300 animate-pulse">{scanStatusText}</p>
+                    <div className="w-12 h-12 rounded-full border-4 border-[#e03153] border-t-transparent animate-spin mx-auto" />
+                    <p className="text-xs font-mono text-[#e7e9eb] animate-pulse">{scanStatusText}</p>
                   </div>
                 ) : patient ? (
                   <motion.div
@@ -780,63 +883,78 @@ export default function OcrScannerPage() {
                     animate={{ scale: 1, opacity: 1 }}
                     className="space-y-2 text-white relative z-10"
                   >
-                    <div className="w-11 h-11 rounded-full bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center mx-auto">
-                      <CheckCircle2 className="w-6 h-6 text-emerald-400" />
+                    <div className="w-11 h-11 rounded-full bg-[#e03153]/20 border border-[#e03153]/50 flex items-center justify-center mx-auto">
+                      <CheckCircle2 className="w-6 h-6 text-[#ff8fa3]" />
                     </div>
-                    <p className="text-xs font-bold text-emerald-300">e-KTP Terbaca &amp; Terverifikasi</p>
-                    <p className="text-xs font-mono text-sky-200">{patient.nik}</p>
-                    <p className="text-[11px] font-semibold text-slate-300">{patient.nama}</p>
+                    <p className="text-xs font-bold text-white">e-KTP Terbaca &amp; Terverifikasi</p>
+                    <p className="text-xs font-mono text-[#e7e9eb]">{patient.nik}</p>
+                    <p className="text-[11px] font-semibold text-[#b8bcb3]">{patient.nama}</p>
                   </motion.div>
                 ) : (
-                  <div className="space-y-2 text-slate-400 relative z-10">
-                    <Scan className="w-12 h-12 text-sky-400/70 mx-auto" />
-                    <p className="text-xs font-semibold text-slate-200">Posisikan e-KTP dalam bingkai</p>
-                    <p className="text-[11px] text-slate-400">
+                  <div className="space-y-2 text-[#b8bcb3] relative z-10">
+                    <Scan className="w-12 h-12 text-[#e03153]/80 mx-auto" />
+                    <p className="text-xs font-semibold text-white">Posisikan e-KTP dalam bingkai</p>
+                    <p className="text-[11px] text-[#7a868c]">
                       Unggah foto e-KTP atau pilih sampel pasien lama / pasien baru di bawah
                     </p>
                   </div>
                 )}
 
                 {isScanning && (
-                  <div className="absolute inset-x-4 h-0.5 bg-gradient-to-r from-transparent via-sky-400 to-transparent shadow-[0_0_16px_#38bdf8] animate-[bounce_1.4s_infinite]" />
+                  <div className="absolute inset-x-4 h-0.5 bg-gradient-to-r from-transparent via-[#e03153] to-transparent shadow-[0_0_16px_#e03153] animate-[bounce_1.4s_infinite]" />
                 )}
               </div>
 
               {hardwareMsg && (
-                <div className="p-3 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-[11px] text-sky-900 dark:text-sky-200">
+                <div className="p-3 rounded-xl bg-white/80 dark:bg-zinc-800/80 border border-[#b8bcb3]/70 dark:border-zinc-700 text-[11px] text-[#171717] dark:text-zinc-200">
                   {hardwareMsg}
                 </div>
               )}
 
               {/* Real ASIK Patients with Prior History */}
               <div className="space-y-2.5 pt-1">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Contoh Pasien Real Puskesmas Jiwan (Sudah Pernah Sakit)
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#7a868c]">
+                  Sampel Pasien Terdaftar (Puskesmas Jiwan)
                 </p>
                 {loadingRealPatients ? (
-                  <p className="text-xs text-slate-500 py-2">Memuat pasien real dari database ASIK...</p>
+                  <p className="text-xs text-[#7a868c] py-2">Memuat daftar pasien Puskesmas Jiwan...</p>
                 ) : realPatients.length > 0 ? (
                   <div className="grid grid-cols-1 gap-2 max-h-60 overflow-y-auto pr-1">
-                    {realPatients.map((item) => (
-                      <button
-                        key={item.id}
-                        onClick={() => handleSelectRealPatient(item)}
-                        disabled={isScanning}
-                        className="w-full text-left p-3 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 hover:border-sky-500 dark:hover:border-sky-400 hover:bg-sky-50/60 dark:hover:bg-sky-950/30 active:scale-[0.99] text-xs transition-all flex items-center justify-between gap-2 group"
-                      >
-                        <div className="min-w-0">
-                          <span className="font-bold text-slate-900 dark:text-white group-hover:text-sky-700 dark:group-hover:text-sky-300 block truncate">
-                            {item.name}
+                    {realPatients.map((item) => {
+                      const cleanDate = item.birth_date
+                        ? (() => {
+                            const d = new Date(item.birth_date);
+                            return Number.isNaN(d.getTime())
+                              ? item.birth_date.slice(0, 10)
+                              : d.toLocaleDateString("id-ID", {
+                                  day: "2-digit",
+                                  month: "short",
+                                  year: "numeric",
+                                });
+                          })()
+                        : "-";
+                      return (
+                        <button
+                          key={item.id}
+                          onClick={() => handleSelectRealPatient(item)}
+                          disabled={isScanning}
+                          title={item.exam_result || "Riwayat CKG"}
+                          className="w-full text-left p-3 rounded-2xl bg-white/70 dark:bg-zinc-800/60 border border-[#b8bcb3]/60 dark:border-zinc-700/80 hover:border-[#e03153] hover:bg-white active:scale-[0.99] text-xs transition-all flex items-center justify-between gap-2 group"
+                        >
+                          <div className="min-w-0">
+                            <span className="font-bold text-[#171717] dark:text-white block truncate">
+                              {item.name}
+                            </span>
+                            <span className="text-[11px] text-[#7a868c] block truncate">
+                              {cleanDate} • Desa {item.village_name || "Jiwan"}
+                            </span>
+                          </div>
+                          <span className="text-[10px] px-2.5 py-0.5 rounded-full font-semibold bg-[#e7e9eb] text-[#171717] border border-[#b8bcb3]/70 dark:bg-zinc-700 dark:text-zinc-200 shrink-0">
+                            Riwayat CKG
                           </span>
-                          <span className="text-[11px] text-slate-500 block truncate">
-                            {item.birth_date || "-"} • Desa {item.village_name || "Jiwan"}
-                          </span>
-                        </div>
-                        <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 shrink-0 max-w-[145px] truncate">
-                          {item.exam_result || "Ada Riwayat"}
-                        </span>
-                      </button>
-                    ))}
+                        </button>
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 gap-2">
@@ -845,23 +963,23 @@ export default function OcrScannerPage() {
                         key: "ivan",
                         name: "IVAN PANDU RAHARJO",
                         sub: "11 Okt 1992 • Desa Sambirejo",
-                        badge: "Ada Riwayat (GDS)",
+                        badge: "Riwayat GDS",
                       },
                       {
                         key: "herli",
                         name: "HERLI BAYU SUBEKTI",
                         sub: "03 Okt 1992 • Desa Jiwan",
-                        badge: "Ada Riwayat (HT)",
+                        badge: "Riwayat HT",
                       },
                     ].map((item) => (
                       <button
                         key={item.key}
                         onClick={() => handleSimulateScan(item.key)}
                         disabled={isScanning}
-                        className="w-full text-left p-3 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 hover:border-sky-500 dark:hover:border-sky-400 hover:bg-sky-50/60 dark:hover:bg-sky-950/30 active:scale-[0.99] text-xs transition-all flex items-center justify-between group"
+                        className="w-full text-left p-3 rounded-2xl bg-white/70 dark:bg-zinc-800/60 border border-[#b8bcb3]/60 dark:border-zinc-700/80 hover:border-[#e03153] hover:bg-white active:scale-[0.99] text-xs transition-all flex items-center justify-between group"
                       >
                         <div>
-                          <span className="font-bold text-slate-900 dark:text-white group-hover:text-sky-700 dark:group-hover:text-sky-300 block">
+                          <span className="font-bold text-[#171717] dark:text-white block">
                             {item.name}
                           </span>
                           <span className="text-[11px] text-slate-500">{item.sub}</span>
@@ -879,11 +997,11 @@ export default function OcrScannerPage() {
 
           {/* Right Column: Slide 1 (MedGemma 2 Smart-Triage + Audio) / Slide 2 (Form & Sync) */}
           <div className="lg:col-span-7 space-y-5">
-            <div className="p-6 rounded-3xl liquid-glass border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 dark:border-slate-800 pb-3.5">
+            <div className="p-6 rounded-3xl backdrop-blur-2xl bg-white/78 dark:bg-zinc-900/75 border border-white/80 dark:border-zinc-800 shadow-[inset_0_1px_1px_rgba(255,255,255,0.85),0_18px_42px_-16px_rgba(23,23,23,0.14)] space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#b8bcb3]/40 dark:border-zinc-800 pb-3.5">
                 <div>
                   <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <FileCheck className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+                    <FileCheck className="w-4 h-4 text-[#e03153] dark:text-[#e03153]" />
                     {activeSlide === "triage"
                       ? "Slide Wawancara Smart-Triage (MedGemma 2 + Audio Avatar)"
                       : "Formulir Pemeriksaan & Sinkronisasi SATUSEHAT"}
@@ -902,7 +1020,7 @@ export default function OcrScannerPage() {
                       onClick={() => setActiveSlide("triage")}
                       className={`px-3 py-1 rounded-full text-[11px] font-bold transition-all ${
                         activeSlide === "triage"
-                          ? "bg-sky-600 text-white shadow-sm"
+                          ? "bg-[#e03153] text-white shadow-sm"
                           : "text-slate-600 dark:text-slate-300"
                       }`}
                     >
@@ -913,7 +1031,7 @@ export default function OcrScannerPage() {
                       onClick={() => setActiveSlide("form")}
                       className={`px-3 py-1 rounded-full text-[11px] font-bold transition-all ${
                         activeSlide === "form"
-                          ? "bg-sky-600 text-white shadow-sm"
+                          ? "bg-[#e03153] text-white shadow-sm"
                           : "text-slate-600 dark:text-slate-300"
                       }`}
                     >
@@ -926,7 +1044,7 @@ export default function OcrScannerPage() {
               <AnimatePresence mode="wait">
                 {!patient ? (
                   <div className="py-20 text-center text-slate-400 space-y-2.5">
-                    <Scan className="w-12 h-12 mx-auto text-sky-400/50" />
+                    <Scan className="w-12 h-12 mx-auto text-[#e03153]/50" />
                     <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                       Belum ada data e-KTP yang dipindai
                     </p>
@@ -944,10 +1062,10 @@ export default function OcrScannerPage() {
                   >
                     {/* Patient Summary + History Detection */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="p-3.5 rounded-2xl bg-sky-50/90 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/70 text-xs flex items-start gap-2.5">
-                        <ShieldCheck className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" />
+                      <div className="p-3.5 rounded-2xl bg-white/80 dark:bg-zinc-800/70 border border-[#b8bcb3]/70 dark:border-zinc-700 text-xs flex items-start gap-2.5">
+                        <ShieldCheck className="w-4 h-4 text-[#e03153] shrink-0 mt-0.5" />
                         <div className="space-y-0.5">
-                          <p className="font-bold text-sky-950 dark:text-sky-200">
+                          <p className="font-bold text-[#171717] dark:text-white/90">
                             {patient.asikMatch.status
                               ? `Pasien Lama • Riwayat Ditemukan (${patient.asikMatch.confidence ?? 100}%)`
                               : "Pasien Baru • Belum Ada Riwayat Sakit"}
@@ -959,7 +1077,7 @@ export default function OcrScannerPage() {
                       </div>
 
                       <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/70 text-xs flex items-start gap-2.5">
-                        <UserCheck className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" />
+                        <UserCheck className="w-4 h-4 text-[#e03153] dark:text-[#e03153] shrink-0 mt-0.5" />
                         <div className="space-y-0.5">
                           <p className="font-bold text-slate-900 dark:text-white">
                             {patient.nama} ({patient.nik})
@@ -1040,7 +1158,7 @@ export default function OcrScannerPage() {
                     </div>
 
                     {/* Voice / Audio Avatar Bar (Responsive, no horizontal clipping) */}
-                    <div className="p-4 rounded-2xl bg-gradient-to-r bg-slate-900 dark:bg-sky-950 border border-sky-500/30 text-white flex flex-col gap-3 shadow-md overflow-hidden">
+                    <div className="p-4 rounded-2xl bg-gradient-to-r bg-slate-900 dark:bg-zinc-900 border border-[#e03153]/30 text-white flex flex-col gap-3 shadow-md overflow-hidden">
                       <div className="flex items-start sm:items-center gap-3 min-w-0">
                         <div
                           className={`w-10 h-10 rounded-full bg-white/20 flex items-center justify-center shrink-0 ${
@@ -1053,7 +1171,7 @@ export default function OcrScannerPage() {
                           <p className="text-xs font-bold">
                             Audio Avatar NUSA (MedGemma 2 Voice)
                           </p>
-                          <p className="text-[11px] text-sky-100 break-words">
+                          <p className="text-[11px] text-[#e7e9eb] break-words">
                             {isSpeaking
                               ? `Sedang membacakan: "${speakingText.slice(0, 75)}${speakingText.length > 75 ? "..." : ""}"`
                               : "Putar suara sapaan & pertanyaan untuk didengarkan pasien (bisa diulang-ulang)."}
@@ -1071,7 +1189,7 @@ export default function OcrScannerPage() {
                                   triageSession.questions.map((q, i) => `Pertanyaan ${i + 1}: ${q.question}`).join(" ")
                               )
                             }
-                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white text-sky-700 hover:bg-sky-50 active:scale-95 text-[11px] font-bold transition-all"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white text-[#171717] hover:bg-[#e7e9eb]/70 active:scale-95 text-[11px] font-bold transition-all"
                           >
                             <RotateCcw className="w-3.5 h-3.5" />
                             <span>Putar / Ulangi Semua</span>
@@ -1092,7 +1210,7 @@ export default function OcrScannerPage() {
                     {/* MedGemma 2 Adaptive Questions */}
                     {triageLoading ? (
                       <div className="py-10 text-center space-y-2 text-xs text-slate-500">
-                        <Bot className="w-8 h-8 text-sky-500 animate-bounce mx-auto" />
+                        <Bot className="w-8 h-8 text-[#e03153] animate-bounce mx-auto" />
                         <p className="font-semibold text-slate-700 dark:text-slate-200">
                           MedGemma 2 sedang menyusun pertanyaan sesuai riwayat pasien...
                         </p>
@@ -1104,7 +1222,7 @@ export default function OcrScannerPage() {
                           <button
                             type="button"
                             onClick={() => speakIndonesian(triageSession.greeting_audio)}
-                            className="p-1.5 rounded-full bg-sky-100 text-sky-700 hover:bg-sky-200 shrink-0"
+                            className="p-1.5 rounded-full bg-[#e7e9eb] text-[#171717] hover:bg-[#d8dce0] shrink-0"
                             title="Putar sapaan"
                           >
                             <Volume2 className="w-3.5 h-3.5" />
@@ -1126,7 +1244,7 @@ export default function OcrScannerPage() {
                               <button
                                 type="button"
                                 onClick={() => speakIndonesian(q.question)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300 text-[10px] font-bold shrink-0"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#e7e9eb]/60 hover:bg-[#e7e9eb] dark:bg-zinc-900 text-[#171717] dark:text-[#e7e9eb] text-[10px] font-bold shrink-0"
                                 title="Putar ulang pertanyaan ini"
                               >
                                 <Volume2 className="w-3 h-3" /> Audio
@@ -1235,7 +1353,7 @@ export default function OcrScannerPage() {
                       <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60">
                         <span className="text-[10px] text-slate-500 uppercase block font-bold">Nama &amp; Triase</span>
                         <span className="font-bold text-slate-900 dark:text-white text-sm">
-                          {patient.nama} • <span className="uppercase text-sky-600">{verifiedTriage}</span>
+                          {patient.nama} • <span className="uppercase text-[#e03153]">{verifiedTriage}</span>
                         </span>
                       </div>
                       <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60">
@@ -1248,7 +1366,7 @@ export default function OcrScannerPage() {
                       </div>
                       <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60">
                         <span className="text-[10px] text-slate-500 uppercase block font-bold flex items-center gap-1">
-                          <MapPin className="w-3 h-3 text-sky-600" /> Domisili (Auto-GIS)
+                          <MapPin className="w-3 h-3 text-[#e03153]" /> Domisili (Auto-GIS)
                         </span>
                         <span className="font-medium text-slate-800 dark:text-slate-200">
                           Desa {patient.desa} (RT/RW {patient.rtRw})
@@ -1260,14 +1378,14 @@ export default function OcrScannerPage() {
                     <div className="space-y-4 pt-2 border-t border-slate-200/80 dark:border-slate-800">
                       <div className="flex items-center justify-between">
                         <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
-                          <Activity className="w-3.5 h-3.5 text-sky-600" />
+                          <Activity className="w-3.5 h-3.5 text-[#e03153]" />
                           Hasil Pemeriksaan Medis Hari Ini
                         </h3>
                         <button
                           type="button"
                           onClick={handleAskMedGemma}
                           disabled={medGemmaBusy}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sky-600 hover:bg-sky-700 active:scale-95 text-white text-[11px] font-bold transition-all shadow-sm"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#e03153] hover:bg-[#c82646] active:scale-95 text-white text-[11px] font-bold transition-all shadow-sm"
                         >
                           <Bot className={`w-3.5 h-3.5 ${medGemmaBusy ? "animate-bounce" : ""}`} />
                           <span>{medGemmaBusy ? "AI Menganalisis..." : "Cek MedGemma 2 / Gemini AI"}</span>
@@ -1275,15 +1393,15 @@ export default function OcrScannerPage() {
                       </div>
 
                       {medGemmaAdvice && (
-                        <div className="p-3.5 rounded-2xl bg-sky-50/90 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-xs text-slate-800 dark:text-slate-200 space-y-1">
-                          <div className="font-bold text-sky-800 dark:text-sky-300 flex items-center justify-between">
+                        <div className="p-3.5 rounded-2xl bg-[#e7e9eb]/70 dark:bg-zinc-900/40 border border-[#b8bcb3] dark:border-zinc-700 text-xs text-slate-800 dark:text-slate-200 space-y-1">
+                          <div className="font-bold text-[#171717] dark:text-[#e7e9eb] flex items-center justify-between">
                             <span className="flex items-center gap-1.5">
                               <Bot className="w-4 h-4" /> Saran Klinis Google MedGemma 2
                             </span>
                             <button
                               type="button"
                               onClick={() => speakIndonesian(medGemmaAdvice)}
-                              className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-sky-100 text-sky-800"
+                              className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-[#e7e9eb] text-[#171717]"
                             >
                               <Volume2 className="w-3 h-3" /> Bacakan
                             </button>
@@ -1354,12 +1472,12 @@ export default function OcrScannerPage() {
                     </div>
 
                     {/* Mandatory Manual Validation by Health Worker */}
-                    <label className="flex items-start gap-2.5 p-3 rounded-2xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/60 cursor-pointer select-none">
+                    <label className="flex items-start gap-2.5 p-3 rounded-2xl bg-[#e7e9eb]/70 dark:bg-zinc-900/30 border border-[#b8bcb3]/80 dark:border-zinc-700/60 cursor-pointer select-none">
                       <input
                         type="checkbox"
                         checked={officerValidated}
                         onChange={(e) => setOfficerValidated(e.target.checked)}
-                        className="mt-0.5 h-4 w-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500"
+                        className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#e03153] focus:ring-[#e03153]"
                       />
                       <span className="text-[11px] leading-relaxed text-slate-700 dark:text-slate-200">
                         <strong className="text-slate-900 dark:text-white">Validasi Petugas Kesehatan (Wajib):</strong>{" "}
@@ -1377,7 +1495,7 @@ export default function OcrScannerPage() {
                             ? "bg-emerald-600 text-white shadow-emerald-600/20"
                             : !officerValidated
                             ? "bg-slate-300 dark:bg-slate-700 text-slate-500 dark:text-slate-400 cursor-not-allowed shadow-none"
-                            : "bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-700 hover:to-blue-700 text-white shadow-sky-600/20"
+                            : "bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-700 hover:to-blue-700 text-white shadow-[#e03153]/20"
                         }`}
                       >
                         {isSyncing ? (
@@ -1399,7 +1517,7 @@ export default function OcrScannerPage() {
                       </button>
 
                       {isSaved && (
-                        <p className="text-[11px] text-center text-sky-700 dark:text-sky-300 mt-2.5 font-medium">
+                        <p className="text-[11px] text-center text-[#171717] dark:text-[#e7e9eb] mt-2.5 font-medium">
                           ✓ {syncMessage}
                         </p>
                       )}
@@ -1411,54 +1529,126 @@ export default function OcrScannerPage() {
           </div>
         </div>
 
-        {/* Algorithm, Data Provenance & Audit Transparency Card */}
-        <div className="p-5 rounded-3xl liquid-glass border border-slate-200/80 dark:border-slate-800 space-y-3">
+        {/* Note Box: Cara Kerja Algoritma, Metodologi Riset & Referensi Ilmiah Nyata */}
+        <div className="p-6 rounded-3xl backdrop-blur-2xl bg-white/78 dark:bg-zinc-900/75 border border-white/80 dark:border-zinc-800 shadow-[inset_0_1px_1px_rgba(255,255,255,0.85),0_18px_42px_-16px_rgba(23,23,23,0.14)] space-y-4">
           <button
             type="button"
             onClick={() => setShowAlgorithmInfo((prev) => !prev)}
             className="w-full flex items-center justify-between text-left"
           >
-            <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Info className="w-4 h-4 text-sky-600 dark:text-sky-400" />
-              Catatan Teknis untuk Petugas: Sumber Data, Algoritma, Validitas &amp; Bukti Unduhan
-            </span>
-            {showAlgorithmInfo ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            <div className="space-y-0.5">
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#e03153]">
+                Metodologi &amp; Referensi Ilmiah
+              </p>
+              <span className="text-sm font-bold text-[#171717] dark:text-white flex items-center gap-2">
+                <Info className="w-4 h-4 text-[#e03153]" />
+                Cara Kerja Algoritma, Pengukuran Riset &amp; Referensi Nyata
+              </span>
+            </div>
+            {showAlgorithmInfo ? (
+              <ChevronUp className="w-4 h-4 text-[#7a868c]" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-[#7a868c]" />
+            )}
           </button>
 
           {showAlgorithmInfo && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 text-[11px] text-slate-600 dark:text-slate-300">
-              <div className="p-3.5 rounded-2xl bg-white/70 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800 space-y-1">
-                <p className="font-bold text-slate-900 dark:text-white">1. Ekstraksi OCR &amp; AI Triase</p>
-                <p>
-                  Foto e-KTP dibaca oleh <strong>Tesseract OCR (bahasa Indonesia)</strong> + Regex 16 digit NIK.
-                  Pertanyaan adaptif &amp; saran klinis dijalankan oleh <strong>Google MedGemma 2 (medgemma2:latest)</strong>{" "}
-                  dengan prinsip <em>Human-in-the-Loop</em> (petugas memvalidasi Hijau/Kuning/Merah).
-                </p>
+            <div className="space-y-4 pt-1">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-[11px] text-[#4a5258] dark:text-zinc-300 leading-relaxed">
+                <div className="p-4 rounded-2xl bg-white/75 dark:bg-zinc-900/60 border border-[#b8bcb3]/60 dark:border-zinc-800 space-y-2">
+                  <p className="text-xs font-bold text-[#171717] dark:text-white">
+                    1. Cara Kerja Algoritma Sistem
+                  </p>
+                  <ul className="space-y-1.5 list-disc pl-4">
+                    <li>
+                      <strong>Ekstraksi e-KTP:</strong> <strong>Tesseract OCR</strong> (<code>ind</code>) + validasi
+                      Regex 16-digit NIK (<code>^\d&#123;16&#125;$</code>) untuk memisahkan NIK, nama, tanggal lahir, dan
+                      alamat.
+                    </li>
+                    <li>
+                      <strong>Record Linkage (<code>OcrMatchingService</code>):</strong> Pencocokan bertingkat dari{" "}
+                      <strong>Exact NIK (100%)</strong> ke <strong>Weighted Fuzzy Levenshtein</strong> (
+                      <code>0.60 × Nama + 0.25 × Tgl Lahir + 0.15 × Desa</code>, ambang <code>≥ 55%</code>) untuk
+                      menangani salah eja/buram OCR.
+                    </li>
+                    <li>
+                      <strong>Triase &amp; Interoperabilitas:</strong> <strong>Google MedGemma 2</strong> menyusun
+                      pertanyaan adaptif berprinsip <em>Human-in-the-Loop</em>, lalu menyinkronkan bundle{" "}
+                      <strong>HL7 FHIR R4</strong> (<code>Patient</code>, <code>Condition</code>,{" "}
+                      <code>Observation</code>) ke SATUSEHAT dan memperbarui agregat Peta GIS.
+                    </li>
+                  </ul>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-white/75 dark:bg-zinc-900/60 border border-[#b8bcb3]/60 dark:border-zinc-800 space-y-2">
+                  <p className="text-xs font-bold text-[#171717] dark:text-white">
+                    2. Cara Mengukur &amp; Evaluasi Riset
+                  </p>
+                  <ul className="space-y-1.5 list-disc pl-4">
+                    <li>
+                      <strong>Akurasi OCR:</strong> Diukur menggunakan <em>Character Error Rate (CER)</em>,{" "}
+                      <em>Word Error Rate (WER)</em>, serta akurasi field 16-digit NIK terhadap label ground-truth.
+                    </li>
+                    <li>
+                      <strong>Akurasi Pencocokan Pasien:</strong> Dievaluasi dengan <em>Precision</em>,{" "}
+                      <em>Recall</em>, dan <em>F1-Score</em> pada dataset pasien ASIK Puskesmas Jiwan.
+                    </li>
+                    <li>
+                      <strong>Efisiensi &amp; Validitas Klinis:</strong> Perbandingan waktu registrasi manual vs OCR
+                      (detik/pasien), latensi inferensi (<code>duration_ms</code>), serta tingkat kesepakatan klinis
+                      petugas pada log audit di menu{" "}
+                      <Link href="/satusehat" className="text-[#e03153] font-semibold underline">
+                        SATUSEHAT FHIR
+                      </Link>
+                      .
+                    </li>
+                  </ul>
+                </div>
               </div>
-              <div className="p-3.5 rounded-2xl bg-white/70 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800 space-y-1">
-                <p className="font-bold text-slate-900 dark:text-white">2. Algoritma Matching Antrean</p>
-                <p>
-                  <code>OcrMatchingService</code> mengecek <strong>NIK persis (100%)</strong> terlebih dahulu, lalu{" "}
-                  <strong>Weighted Fuzzy Levenshtein</strong> (<code>0.60 × Nama + 0.25 × Tgl Lahir + 0.15 × Desa</code>,
-                  ambang ≥ 55%) agar pasien lama langsung terdeteksi riwayatnya.
+
+              <div className="p-4 rounded-2xl bg-[#f5f6f7]/90 dark:bg-zinc-950/60 border border-[#b8bcb3]/60 dark:border-zinc-800 space-y-2 text-[11px] text-[#4a5258] dark:text-zinc-300">
+                <p className="text-xs font-bold text-[#171717] dark:text-white">
+                  3. Referensi Ilmiah &amp; Standar Resmi (Alasan Pemilihan Arsitektur)
                 </p>
-              </div>
-              <div className="p-3.5 rounded-2xl bg-white/70 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800 space-y-1">
-                <p className="font-bold text-slate-900 dark:text-white">3. Sumber Data &amp; Auto-GIS</p>
-                <p>
-                  Riwayat individu per-NIK ditarik live dari <strong>SATUSEHAT LIVE_FHIR</strong> (<code>GET /Patient</code>,{" "}
-                  <code>Condition</code>, <code>Observation</code>) &amp; tabel <code>tatalaksana_queues</code>. Setiap
-                  simpan otomatis memperbarui agregat desa di <strong>Peta GIS</strong>.
-                </p>
-              </div>
-              <div className="p-3.5 rounded-2xl bg-white/70 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800 space-y-1">
-                <p className="font-bold text-slate-900 dark:text-white">4. Bukti Nyata (Bukan Dummy)</p>
-                <p>
-                  Buka menu <strong>SATUSEHAT FHIR</strong> (<code>/satusehat</code>) untuk melihat bukti audit nyata:
-                  tab <strong>Log FHIR SATUSEHAT</strong> (HTTP 200), <strong>Bukti AI Agent MedGemma 2</strong>{" "}
-                  (<code>duration_ms</code> &amp; <code>tool_trace</code>), dan <strong>Bukti Excel ASIK</strong>{" "}
-                  (<code>SHA-256</code> unduhan SehatIndonesiaku).
-                </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                  <p>
+                    • <strong>Tesseract OCR + Regex:</strong> Smith, R. (2007).{" "}
+                    <em>An Overview of the Tesseract OCR Engine</em>. Proc. 9th Int. Conf. on Document Analysis and
+                    Recognition (ICDAR / IEEE) — ringan &amp; deterministik untuk deployment CPU lokal.
+                  </p>
+                  <p>
+                    • <strong>Levenshtein &amp; Record Linkage:</strong> Levenshtein, V. I. (1966),{" "}
+                    <em>Soviet Physics Doklady</em>; Fellegi &amp; Sunter (1969),{" "}
+                    <em>A Theory for Record Linkage</em>, JASA — standar emas pemadanan identitas pasien dengan toleransi
+                    typo.
+                  </p>
+                  <p>
+                    • <strong>Google MedGemma 2:</strong> Sellergren, A. et al. (2025).{" "}
+                    <em>MedGemma Technical Report</em>, Google Health AI Developer Foundations (
+                    <a
+                      href="https://arxiv.org/abs/2507.05201"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-[#e03153] underline font-medium"
+                    >
+                      arXiv:2507.05201
+                    </a>
+                    ) — model klinis terbuka dengan navigasi FHIR &amp; tool calling.
+                  </p>
+                  <p>
+                    • <strong>SATUSEHAT HL7 FHIR R4:</strong> Kementerian Kesehatan RI —{" "}
+                    <em>Permenkes No. 24 Tahun 2022 tentang Rekam Medis Elektronik</em> &amp;{" "}
+                    <a
+                      href="https://satusehat.kemkes.go.id"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-[#e03153] underline font-medium"
+                    >
+                      SATUSEHAT Indonesia FHIR ID Core
+                    </a>{" "}
+                    (standar ICD-10, LOINC, OAuth 2.0).
+                  </p>
+                </div>
               </div>
             </div>
           )}
