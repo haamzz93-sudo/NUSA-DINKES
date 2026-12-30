@@ -53,7 +53,7 @@ const STAFF_NAV_ITEMS: {
   { href: "/kemenkes", label: "Panel Kemenkes (Monev)", icon: ShieldCheck, fx: "glow", roles: ["admin", "kemenkes"] },
   { href: "/ocr", label: "Daftar KTP (OCR)", icon: Scan, fx: "pop", roles: ["admin", "nakes"] },
   { href: "/tbc", label: "TBC Scan Toraks", icon: Stethoscope, fx: "drop", roles: ["admin", "nakes", "kemenkes", "dokter_paru"] },
-  { href: "/medgemma", label: "MedGemma 2 AI", icon: Bot, fx: "glow", roles: ["admin", "nakes", "kemenkes"] },
+  { href: "/medgemma", label: "MedGemma & Prompt TBC", icon: Bot, fx: "glow", roles: ["admin", "nakes", "kemenkes", "dokter_paru"] },
   { href: "/gis", label: "Peta GIS Kab. Madiun", icon: MapPin, fx: "spin", roles: ["admin", "nakes", "kemenkes", "dokter_paru"] },
   { href: "/tatalaksana", label: "Tatalaksana & Agregat", icon: FileText, fx: "wave", roles: ["admin", "nakes", "kemenkes"] },
   { href: "/satusehat", label: "SATUSEHAT FHIR", icon: Database, fx: "plane", roles: ["admin", "nakes", "kemenkes"] },

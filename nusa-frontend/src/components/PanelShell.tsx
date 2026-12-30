@@ -58,7 +58,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
     { href: "/kemenkes", label: "Panel Kemenkes (Monev)", icon: Building2, roles: ["admin", "kemenkes"] },
     { href: "/ocr", label: "Pendaftaran KTP (OCR)", icon: Scan, roles: ["admin", "nakes"] },
     { href: "/tbc", label: "TBC Scan Toraks", icon: Stethoscope, roles: ["admin", "nakes", "kemenkes", "dokter_paru"] },
-    { href: "/medgemma", label: "MedGemma 2 AI Agent", icon: Bot, roles: ["admin", "nakes", "kemenkes"] },
+    { href: "/medgemma", label: "MedGemma & Prompt TBC", icon: Bot, roles: ["admin", "nakes", "kemenkes", "dokter_paru"] },
     { href: "/gis", label: "Peta GIS Kab. Madiun", icon: MapPin, roles: ["admin", "nakes", "kemenkes", "dokter_paru"] },
     { href: "/tatalaksana", label: "Data Tatalaksana & Agregat", icon: FileText, roles: ["admin", "nakes", "kemenkes"] },
     { href: "/satusehat", label: "SATUSEHAT FHIR", icon: Database, roles: ["admin", "nakes", "kemenkes"] },

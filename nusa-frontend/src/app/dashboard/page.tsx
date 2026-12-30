@@ -276,10 +276,10 @@ export default function StaffDashboardPage() {
                       <Bot className="w-4 h-4 text-[#e03153]" />
                     </div>
                     <h2 className="text-base font-bold text-[#171717] dark:text-white">
-                      MedGemma 2 AI Agent.
+                      MedGemma &amp; Prompting TBC.
                     </h2>
                     <p className="text-xs text-[#7a868c] dark:text-zinc-400">
-                      Asisten triase klinis lokal untuk konsultasi gejala TBC &amp; PTM pasien Puskesmas.
+                      Atur prompt &amp; tolok ukur resmi kesehatan untuk output cek TBC serta konsultasi klinis.
                     </p>
                   </div>
                   <span className="inline-flex items-center gap-1 text-xs font-bold text-[#171717] dark:text-white group-hover:text-[#e03153]">

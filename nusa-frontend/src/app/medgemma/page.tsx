@@ -14,6 +14,7 @@ import {
   Cpu,
 } from "lucide-react";
 import { AuthGuard } from "@/components/AuthGuard";
+import { AiPromptSettingsManager } from "@/components/admin/AiPromptSettingsManager";
 import { fetchApi } from "@/lib/api";
 
 interface MedGemmaStatus {
@@ -284,6 +285,11 @@ export default function MedGemmaAgentPage() {
             </div>
           </div>
         )}
+
+        {/* Pengaturan Prompting & Tolok Ukur Resmi Medis (Terpadu MedGemma + Cek TBC) */}
+        <div id="prompting-tbc" className="scroll-mt-24 pt-2">
+          <AiPromptSettingsManager />
+        </div>
       </div>
     </AuthGuard>
   );
