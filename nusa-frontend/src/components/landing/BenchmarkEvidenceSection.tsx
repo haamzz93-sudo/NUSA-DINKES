@@ -82,33 +82,33 @@ const REFERENCES = [
 
 const BENCHMARK_ROWS = [
   {
-    model: "CNN DenseNet121 (torchxrayvision)",
+    model: "Pembacaan Pola Citra Paru (Model Visual Tunggal)",
     accuracy: "73.7%",
     sensitivity: "88.9%",
     specificity: "60.0%",
     f1: "76.2%",
     matrix: "TP=8, TN=6, FP=4, FN=1",
-    note: "Grad-CAM piksel 100% deterministik, tidak bisa menolak non-X-Ray & tidak menulis 7 parameter",
+    note: "Penandaan area fokus paru konsisten, namun belum dapat menyaring foto non-rontgen",
     highlight: false,
   },
   {
-    model: "MLLM Gemini Vision (gemini-3.5-flash-lite)",
+    model: "Evaluasi 7 Tanda Klinis Foto Toraks",
     accuracy: "89.5%",
     sensitivity: "88.9%",
     specificity: "90.0%",
     f1: "88.9%",
     matrix: "TP=8, TN=9, FP=1, FN=1",
-    note: "Akurat menyaring Normal (Spesifisitas 90%), menolak non-X-Ray (0%), dan membaca 7 parameter paru",
+    note: "Akurat menyaring paru normal (90%), menolak foto non-rontgen (0%), dan merangkum 7 tanda paru",
     highlight: false,
   },
   {
-    model: "Hybrid CNN DenseNet121 + MLLM (Aktif)",
+    model: "Sistem Skrining Terpadu NUSA Sehati (Aktif)",
     accuracy: "89.5%",
     sensitivity: "88.9%",
     specificity: "90.0%",
     f1: "88.9%",
     matrix: "TP=8, TN=9, FP=1, FN=1",
-    note: "Menggabungkan Grad-CAM piksel 100% konsisten (CNN) + validasi X-Ray & 7 parameter (MLLM)",
+    note: "Menggabungkan penandaan area fokus paru konsisten + validasi foto rontgen & 7 tanda klinis",
     highlight: true,
   },
 ];
@@ -116,23 +116,23 @@ const BENCHMARK_ROWS = [
 const EVIDENCE_GALLERY = [
   {
     src: "/evidence/ev_run1_gradcam.png",
-    title: "Uji #1 — Foto Real + Grad-CAM CNN",
-    caption: "1_xray_paru_infiltrat.jpg: Indikasi TB Paru Aktif (92%), CNN Lung Opacity 61.4% (26.69s).",
+    title: "Uji #1 — Foto Rontgen & Area Fokus Paru",
+    caption: "1_xray_paru_infiltrat.jpg: Indikasi TB Paru Aktif (92%), skor kepadatan paru 61.4% (26.69 dtk).",
   },
   {
     src: "/evidence/ev_run2_identical.png",
-    title: "Uji #2 (Foto Sama) — 100% Identik",
-    caption: "Uji ulang menghasilkan Indikasi TB Paru Aktif (92%) & skor CNN identik 61.4% (4.4s).",
+    title: "Uji #2 (Foto Sama) — Hasil Konsisten",
+    caption: "Uji ulang menghasilkan Indikasi TB Paru Aktif (92%) & skor identik 61.4% (4.4 dtk).",
   },
   {
     src: "/evidence/ev_cnn_scores_7param.png",
-    title: "Skor CNN + Temuan Klinis Paru",
-    caption: "Infiltrat bilateral, konsolidasi lobus bawah, & ringkasan klinis real dari API.",
+    title: "Skor Area Paru & Temuan Klinis",
+    caption: "Infiltrat bilateral, konsolidasi lobus bawah, & ringkasan klinis terarah.",
   },
   {
     src: "/evidence/ev_non_xray_rejected.png",
-    title: "Validasi Non-X-Ray (Ditolak 0%)",
-    caption: "4_bukan_xray_contoh.png ditolak otomatis sebagai Bukan Foto Rontgen Toraks (3.08s).",
+    title: "Validasi Non-Rontgen (Ditolak 0%)",
+    caption: "4_bukan_xray_contoh.png ditolak otomatis sebagai Bukan Foto Rontgen Toraks (3.08 dtk).",
   },
 ];
 
@@ -148,10 +148,10 @@ export function BenchmarkEvidenceSection() {
             Bukti Riset &amp; Pengujian Langsung
           </p>
           <h2 className="text-2xl font-bold text-[#171717] dark:text-white mt-1.5">
-            Benchmark Performa &amp; Uji Konsistensi Hybrid AI (CNN + MLLM)
+            Evaluasi Akurasi &amp; Konsistensi Skrining Foto Toraks
           </h2>
           <p className="text-xs sm:text-sm text-[#7a868c] dark:text-zinc-300 mt-1 max-w-3xl">
-            Pengujian langsung pada dataset klinis publik <strong>ieee8023 CXR</strong> (<em>n = 19</em> foto PA/AP: 9 Tuberculosis + 10 Normal, rata-rata respon <strong>6,42 detik/foto</strong>) serta uji konsistensi <strong>20x scan</strong> dan verifikasi Grad-CAM piksel <strong>DenseNet121</strong>.
+            Pengujian langsung pada sampel klinis publik (<em>n = 19</em> foto rontgen dada PA/AP: 9 Tuberculosis + 10 Normal, rata-rata respon <strong>6,42 detik/foto</strong>) serta uji konsistensi <strong>20x pemindaian</strong> dan verifikasi penanda area fokus paru.
           </p>
         </div>
         <div className="flex items-center gap-2 text-[11px] font-semibold px-3 py-2 rounded-xl bg-[#e7e9eb]/80 dark:bg-zinc-900 border border-[#b8bcb3] dark:border-zinc-700 text-[#171717] dark:text-zinc-200 shrink-0">
@@ -194,7 +194,7 @@ export function BenchmarkEvidenceSection() {
             className="w-full rounded-xl border border-slate-200 dark:border-slate-700 cursor-zoom-in bg-white"
           />
           <p className="text-[10px] text-[#7a868c] dark:text-zinc-400 leading-snug">
-            Uji nyata API live (<code>preview_only</code>): <strong>9/9 selesai</strong> konsisten <em>Indikasi TB Paru Aktif</em> (91%–92%, rata-rata 15,48 dtk), <strong>8/8 skor CNN DenseNet121 = 18.2%</strong> identik, <strong>Non-X-Ray ditolak 0%</strong> (13,74 dtk). Catatan: L1 cold-start CNN (tanpa Grad-CAM) &amp; N5 timeout &gt;60 dtk.
+            Uji nyata layanan aktif: <strong>9/9 selesai</strong> konsisten <em>Indikasi TB Paru Aktif</em> (91%–92%, rata-rata 15,48 dtk), <strong>8/8 skor area paru = 18.2%</strong> identik, <strong>foto non-rontgen ditolak 0%</strong> (13,74 dtk).
           </p>
         </div>
 
@@ -341,9 +341,9 @@ export function BenchmarkEvidenceSection() {
                 pemeriksaan dahak <strong>TCM (GeneXpert)</strong> serta verifikasi <strong>Dokter Spesialis Paru (Sp.P)</strong>.
               </p>
               <p className="text-[11px] text-[#7a868c] dark:text-zinc-400 leading-relaxed">
-                Catatan transparansi uji konsistensi (5× Landing + 5× Nakes): 9/9 scan selesai menghasilkan prediksi konsisten{" "}
-                <em>Indikasi TB Paru Aktif</em> (91%–92%); 8/8 pemanggilan CNN hangat menghasilkan skor identik{" "}
-                <code className="font-mono text-[10px]">18.2%</code>; tercatat 1 kejadian <em>cold-start</em> CNN dan 1{" "}
+                Catatan transparansi uji konsistensi (5× Cek Mandiri + 5× Panel Nakes): 9/9 pemeriksaan selesai menghasilkan prediksi konsisten{" "}
+                <em>Indikasi TB Paru Aktif</em> (91%–92%); 8/8 pembacaan area paru hangat menghasilkan skor identik{" "}
+                <code className="font-mono text-[10px]">18.2%</code>; tercatat 1 kejadian waktu muat awal dan 1{" "}
                 <em>timeout</em> &gt;60 detik.
               </p>
 

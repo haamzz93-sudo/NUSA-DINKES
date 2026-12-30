@@ -49,6 +49,33 @@ const KECAMATAN_MADIUN = [
   "Wungu",
 ];
 
+const CLINICAL_PROMPT_PRESETS = [
+  {
+    id: "awam",
+    label: "Panduan Pasien (Bahasa Mudah Dipahami)",
+    instruction:
+      "Jelaskan hasil foto rontgen dan gejala dengan bahasa sehari-hari yang tenang, jelas, dan mudah dipahami pasien. Tekankan bahwa TBC dapat sembuh tuntas bila ditangani sejak dini dan berikan langkah praktis menuju Puskesmas terdekat.",
+  },
+  {
+    id: "kemenkes_tcm",
+    label: "Fokus Pedoman TBC Kemenkes & Konfirmasi TCM",
+    instruction:
+      "Arahkan ringkasan sesuai alur penegakan diagnosis TBC Kemenkes RI: korelasi foto toraks dengan gejala, indikasi pemeriksaan dahak TCM (GeneXpert), evaluasi kontak erat serumah, serta rujukan poli DOTS bila positif.",
+  },
+  {
+    id: "risiko_kontak",
+    label: "Fokus Gejala & Pencegahan Penularan Rumah Tangga",
+    instruction:
+      "Fokuskan rekomendasi pada evaluasi tingkat risiko gejala (batuk kronis, demam/keringat malam, berat badan turun), etika batuk, ventilasi rumah, pemakaian masker, serta anjuran skrining anggota keluarga serumah.",
+  },
+  {
+    id: "rujukan_dokter",
+    label: "Ringkasan Persiapan Konsultasi Dokter Paru",
+    instruction:
+      "Susun poin ringkas yang perlu dibawa dan ditanyakan pasien saat berkonsultasi ke Dokter atau Puskesmas: temuan area paru yang perlu dikonfirmasi, riwayat gejala, obat yang sedang diminum, dan rencana tes lanjutan.",
+  },
+];
+
 export function SelfTbcCheck() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -66,6 +93,9 @@ export function SelfTbcCheck() {
   const [analyzePct, setAnalyzePct] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
   const [showMethodology, setShowMethodology] = useState(false);
+  const [showPromptMenu, setShowPromptMenu] = useState(false);
+  const [promptPreset, setPromptPreset] = useState("awam");
+  const [customClinicalPrompt, setCustomClinicalPrompt] = useState("");
 
   useEffect(() => {
     if (!isAnalyzing) {
@@ -96,15 +126,15 @@ export function SelfTbcCheck() {
   const workProgressLabel = result
     ? savedNotice
       ? "Selesai & Terkirim ke Antrean Puskesmas"
-      : "Analisis Hybrid AI Selesai — Siap Diunduh / Dikirim"
+      : "Pemeriksaan Selesai — Siap Diunduh / Dikirim"
     : isAnalyzing
     ? analyzePct < 50
-      ? "Tahap 1/3: Validasi Keaslian Foto X-Ray..."
+      ? "Tahap 1/3: Pemeriksaan Keaslian Foto Rontgen..."
       : analyzePct < 80
-      ? "Tahap 2/3: CNN DenseNet121 & Heatmap Grad-CAM..."
-      : "Tahap 3/3: Pembacaan 7 Parameter MedGemma 2..."
+      ? "Tahap 2/3: Pemetaan Area Fokus Paru..."
+      : "Tahap 3/3: Penyusunan Ringkasan 7 Tanda Paru..."
     : previewUrl
-    ? "Foto Toraks Siap — Klik Analisis Foto"
+    ? "Foto Toraks Siap — Klik Periksa Foto Toraks"
     : "Langkah 1: Unggah Foto Rontgen Toraks";
   const [aiNote, setAiNote] = useState<string | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
@@ -187,7 +217,7 @@ export function SelfTbcCheck() {
   </div>
 
   <div class="card">
-    <h2>Hasil Pembacaan Hybrid AI (DenseNet121 × MedGemma 2)</h2>
+    <h2>Hasil Skrining Awal Foto Toraks</h2>
     <p><span class="badge">${safeResult}</span> &nbsp; <strong>Skor Keyakinan AI:</strong> ${safeConf}%</p>
     ${findingsList ? `<ul>${findingsList}</ul>` : ""}
     <p style="font-size:13px; margin-top:10px;"><strong>Rekomendasi Awal:</strong> ${safeRec}</p>
@@ -316,7 +346,14 @@ export function SelfTbcCheck() {
         .filter(Boolean)
         .join(", ") || "Tidak ada gejala khas";
 
-    const prompt = `Pasien Cek Mandiri TBC: ${record.patient_name} (Kec. ${record.kecamatan}). Hasil Foto Toraks AI: ${record.toraks_result} (Skor ${record.ai_confidence}%). Kesimpulan Radiologi: ${record.xray_detail_json?.kesimpulan_klinis || "-"}. Gejala Klinis: ${gejalaList}. Berikan penjelasan hasil X-Ray & langkah rujukan/tatalaksana awal (TCM GeneXpert / etika batuk) sesuai pedoman Kemenkes RI dalam Bahasa Indonesia yang mudah dipahami pasien, maksimal 4 poin tanpa simbol LaTeX.`;
+    const activePreset =
+      CLINICAL_PROMPT_PRESETS.find((p) => p.id === promptPreset) || CLINICAL_PROMPT_PRESETS[0];
+    const extraInstruction = customClinicalPrompt.trim();
+    const medicalGuidance = extraInstruction
+      ? `${activePreset.instruction} Fokus tambahan dari pengguna/nakes: ${extraInstruction}`
+      : activePreset.instruction;
+
+    const prompt = `Pasien Cek Mandiri TBC: ${record.patient_name} (Kec. ${record.kecamatan}). Hasil Foto Toraks: ${record.toraks_result} (Keyakinan ${record.ai_confidence}%). Kesimpulan Radiologi: ${record.xray_detail_json?.kesimpulan_klinis || "-"}. Gejala Klinis: ${gejalaList}. PANDUAN ARAHAN MEDIS: ${medicalGuidance} Jawab dalam Bahasa Indonesia yang terarah secara medis, mudah dipahami, maksimal 5 poin singkat tanpa simbol LaTeX, dan ingatkan konfirmasi dahak TCM (GeneXpert) serta Dokter Spesialis Paru.`;
 
     if (engine === "medgemma") {
       const mgRes = await fetchApi<{
@@ -487,7 +524,7 @@ export function SelfTbcCheck() {
   </div>
 
   <div class="card">
-    <h2>Hasil Pembacaan Hybrid AI (DenseNet121 × MedGemma 2)</h2>
+    <h2>Hasil Skrining Awal Foto Toraks</h2>
     <p><span class="badge">${safeResult}</span> &nbsp; <strong>Skor Keyakinan AI:</strong> ${safeConf}%</p>
     ${findingsList ? `<ul>${findingsList}</ul>` : ""}
     <p style="font-size:13px; margin-top:10px;"><strong>Rekomendasi Awal:</strong> ${safeRec}</p>
@@ -573,9 +610,9 @@ export function SelfTbcCheck() {
             backLabel="AI TBC"
           />
           <div className="text-[11px] leading-snug">
-            <p className="font-bold text-slate-900 dark:text-white">Asisten AI Radiologi TBC</p>
+            <p className="font-bold text-slate-900 dark:text-white">Asisten Skrining TBC</p>
             <p className="text-slate-600 dark:text-slate-300">
-              Unggah foto X-Ray untuk pembacaan <strong>Gemini Vision</strong> &amp; <strong>Heatmap Grad-CAM</strong>.
+              Unggah foto rontgen dada untuk pembacaan awal kondisi paru &amp; penanda area fokus.
             </p>
           </div>
         </div>
@@ -661,7 +698,7 @@ export function SelfTbcCheck() {
                     {isDragging ? "Lepaskan Foto Rontgen di Sini" : "Klik atau Seret Foto Rontgen Toraks"}
                   </p>
                   <p className="text-[10px] text-slate-300">
-                    JPG/PNG maks 5 MB • Pembacaan AI Hybrid CNN DenseNet121 × MedGemma 2
+                    JPG/PNG maks 5 MB • Skrining Awal Foto Rontgen Dada (PA/AP)
                   </p>
                 </div>
               </>
@@ -693,7 +730,7 @@ export function SelfTbcCheck() {
                 </button>
                 {showXrayHeatmap && (
                   <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between px-2.5 py-1 rounded-lg bg-slate-950/75 border border-white/10 text-[9px] text-slate-200">
-                    <span>Grad-CAM AI Radiologi</span>
+                    <span>Peta Fokus Area Paru</span>
                     <span className="flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-emerald-400" /> Normal
                       <span className="w-2 h-2 rounded-full bg-amber-400" /> Suspek
@@ -761,6 +798,62 @@ export function SelfTbcCheck() {
               <span>{scanError}</span>
             </div>
           )}
+
+          {/* Menu Prompting Panduan Medis (RAG TBC) */}
+          <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white/75 dark:bg-zinc-900/60 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setShowPromptMenu((v) => !v)}
+              className="w-full px-3.5 py-2.5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-zinc-800/60 transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <Bot className="w-4 h-4 text-[#e03153] shrink-0" />
+                <div className="min-w-0">
+                  <p className="font-bold text-[#171717] dark:text-white text-[11px]">
+                    Panduan Pertanyaan &amp; Fokus Medis (Prompting)
+                  </p>
+                  <p className="text-[10px] text-slate-500 dark:text-zinc-400 truncate">
+                    Fokus aktif: {CLINICAL_PROMPT_PRESETS.find((p) => p.id === promptPreset)?.label}
+                  </p>
+                </div>
+              </div>
+              <ChevronDown
+                className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${
+                  showPromptMenu ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+            {showPromptMenu && (
+              <div className="px-3.5 pb-3.5 pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Pilih Arah Jawaban Medis
+                  </label>
+                  <CustomSelect
+                    value={promptPreset}
+                    onChange={(val) => setPromptPreset(val)}
+                    options={CLINICAL_PROMPT_PRESETS.map((p) => ({ value: p.id, label: p.label }))}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Catatan / Pertanyaan Medis Khusus (Opsional)
+                  </label>
+                  <textarea
+                    rows={2}
+                    maxLength={400}
+                    placeholder="Contoh: Riwayat kontak serumah dengan pasien TBC, atau fokus penjelasan efek gejala pada lansia..."
+                    value={customClinicalPrompt}
+                    onChange={(e) => setCustomClinicalPrompt(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-[11px] resize-none focus:outline-none focus:ring-2 focus:ring-[#e03153]"
+                  />
+                  <p className="text-[10px] text-slate-500 dark:text-zinc-400 mt-1">
+                    Instruksi ini membantu mengarahkan ringkasan hasil pemeriksaan TBC agar lebih sesuai kebutuhan medis.
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
 
           <AiQuotaStrip aiUsage={aiUsage} cooldownSec={cooldownSec} />
 
@@ -837,25 +930,24 @@ export function SelfTbcCheck() {
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#e7e9eb] dark:border-zinc-800">
                     <span className="inline-flex items-center gap-1.5 font-bold text-[#171717] dark:text-white">
                       <Bot className="w-4 h-4 text-[#e03153]" />
-                      <span>Analisis AI Klinis (Gemini &amp; MedGemma 2)</span>
+                      <span>Ringkasan &amp; Panduan Medis Terarah</span>
                     </span>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      {(aiEngineLabel || result.ai_engine) && (
-                        <span className="px-2 py-0.5 rounded-md bg-[#e7e9eb] dark:bg-zinc-800 text-[#171717] dark:text-zinc-200 text-[10px] font-mono font-semibold">
-                          {aiEngineLabel || result.ai_engine}
-                        </span>
-                      )}
+                      <button
+                        type="button"
+                        disabled={aiLoading}
+                        onClick={() => runClinicalAi(result, "gemini")}
+                        className="px-2.5 py-1 rounded-lg bg-[#171717] hover:bg-[#2a2c30] text-white text-[10px] font-bold disabled:opacity-50 transition-colors cursor-pointer"
+                      >
+                        {aiLoading ? "Memproses..." : "Terapkan Fokus Medis"}
+                      </button>
                       <button
                         type="button"
                         disabled={aiLoading}
                         onClick={() => runClinicalAi(result, "medgemma")}
                         className="px-2.5 py-1 rounded-lg bg-[#e03153] hover:bg-[#c82646] text-white text-[10px] font-bold disabled:opacity-50 transition-colors cursor-pointer"
                       >
-                        {aiLoading
-                          ? "Memproses..."
-                          : aiNote
-                            ? "Cek Ulang MedGemma 2"
-                            : "Cek MedGemma 2"}
+                        {aiLoading ? "Memproses..." : "Opini Klinis Kedua"}
                       </button>
                     </div>
                   </div>
@@ -966,7 +1058,7 @@ export function SelfTbcCheck() {
             </p>
             <span className="text-sm font-bold text-[#171717] dark:text-white flex items-center gap-2">
               <Info className="w-4 h-4 text-[#e03153]" />
-              Cara Kerja Algoritma Hybrid AI, Hasil Benchmark (89,5% Akurasi) &amp; Referensi Nyata
+              Cara Kerja Skrining Foto Toraks, Hasil Evaluasi Awal (89,5% Akurasi) &amp; Referensi Medis
             </span>
           </div>
           <ChevronDown
@@ -986,43 +1078,41 @@ export function SelfTbcCheck() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-[11px] text-[#4a5258] dark:text-zinc-300 leading-relaxed">
               <div className="p-4 rounded-2xl bg-white/75 dark:bg-zinc-900/60 border border-[#b8bcb3]/60 dark:border-zinc-800 space-y-2">
                 <p className="text-xs font-bold text-[#171717] dark:text-white">
-                  1. Cara Kerja Algoritma Hybrid AI
+                  1. Cara Kerja Skrining Foto Toraks
                 </p>
                 <ul className="space-y-1.5 list-disc pl-4">
                   <li>
-                    <strong>Gatekeeper Citra (MLLM):</strong> Memvalidasi apakah gambar benar-benar foto rontgen dada
-                    (PA/AP) dan menolak foto non-rontgen (0% lolos).
+                    <strong>Pemeriksaan Keaslian Foto:</strong> Memastikan gambar yang diunggah benar-benar foto
+                    rontgen dada (PA/AP) dan menolak foto non-rontgen (0% lolos).
                   </li>
                   <li>
-                    <strong>CNN DenseNet121 (<code>torchxrayvision</code>):</strong> Menghitung skor patologi paru serta
-                    menghasilkan peta panas <strong>Grad-CAM</strong> piksel yang deterministik (100% identik pada uji
-                    20x scan).
+                    <strong>Penandaan Area Fokus Paru:</strong> Menghitung skor indikasi area paru serta menandai
+                    lokasi fokus yang perlu diperhatikan secara konsisten (100% identik pada uji ulang 20x).
                   </li>
                   <li>
-                    <strong>Analisis Klinis (Gemini Vision × MedGemma 2):</strong> Membaca 7 parameter radiologi paru
-                    (infiltrat, kavitas, efusi, konsolidasi) dan meneruskan ke antrean verifikasi Dokter Paru (Sp.P).
+                    <strong>Evaluasi 7 Tanda Klinis:</strong> Merangkum 7 parameter paru (infiltrat, kavitas, efusi,
+                    konsolidasi, dll.) dan meneruskan ke antrean verifikasi Dokter Spesialis Paru (Sp.P).
                   </li>
                 </ul>
               </div>
 
               <div className="p-4 rounded-2xl bg-white/75 dark:bg-zinc-900/60 border border-[#b8bcb3]/60 dark:border-zinc-800 space-y-2">
                 <p className="text-xs font-bold text-[#171717] dark:text-white">
-                  2. Cara Mengukur Riset &amp; Hasil Benchmark Real
+                  2. Pengukuran Riset &amp; Hasil Evaluasi Awal
                 </p>
                 <ul className="space-y-1.5 list-disc pl-4">
                   <li>
-                    <strong>Dataset Uji Standar:</strong> Diuji langsung pada dataset publik{" "}
-                    <strong>ieee8023 CXR</strong> (<em>n = 19</em> foto PA/AP: 9 Tuberculosis + 10 Normal, rata-rata
-                    6,42 detik/foto).
+                    <strong>Sampel Uji Standar:</strong> Diuji langsung pada sampel klinis publik (<em>n = 19</em>{" "}
+                    foto PA/AP: 9 Tuberculosis + 10 Normal, rata-rata 6,42 detik/foto).
                   </li>
                   <li>
-                    <strong>Hasil Hybrid CNN + MLLM (Aktif):</strong> Akurasi <strong>89,5%</strong>, Sensitivitas{" "}
+                    <strong>Hasil Sistem Terpadu (Aktif):</strong> Akurasi <strong>89,5%</strong>, Sensitivitas{" "}
                     <strong>88,9%</strong>, Spesifisitas <strong>90,0%</strong>, F1-Score <strong>88,9%</strong> (
-                    <code>TP=8, TN=9, FP=1, FN=1</code>), jauh lebih tajam dibanding CNN tunggal (Akurasi 73,7%,
-                    Spesifisitas 60,0%).
+                    <code>TP=8, TN=9, FP=1, FN=1</code>), lebih tajam dibanding pembacaan visual tunggal (Akurasi
+                    73,7%, Spesifisitas 60,0%).
                   </li>
                   <li>
-                    <strong>Evaluasi Klinis:</strong> Menggunakan <em>Confusion Matrix</em> mengacu ambang CAD skrining
+                    <strong>Evaluasi Klinis:</strong> Menggunakan <em>Confusion Matrix</em> mengacu ambang skrining
                     TBC WHO (Sensitivitas ≥ 90%, Spesifisitas ≥ 70%), uji konsistensi 20x, dan kesepakatan Dokter Paru.
                   </li>
                 </ul>
@@ -1077,19 +1167,18 @@ export function SelfTbcCheck() {
             <div className="p-4 rounded-2xl bg-[#e03153]/[0.06] dark:bg-[#e03153]/[0.10] border border-[#e03153]/25 space-y-2.5 text-[11px] text-[#3f464b] dark:text-zinc-200 leading-relaxed">
               <p className="text-xs font-bold text-[#171717] dark:text-white flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-[#e03153] shrink-0" />
-                <span>4. Patokan Deteksi Gemini &amp; MedGemma 2 — Kenapa Tidak Perlu Panik Jika Terdeteksi</span>
+                <span>4. Patokan Penilaian Awal — Kenapa Tidak Perlu Panik Jika Terdeteksi</span>
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <ul className="space-y-1.5 list-disc pl-4">
                   <li>
-                    <strong>Patokan 7 Tanda Radiologi Paru:</strong> AI tidak menebak asal, melainkan memeriksa{" "}
+                    <strong>Patokan 7 Tanda Radiologi Paru:</strong> Sistem memeriksa secara terstruktur{" "}
                     <em>lokasi lesi, infiltrat (bercak), kavitas (rongga), konsolidasi, efusi pleura, fibrosis/kalsifikasi
                     (bekas infeksi lama),</em> dan <em>pola milier</em>.
                   </li>
                   <li>
-                    <strong>Digabung Gejala &amp; Skor CNN:</strong> Pembacaan teks Gemini Vision / MedGemma 2 dipadukan
-                    dengan gejala yang Anda centang (batuk ≥ 2 minggu, demam/keringat malam, BB turun) dan skor piksel{" "}
-                    <strong>DenseNet121</strong> agar penilaiannya lebih terarah.
+                    <strong>Digabung Gejala Klinis:</strong> Pembacaan foto rontgen dipadukan dengan gejala yang Anda
+                    centang (batuk ≥ 2 minggu, demam/keringat malam, berat badan turun) agar penilaiannya lebih terarah.
                   </li>
                 </ul>
                 <ul className="space-y-1.5 list-disc pl-4">

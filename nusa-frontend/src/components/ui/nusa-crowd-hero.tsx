@@ -178,7 +178,7 @@ const NUSA_SIGNALS: PatientSignal[] = [
     tag: "Gejala TBC",
     tc: "caution",
     signal: "Warga Kec. Jiwan lapor batuk ≥ 2 minggu",
-    lab: "AI · MedGemma 2",
+    lab: "Triase Klinis TBC",
     line: "Mengirim triase X-Ray & rujukan Puskesmas —",
     rtag: "dr. Paru",
     rc: "route",
@@ -188,8 +188,8 @@ const NUSA_SIGNALS: PatientSignal[] = [
     tag: "X-Ray Toraks",
     tc: "route",
     signal: "Mobil Rontgen unggah foto toraks PA",
-    lab: "CNN · DenseNet121",
-    line: "Infiltrat apeks terdeteksi (Skor 61.5%) —",
+    lab: "Skrining Foto Paru",
+    line: "Indikasi bercak apeks paru terdeteksi —",
     rtag: "Terverifikasi",
     rc: "route",
     reply: "Masuk Poli DOTS & Peta GIS Kab. Madiun",
@@ -198,7 +198,7 @@ const NUSA_SIGNALS: PatientSignal[] = [
     tag: "e-KTP OCR",
     tc: "plain",
     signal: "Pasien scan e-KTP 2 detik di loket",
-    lab: "OCR · SATUSEHAT",
+    lab: "Registrasi · SATUSEHAT",
     line: "NIK & riwayat CKG otomatis tersinkron —",
     rtag: "Nakes",
     rc: "route",
@@ -208,8 +208,8 @@ const NUSA_SIGNALS: PatientSignal[] = [
     tag: "Cek Mandiri",
     tc: "caution",
     signal: "Pasien Desa Sambirejo kirim foto rontgen",
-    lab: "Hybrid · Gemini × CNN",
-    line: "Indikasi TB Paru Aktif (Confidence 92%) —",
+    lab: "Pemeriksaan Toraks",
+    line: "Indikasi TB Paru Aktif (Keyakinan 92%) —",
     rtag: "Klaster 4",
     rc: "caution",
     reply: "Petugas segera hubungi kontak serumah",
@@ -875,8 +875,8 @@ export function NusaCrowdHero({
         </h1>
         <p className="lead">
           Layanan terpadu Dinas Kesehatan Kab. Madiun untuk{" "}
-          <strong>Cek Kesehatan Gratis (CKG)</strong>, skrining TBC mandiri &amp; X-Ray{" "}
-          <strong>CNN DenseNet121 × MedGemma 2</strong>, hingga pemetaan Peta GIS.
+          <strong>Cek Kesehatan Gratis (CKG)</strong>, skrining TBC mandiri &amp; pemeriksaan{" "}
+          <strong>Foto Rontgen Paru</strong>, hingga pemetaan Peta GIS.
         </p>
         <div className="ctas">
           <a href="#cek-tbc" className="btn pri liquid-btn-primary">

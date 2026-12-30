@@ -71,7 +71,7 @@ export function NusaPipelineBeam() {
             Arsitektur Alur Data Real-Time
           </span>
           <h2 className="text-2xl font-bold text-[#171717] dark:text-white mt-0.5">
-            Alur Hybrid AI (CNN × MedGemma 2) &amp; Layanan CKG
+            Alur Skrining TBC Terpadu &amp; Layanan CKG
           </h2>
         </div>
         <span className="text-xs text-[#7a868c] dark:text-zinc-400">
@@ -102,8 +102,8 @@ export function NusaPipelineBeam() {
             <PipelineNode
               ref={aiHubRef}
               highlight
-              label="NUSA Hybrid AI"
-              sub="DenseNet121 × MedGemma 2"
+              label="Pusat Analisis TBC"
+              sub="Foto Toraks &amp; Gejala"
             >
               <Cpu className="w-7 h-7 sm:w-8 sm:h-8" />
             </PipelineNode>

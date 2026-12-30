@@ -1,11 +1,16 @@
 import argparse
-import ctypes
 import json
 import os
+import platform
+import shutil
+import signal
 import subprocess
 import time
 from datetime import datetime, timezone
 from playwright.sync_api import sync_playwright
+
+IS_WINDOWS = platform.system() == "Windows"
+IS_MAC = platform.system() == "Darwin"
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATUS_FILE = os.path.join(BASE_DIR, "storage", "app", "asik_helper_status.json")
@@ -18,7 +23,12 @@ _PARSER = argparse.ArgumentParser(add_help=False)
 _PARSER.add_argument("--api-url", default=os.environ.get("NUSA_API_URL", ""))
 _PARSER.add_argument("--email", default=os.environ.get("NUSA_API_EMAIL", "admin@dinkes.madiun.go.id"))
 _PARSER.add_argument("--password", default=os.environ.get("NUSA_API_PASSWORD", "password123"))
+_PARSER.add_argument("--max-pages", type=int, default=int(os.environ.get("NUSA_ASIK_MAX_PAGES", "1")))
+_PARSER.add_argument("--full-scan", action="store_true")
 _CLI_ARGS, _ = _PARSER.parse_known_args()
+if _CLI_ARGS.full_scan:
+    _CLI_ARGS.max_pages = 150
+_CLI_ARGS.max_pages = max(1, _CLI_ARGS.max_pages)
 _REMOTE_TOKEN = None
 _LAST_REMOTE_STATUS_AT = 0.0
 _LAST_REMOTE_STATE = None
@@ -104,29 +114,59 @@ def push_to_remote_api(api_url: str, email: str, password: str, xlsx_paths: list
 
 
 def find_browser_exe():
-    candidates = [
-        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
-        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-    ]
+    if IS_WINDOWS:
+        candidates = [
+            r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+            r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+        ]
+    elif IS_MAC:
+        candidates = [
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+            "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+            "/Applications/Chromium.app/Contents/MacOS/Chromium",
+        ]
+    else:
+        candidates = [
+            shutil.which("google-chrome") or "",
+            shutil.which("chromium-browser") or "",
+            shutil.which("chromium") or "",
+            shutil.which("microsoft-edge") or "",
+        ]
     for c in candidates:
-        if os.path.exists(c):
+        if c and os.path.exists(c):
             return c
     return None
 
 
 def launch_visible_browser(exe_path: str):
-    args = (
-        f'--remote-debugging-port={CDP_PORT} '
-        f'--user-data-dir="{PROFILE_DIR}" '
-        f'--no-first-run --no-default-browser-check --new-window --start-maximized '
-        f'"https://sehatindonesiaku.kemkes.go.id/laporan-ckg"'
-    )
-    # SW_SHOWNORMAL = 1 forces a real visible desktop window even if parent was hidden
-    ctypes.windll.shell32.ShellExecuteW(None, "open", exe_path, args, None, 1)
+    url = "https://sehatindonesiaku.kemkes.go.id/laporan-ckg"
+    if IS_WINDOWS:
+        import ctypes
+        args = (
+            f'--remote-debugging-port={CDP_PORT} '
+            f'--user-data-dir="{PROFILE_DIR}" '
+            f'--no-first-run --no-default-browser-check --new-window --start-maximized '
+            f'"{url}"'
+        )
+        # SW_SHOWNORMAL = 1 forces a real visible desktop window even if parent was hidden
+        ctypes.windll.shell32.ShellExecuteW(None, "open", exe_path, args, None, 1)
+    else:
+        cmd = [
+            exe_path,
+            f"--remote-debugging-port={CDP_PORT}",
+            f"--user-data-dir={PROFILE_DIR}",
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--new-window",
+            url,
+        ]
+        subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 150):
+def scrape_tatalaksana_rows(page, max_pages_per_tab: int = 1):
     """Scrape individual patient rows from /ckg-tatalaksana/daftar-list using the logged-in Edge session."""
     all_rows = []
     seen_keys = set()
@@ -515,13 +555,16 @@ def main():
     os.makedirs(INBOX_DIR, exist_ok=True)
     os.makedirs(PROFILE_DIR, exist_ok=True)
 
-    # Ensure only one asik_web_helper instance runs at a time
+    # Ensure only one asik_web_helper instance runs at a time (Windows & macOS/Linux)
     pid_file = os.path.join(BASE_DIR, "storage", "app", "asik_helper.pid")
     if os.path.exists(pid_file):
         try:
             old_pid = int(open(pid_file, "r", encoding="utf-8").read().strip() or "0")
             if old_pid and old_pid != os.getpid():
-                subprocess.run(["taskkill", "/F", "/PID", str(old_pid)], capture_output=True)
+                if IS_WINDOWS:
+                    subprocess.run(["taskkill", "/F", "/PID", str(old_pid)], capture_output=True)
+                else:
+                    os.kill(old_pid, signal.SIGTERM)
         except Exception:
             pass
     try:
@@ -633,12 +676,13 @@ def main():
             tatalaksana_count = 0
             tatalaksana_path = None
             try:
+                mode_label = "FULL SCAN" if _CLI_ARGS.max_pages > 1 else "SLIDE AWAL (Data Terbaru)"
                 write_status(
                     "SCRAPING_INDIVIDU",
-                    "Excel Agregat selesai. Mengambil daftar pasien individu dari menu Tatalaksana...",
+                    f"Excel Agregat selesai. Menarik daftar pasien terbaru dari Tatalaksana ({mode_label}, maks {_CLI_ARGS.max_pages} halaman/tab)...",
                     downloaded_files,
                 )
-                individu_rows = scrape_tatalaksana_rows(page)
+                individu_rows = scrape_tatalaksana_rows(page, max_pages_per_tab=_CLI_ARGS.max_pages)
                 if individu_rows:
                     tatalaksana_path = os.path.join(INBOX_DIR, "asik_tatalaksana_individu.json")
                     with open(tatalaksana_path, "w", encoding="utf-8") as f:

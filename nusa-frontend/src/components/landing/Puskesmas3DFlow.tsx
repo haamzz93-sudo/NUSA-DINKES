@@ -359,7 +359,7 @@ export function Puskesmas3DFlow({ steps }: { steps?: AlurStepItem[] }) {
           ctx.fillRect(16, 16, 150, 24);
           ctx.fillStyle = "#ffffff";
           ctx.font = "bold 12px sans-serif";
-          ctx.fillText("MEDGEMMA 2 AUDIO", 24, 33);
+          ctx.fillText("TRIASE KESEHATAN AUDIO", 24, 33);
           // Audio waveform bars
           const heights = [22, 42, 64, 38, 56, 72, 44, 28, 50, 34];
           heights.forEach((bh, i) => {
@@ -609,7 +609,7 @@ export function Puskesmas3DFlow({ steps }: { steps?: AlurStepItem[] }) {
       // --- MEJA 02: Wawancara Smart-Triage MedGemma 2 + Audio Avatar ---
       const wallSign2 = new THREE.Mesh(
         new THREE.PlaneGeometry(2.0, 0.42),
-        new THREE.MeshBasicMaterial({ map: makeWallSign("SMART-TRIAGE • MEDGEMMA 2") }),
+        new THREE.MeshBasicMaterial({ map: makeWallSign("TRIASE KLINIS • AUDIO") }),
       );
       wallSign2.position.set(3.2, 1.55, -2.41);
       scene.add(wallSign2);

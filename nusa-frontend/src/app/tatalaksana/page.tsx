@@ -44,6 +44,7 @@ interface TatalaksanaSummary {
   total_selesai: number;
   nik_unknown: number;
   nik_known: number;
+  latest_service_date?: string | null;
 }
 
 interface PaginationInfo {
@@ -116,6 +117,8 @@ export default function TatalaksanaPage() {
   const [statusFilter, setStatusFilter] = useState<"all" | "belum" | "selesai">("all");
   const [examFilter, setExamFilter] = useState<string>("semua");
   const [nikFilter, setNikFilter] = useState<"all" | "has_nik" | "unknown_nik">("all");
+  const [dateRange, setDateRange] = useState<"all" | "today" | "7d" | "30d">("all");
+  const [serviceDate, setServiceDate] = useState<string>("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
 
@@ -146,6 +149,11 @@ export default function TatalaksanaPage() {
     if (statusFilter !== "all") params.set("status", statusFilter);
     if (examFilter !== "semua") params.set("exam_result", examFilter);
     if (nikFilter !== "all") params.set("nik_status", nikFilter);
+    if (serviceDate) {
+      params.set("service_date", serviceDate);
+    } else if (dateRange !== "all") {
+      params.set("date_range", dateRange);
+    }
     if (search.trim()) params.set("search", search.trim());
 
     const res = await fetchApi<{
@@ -162,7 +170,7 @@ export default function TatalaksanaPage() {
       if (res.pagination) setPagination(res.pagination);
     }
     setLoadingIndividu(false);
-  }, [page, statusFilter, examFilter, nikFilter, search]);
+  }, [page, statusFilter, examFilter, nikFilter, dateRange, serviceDate, search]);
 
   const loadAgregat = useCallback(async () => {
     setLoadingAgregat(true);
@@ -356,6 +364,39 @@ export default function TatalaksanaPage() {
                       { value: "unknown_nik", label: "NIK Belum Diketahui" },
                     ]}
                   />
+
+                  <CustomSelect
+                    value={dateRange}
+                    onChange={(val) => {
+                      setDateRange(val as "all" | "today" | "7d" | "30d");
+                      setServiceDate("");
+                      setPage(1);
+                    }}
+                    className="min-w-[175px] text-xs"
+                    options={[
+                      { value: "all", label: "Semua Tanggal (Terbaru)" },
+                      { value: "today", label: "Hari Ini" },
+                      { value: "7d", label: "7 Hari Terakhir" },
+                      { value: "30d", label: "30 Hari Terakhir" },
+                    ]}
+                  />
+
+                  <input
+                    type="date"
+                    value={serviceDate}
+                    onChange={(e) => {
+                      setServiceDate(e.target.value);
+                      setPage(1);
+                    }}
+                    title="Filter tanggal layanan spesifik"
+                    className="px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#e03153]"
+                  />
+
+                  {summary.latest_service_date && (
+                    <span className="px-2.5 py-1 rounded-full bg-[#e03153]/10 text-[#e03153] text-[10px] font-bold font-mono">
+                      Terbaru: {summary.latest_service_date}
+                    </span>
+                  )}
                 </div>
 
                 <div className="relative w-full lg:w-72">
@@ -380,7 +421,7 @@ export default function TatalaksanaPage() {
                       <th className="py-3 px-4">NIK</th>
                       <th className="py-3 px-4">Nama Pasien</th>
                       <th className="py-3 px-4">Domisili Desa</th>
-                      <th className="py-3 px-4">Layanan Terakhir</th>
+                      <th className="py-3 px-4">Layanan Terakhir (Terbaru ↑)</th>
                       <th className="py-3 px-4">Hasil Pemeriksaan / Penyakit</th>
                       <th className="py-3 px-4">Status</th>
                       <th className="py-3 px-4 text-right">Aksi</th>

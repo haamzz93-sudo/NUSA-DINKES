@@ -19,9 +19,24 @@ class TatalaksanaController extends Controller
         $cluster = $request->query('cluster');
         $examResult = trim((string) $request->query('exam_result', ''));
         $nikStatus = $request->query('nik_status');
+        $dateRange = (string) $request->query('date_range', 'all');
+        $serviceDate = trim((string) $request->query('service_date', ''));
         $perPage = min(max((int) $request->query('per_page', 50), 10), 200);
 
-        $query = TatalaksanaQueue::query()->orderByDesc('id');
+        $query = TatalaksanaQueue::query()
+            ->orderByRaw('last_service_date IS NULL ASC')
+            ->orderByDesc('last_service_date')
+            ->orderByDesc('id');
+
+        if ($serviceDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $serviceDate)) {
+            $query->whereDate('last_service_date', $serviceDate);
+        } elseif ($dateRange === 'today') {
+            $query->whereDate('last_service_date', now()->toDateString());
+        } elseif ($dateRange === '7d') {
+            $query->whereDate('last_service_date', '>=', now()->subDays(7)->toDateString());
+        } elseif ($dateRange === '30d') {
+            $query->whereDate('last_service_date', '>=', now()->subDays(30)->toDateString());
+        }
 
         if ($status && in_array($status, ['belum', 'selesai'], true)) {
             $query->where('status', $status);
@@ -64,6 +79,8 @@ class TatalaksanaController extends Controller
             $q->where('nik', 'Belum diketahui')->orWhereNull('nik')->orWhere('nik', '');
         })->count();
 
+        $latestServiceDate = TatalaksanaQueue::whereNotNull('last_service_date')->max('last_service_date');
+
         return response()->json([
             'summary' => [
                 'total_all' => $totalAll,
@@ -71,6 +88,7 @@ class TatalaksanaController extends Controller
                 'total_selesai' => TatalaksanaQueue::where('status', 'selesai')->count(),
                 'nik_unknown' => $nikUnknown,
                 'nik_known' => max(0, $totalAll - $nikUnknown),
+                'latest_service_date' => $latestServiceDate ? substr((string) $latestServiceDate, 0, 10) : null,
             ],
             'categories' => $categories,
             'pagination' => [

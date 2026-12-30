@@ -33,24 +33,24 @@ export function HeroSlider({ cms, isLoggedIn }: HeroSliderProps) {
     },
     {
       id: "ckg-tbc",
-      badge: "Deteksi Dini TBC • AI Radiologi & Grad-CAM",
-      title: "Skrining Foto Toraks AI &",
+      badge: "Deteksi Dini TBC • Skrining Foto Rontgen Paru",
+      title: "Skrining Foto Toraks &",
       highlight: "Pelacakan Kontak TB",
       description:
-        "Unggah foto rontgen toraks untuk pembacaan otomatis Gemini Vision & Heatmap Grad-CAM, langsung terhubung ke antrean Puskesmas Jiwan.",
+        "Unggah foto rontgen toraks untuk pembacaan awal kondisi paru & penanda area fokus, langsung terhubung ke antrean Puskesmas Jiwan.",
       ctaLabel: "Cek Mandiri TBC Sekarang",
       ctaHref: "#cek-tbc",
       ctaIcon: ShieldCheck,
       isAnatomy: false,
       image: "/nusa-slide-1.jpg",
       imageAlt: "Cek Kesehatan Gratis & Deteksi Dini TBC NUSA Sehati",
-      tag: "Klaster 4 • AI Radiologi Toraks",
+      tag: "Klaster 4 • Skrining Rontgen Paru",
     },
     {
       id: "ocr-triage",
       badge: "Layanan Cepat Puskesmas Jiwan • Tanpa Antre Panjang",
       title: "Pendaftaran e-KTP 2 Detik &",
-      highlight: "Asisten Triase AI",
+      highlight: "Asisten Triase Kesehatan",
       description:
         "Cukup bawa e-KTP asli saat datang ke Puskesmas Jiwan atau Posyandu. Riwayat skrining otomatis terbaca dan terhubung langsung ke SATUSEHAT Kemenkes.",
       ctaLabel: "Lihat Alur Layanan",
@@ -59,7 +59,7 @@ export function HeroSlider({ cms, isLoggedIn }: HeroSliderProps) {
       isAnatomy: false,
       image: "/nusa-slide-2.jpg",
       imageAlt: "Pendaftaran e-KTP OCR & Smart-Triage NUSA Sehati",
-      tag: "Live Camera OCR • MedGemma 2",
+      tag: "Pendaftaran Cepat e-KTP",
     },
   ];
 
@@ -85,7 +85,7 @@ export function HeroSlider({ cms, isLoggedIn }: HeroSliderProps) {
         <div className="inline-flex flex-wrap items-center gap-1.5 p-1 rounded-full bg-[#e7e9eb]/90 dark:bg-zinc-900 border border-[#b8bcb3]/70 dark:border-zinc-800">
           {[
             { label: "01 • Scanner Anatomi", icon: Stethoscope },
-            { label: "02 • TBC AI & Grad-CAM", icon: ShieldCheck },
+            { label: "02 • Skrining TBC & X-Ray", icon: ShieldCheck },
             { label: "03 • e-KTP OCR 2 Detik", icon: IdCard },
           ].map((tab, idx) => {
             const TabIcon = tab.icon;
