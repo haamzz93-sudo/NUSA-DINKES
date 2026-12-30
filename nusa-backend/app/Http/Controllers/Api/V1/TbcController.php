@@ -150,7 +150,9 @@ class TbcController extends Controller
             $xrayDetail['ai_clinical_analysis'] = $validated['ai_clinical_analysis'];
         }
 
+        $adminDirective = AiPromptSettingController::getActivePromptDirective('tbc_scan');
         $visionPrompt = "Anda adalah asisten AI radiologi toraks Kemenkes RI yang membantu dokter paru membaca foto X-Ray TBC.\n"
+            . ($adminDirective !== '' ? $adminDirective . "\n\n" : '')
             . "LANGKAH 1 (VALIDASI CITRA WAJIB): Periksa terlebih dahulu apakah gambar ini benar-benar foto rontgen (X-Ray) toraks/dada/paru-paru manusia.\n"
             . "Jika gambar BUKAN foto rontgen toraks (misalnya poster, teks pengumuman, foto wajah/orang, pemandangan, objek lain, atau gambar tidak valid), WAJIB balas JSON dengan:\n"
             . "{\"is_chest_xray\":false,\"toraks_result\":\"Bukan Foto Rontgen Toraks\",\"ai_confidence\":0,\"ai_findings\":[\"Gambar yang diunggah bukan merupakan foto rontgen (X-Ray) toraks/paru-paru\",\"Pembacaan 7 parameter radiologi paru tidak dapat dilakukan\"],\"recommendation\":\"Mohon unggah ulang foto rontgen (X-Ray) toraks PA/AP yang valid.\",\"probabilitas\":{\"tb_aktif\":0,\"bekas_tb\":0,\"normal\":0},\"keparahan\":\"Tidak Valid\",\"tanda_radiologi\":{\"lokasi_lesi\":\"Tidak valid (bukan foto rontgen toraks)\",\"infiltrat\":\"Tidak dapat dinilai\",\"kavitas\":\"Tidak dapat dinilai\",\"konsolidasi\":\"Tidak dapat dinilai\",\"efusi_pleura\":\"Tidak dapat dinilai\",\"fibrosis_kalsifikasi\":\"Tidak dapat dinilai\",\"milier\":\"Tidak dapat dinilai\"},\"kesimpulan_klinis\":\"Foto yang diunggah bukan foto rontgen (X-Ray) paru-paru/toraks, sehingga tidak dapat dianalisis untuk skrining TBC.\",\"heatmap_zones\":[]}\n\n"
@@ -338,7 +340,12 @@ class TbcController extends Controller
             'prompt' => 'required|string|max:4000',
         ]);
 
-        $geminiText = $this->callGemini($validated['prompt']);
+        $adminDirective = AiPromptSettingController::getActivePromptDirective('tbc_opinion');
+        $finalPrompt = $adminDirective !== ''
+            ? $adminDirective . "\n\nDATA & PERTANYAAN PASIEN:\n" . $validated['prompt']
+            : $validated['prompt'];
+
+        $geminiText = $this->callGemini($finalPrompt);
         if ($geminiText !== null) {
             return response()->json([
                 'provider' => 'gemini',
@@ -346,7 +353,7 @@ class TbcController extends Controller
             ]);
         }
 
-        $mgRes = $medGemma->runClinicalAgent($validated['prompt'], null, 'image/jpeg', 'Analisis Klinis TBC');
+        $mgRes = $medGemma->runClinicalAgent($finalPrompt, null, 'image/jpeg', 'Analisis Klinis TBC');
         if (($mgRes['ok'] ?? false) && !empty($mgRes['answer'])) {
             return response()->json([
                 'provider' => ($mgRes['provider'] ?? 'ollama') . ':' . ($mgRes['model'] ?? 'medgemma2'),
@@ -369,8 +376,13 @@ class TbcController extends Controller
             'ai_clinical_analysis' => 'nullable|string|max:5000',
         ]);
 
+        $adminDirective = AiPromptSettingController::getActivePromptDirective('tbc_opinion');
+        $finalPrompt = $adminDirective !== ''
+            ? $adminDirective . "\n\nDATA & PERTANYAAN PASIEN:\n" . $validated['prompt']
+            : $validated['prompt'];
+
         $res = $medGemma->runClinicalAgent(
-            $validated['prompt'],
+            $finalPrompt,
             $validated['image_base64'] ?? null,
             $validated['image_mime'] ?? 'image/jpeg',
             'Cek Mandiri Masyarakat'

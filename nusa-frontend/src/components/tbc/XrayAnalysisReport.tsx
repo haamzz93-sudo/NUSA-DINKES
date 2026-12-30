@@ -68,12 +68,12 @@ export function XrayHeatmapOverlay({
   if (xrayDetail?.gradcam_overlay_base64) {
     const topLabel =
       xrayDetail.heatmap_zones?.[0]?.label ||
-      `Grad-CAM CNN: ${xrayDetail.cnn_target_pathology || "Infiltrat"}`;
+      `Area Fokus Paru: ${xrayDetail.cnn_target_pathology || "Infiltrat"}`;
     return (
       <div className="absolute inset-0 pointer-events-none">
         <img
           src={`data:image/png;base64,${xrayDetail.gradcam_overlay_base64}`}
-          alt="Grad-CAM CNN Overlay"
+          alt="Peta Fokus Area Paru"
           className="w-full h-full object-fill rounded opacity-80"
         />
         <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-slate-950/90 text-white text-[9px] font-bold border border-white/20 shadow max-w-[68%] truncate">
@@ -209,7 +209,7 @@ export function XrayStructuredReport({
             <div className="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-1">
               <div className="flex items-center justify-between text-[10px]">
                 <span className="font-bold text-[#171717] dark:text-[#e7e9eb]">
-                  Grad-CAM Piksel CNN ({xrayDetail.cnn_model || "DenseNet121"})
+                  {plainLanguage ? "Ringkasan Area Fokus Paru" : `Grad-CAM Piksel CNN (${xrayDetail.cnn_model || "DenseNet121"})`}
                 </span>
                 {typeof xrayDetail.cnn_tb_score === "number" && (
                   <span className="font-mono font-bold text-[#171717] dark:text-[#e7e9eb]">
@@ -525,7 +525,7 @@ export function TbcWorkflowDisclaimer() {
         <div className="p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-[#e7e9eb] dark:border-slate-800">
           <p className="font-bold text-slate-900 dark:text-white">2. Pembacaan 7 Parameter Paru</p>
           <p className="mt-0.5 leading-relaxed">
-            AI Gemini Vision &amp; MedGemma 2 membaca bercak (infiltrat), rongga (kavitas), dan gejala klinis, lalu menandai area fokus dengan Heatmap Grad-CAM.
+            Sistem memeriksa bercak (infiltrat), rongga (kavitas), dan gejala klinis secara terstruktur, lalu menandai area fokus pada foto rontgen paru.
           </p>
         </div>
         <div className="p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-[#e7e9eb] dark:border-slate-800">

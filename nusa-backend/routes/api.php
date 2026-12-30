@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AdminController;
+use App\Http\Controllers\Api\V1\AiPromptSettingController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\GisController;
 use App\Http\Controllers\Api\V1\ImportAsikController;
@@ -42,6 +43,12 @@ Route::prefix('v1')->group(function () {
         Route::post('/admin/landing-settings', [LandingCmsController::class, 'update']);
         Route::post('/admin/landing-upload', [LandingCmsController::class, 'uploadMedia']);
         Route::post('/admin/landing-reset-media', [LandingCmsController::class, 'resetMedia']);
+
+        Route::get('/ai-prompts', [AiPromptSettingController::class, 'index']);
+        Route::post('/ai-prompts', [AiPromptSettingController::class, 'store']);
+        Route::put('/ai-prompts/{id}', [AiPromptSettingController::class, 'update']);
+        Route::post('/ai-prompts/{id}/activate', [AiPromptSettingController::class, 'activate']);
+        Route::delete('/ai-prompts/{id}', [AiPromptSettingController::class, 'destroy']);
 
         Route::post('/patients/scan-match', [PatientController::class, 'scanMatch']);
         Route::post('/patients/save-screening', [PatientController::class, 'saveScreening']);

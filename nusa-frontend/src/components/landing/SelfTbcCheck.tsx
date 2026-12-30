@@ -49,33 +49,6 @@ const KECAMATAN_MADIUN = [
   "Wungu",
 ];
 
-const CLINICAL_PROMPT_PRESETS = [
-  {
-    id: "awam",
-    label: "Panduan Pasien (Bahasa Mudah Dipahami)",
-    instruction:
-      "Jelaskan hasil foto rontgen dan gejala dengan bahasa sehari-hari yang tenang, jelas, dan mudah dipahami pasien. Tekankan bahwa TBC dapat sembuh tuntas bila ditangani sejak dini dan berikan langkah praktis menuju Puskesmas terdekat.",
-  },
-  {
-    id: "kemenkes_tcm",
-    label: "Fokus Pedoman TBC Kemenkes & Konfirmasi TCM",
-    instruction:
-      "Arahkan ringkasan sesuai alur penegakan diagnosis TBC Kemenkes RI: korelasi foto toraks dengan gejala, indikasi pemeriksaan dahak TCM (GeneXpert), evaluasi kontak erat serumah, serta rujukan poli DOTS bila positif.",
-  },
-  {
-    id: "risiko_kontak",
-    label: "Fokus Gejala & Pencegahan Penularan Rumah Tangga",
-    instruction:
-      "Fokuskan rekomendasi pada evaluasi tingkat risiko gejala (batuk kronis, demam/keringat malam, berat badan turun), etika batuk, ventilasi rumah, pemakaian masker, serta anjuran skrining anggota keluarga serumah.",
-  },
-  {
-    id: "rujukan_dokter",
-    label: "Ringkasan Persiapan Konsultasi Dokter Paru",
-    instruction:
-      "Susun poin ringkas yang perlu dibawa dan ditanyakan pasien saat berkonsultasi ke Dokter atau Puskesmas: temuan area paru yang perlu dikonfirmasi, riwayat gejala, obat yang sedang diminum, dan rencana tes lanjutan.",
-  },
-];
-
 export function SelfTbcCheck() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -93,9 +66,6 @@ export function SelfTbcCheck() {
   const [analyzePct, setAnalyzePct] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
   const [showMethodology, setShowMethodology] = useState(false);
-  const [showPromptMenu, setShowPromptMenu] = useState(false);
-  const [promptPreset, setPromptPreset] = useState("awam");
-  const [customClinicalPrompt, setCustomClinicalPrompt] = useState("");
 
   useEffect(() => {
     if (!isAnalyzing) {
@@ -346,14 +316,7 @@ export function SelfTbcCheck() {
         .filter(Boolean)
         .join(", ") || "Tidak ada gejala khas";
 
-    const activePreset =
-      CLINICAL_PROMPT_PRESETS.find((p) => p.id === promptPreset) || CLINICAL_PROMPT_PRESETS[0];
-    const extraInstruction = customClinicalPrompt.trim();
-    const medicalGuidance = extraInstruction
-      ? `${activePreset.instruction} Fokus tambahan dari pengguna/nakes: ${extraInstruction}`
-      : activePreset.instruction;
-
-    const prompt = `Pasien Cek Mandiri TBC: ${record.patient_name} (Kec. ${record.kecamatan}). Hasil Foto Toraks: ${record.toraks_result} (Keyakinan ${record.ai_confidence}%). Kesimpulan Radiologi: ${record.xray_detail_json?.kesimpulan_klinis || "-"}. Gejala Klinis: ${gejalaList}. PANDUAN ARAHAN MEDIS: ${medicalGuidance} Jawab dalam Bahasa Indonesia yang terarah secara medis, mudah dipahami, maksimal 5 poin singkat tanpa simbol LaTeX, dan ingatkan konfirmasi dahak TCM (GeneXpert) serta Dokter Spesialis Paru.`;
+    const prompt = `Pasien Cek Mandiri TBC: ${record.patient_name} (Kec. ${record.kecamatan}). Hasil Foto Toraks: ${record.toraks_result} (Keyakinan ${record.ai_confidence}%). Kesimpulan Radiologi: ${record.xray_detail_json?.kesimpulan_klinis || "-"}. Gejala Klinis: ${gejalaList}. Jawab dalam Bahasa Indonesia yang tenang, jelas, mudah dipahami pasien, maksimal 4 poin singkat tanpa simbol LaTeX, serta ingatkan konfirmasi dahak TCM (GeneXpert) dan Dokter Spesialis Paru.`;
 
     if (engine === "medgemma") {
       const mgRes = await fetchApi<{
@@ -799,62 +762,6 @@ export function SelfTbcCheck() {
             </div>
           )}
 
-          {/* Menu Prompting Panduan Medis (RAG TBC) */}
-          <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white/75 dark:bg-zinc-900/60 overflow-hidden">
-            <button
-              type="button"
-              onClick={() => setShowPromptMenu((v) => !v)}
-              className="w-full px-3.5 py-2.5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-zinc-800/60 transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <Bot className="w-4 h-4 text-[#e03153] shrink-0" />
-                <div className="min-w-0">
-                  <p className="font-bold text-[#171717] dark:text-white text-[11px]">
-                    Panduan Pertanyaan &amp; Fokus Medis (Prompting)
-                  </p>
-                  <p className="text-[10px] text-slate-500 dark:text-zinc-400 truncate">
-                    Fokus aktif: {CLINICAL_PROMPT_PRESETS.find((p) => p.id === promptPreset)?.label}
-                  </p>
-                </div>
-              </div>
-              <ChevronDown
-                className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${
-                  showPromptMenu ? "rotate-180" : ""
-                }`}
-              />
-            </button>
-            {showPromptMenu && (
-              <div className="px-3.5 pb-3.5 pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
-                <div>
-                  <label className="block text-[10px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Pilih Arah Jawaban Medis
-                  </label>
-                  <CustomSelect
-                    value={promptPreset}
-                    onChange={(val) => setPromptPreset(val)}
-                    options={CLINICAL_PROMPT_PRESETS.map((p) => ({ value: p.id, label: p.label }))}
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Catatan / Pertanyaan Medis Khusus (Opsional)
-                  </label>
-                  <textarea
-                    rows={2}
-                    maxLength={400}
-                    placeholder="Contoh: Riwayat kontak serumah dengan pasien TBC, atau fokus penjelasan efek gejala pada lansia..."
-                    value={customClinicalPrompt}
-                    onChange={(e) => setCustomClinicalPrompt(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-[11px] resize-none focus:outline-none focus:ring-2 focus:ring-[#e03153]"
-                  />
-                  <p className="text-[10px] text-slate-500 dark:text-zinc-400 mt-1">
-                    Instruksi ini membantu mengarahkan ringkasan hasil pemeriksaan TBC agar lebih sesuai kebutuhan medis.
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
-
           <AiQuotaStrip aiUsage={aiUsage} cooldownSec={cooldownSec} />
 
           <button
@@ -933,14 +840,6 @@ export function SelfTbcCheck() {
                       <span>Ringkasan &amp; Panduan Medis Terarah</span>
                     </span>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <button
-                        type="button"
-                        disabled={aiLoading}
-                        onClick={() => runClinicalAi(result, "gemini")}
-                        className="px-2.5 py-1 rounded-lg bg-[#171717] hover:bg-[#2a2c30] text-white text-[10px] font-bold disabled:opacity-50 transition-colors cursor-pointer"
-                      >
-                        {aiLoading ? "Memproses..." : "Terapkan Fokus Medis"}
-                      </button>
                       <button
                         type="button"
                         disabled={aiLoading}

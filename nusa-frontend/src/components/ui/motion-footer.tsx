@@ -193,7 +193,7 @@ const MarqueeItem = () => (
   <div className="flex items-center space-x-10 px-6">
     <span>Skrining TBC Mandiri</span> <span className="text-[#e03153]">✦</span>
     <span>Cek Kesehatan Gratis (CKG)</span> <span className="text-[#7a868c]">✦</span>
-    <span>Hybrid CNN DenseNet121 × MedGemma 2</span> <span className="text-[#e03153]">✦</span>
+    <span>Skrining Awal Foto Rontgen Paru</span> <span className="text-[#e03153]">✦</span>
     <span>Verifikasi Dokter Paru (Sp.P)</span> <span className="text-[#7a868c]">✦</span>
     <span>Peta GIS Kab. Madiun</span> <span className="text-[#e03153]">✦</span>
   </div>
@@ -323,7 +323,7 @@ export function CinematicFooter() {
                   </div>
                 </div>
                 <p className="text-xs text-[#4a5258] dark:text-zinc-400 leading-relaxed">
-                  Platform surveilans TBC berbasis Hybrid CNN DenseNet121 × MedGemma 2 dan layanan CKG terintegrasi SATUSEHAT Kemenkes RI.
+                  Platform surveilans TBC berbasis skrining awal foto rontgen paru dan layanan CKG terintegrasi SATUSEHAT Kemenkes RI.
                 </p>
               </div>
 

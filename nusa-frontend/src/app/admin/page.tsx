@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { AuthGuard } from "@/components/AuthGuard";
 import { LandingCmsManager } from "@/components/admin/LandingCmsManager";
+import { AiPromptSettingsManager } from "@/components/admin/AiPromptSettingsManager";
 import { CustomSelect } from "@/components/CustomSelect";
 import { fetchApi, fetchApiWithStatus } from "@/lib/api";
 import { notifyIsland } from "@/lib/island";
@@ -999,6 +1000,8 @@ export default function AdminPanelPage() {
             </table>
           </div>
         </div>
+
+        <AiPromptSettingsManager />
 
         <LandingCmsManager />
       </div>
