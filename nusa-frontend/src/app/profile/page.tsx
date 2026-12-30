@@ -253,7 +253,7 @@ export default function ProfilePage() {
                     type="text"
                     value={faskes}
                     onChange={(e) => setFaskes(e.target.value)}
-                    placeholder="Puskesmas Jiwan"
+                    placeholder="Puskesmas"
                     className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-[#b8bcb3]/80 dark:border-zinc-700 text-[#171717] dark:text-white focus:outline-none focus:border-[#e03153]"
                   />
                 </div>

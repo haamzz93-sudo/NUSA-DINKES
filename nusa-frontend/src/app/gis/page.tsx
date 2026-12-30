@@ -14,13 +14,13 @@ export default function GisPage() {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#e03153] mb-1">
-              Sistem Informasi Geografis • Kab. Madiun (15 Kecamatan)
+              Sistem Informasi Geografis • Nasional (15 Kecamatan)
             </p>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
               Peta Sebaran Epidemiologi &amp; Faktor Risiko Penyakit
             </h1>
             <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
-              Visualisasi spasial tingkat Kecamatan (Kab. Madiun) &amp; Desa (Puskesmas Jiwan) untuk CKG Diabetes, Hipertensi, dan TBC Paru.
+              Visualisasi spasial tingkat Kecamatan (Nasional) &amp; Desa (Puskesmas) untuk CKG Diabetes, Hipertensi, dan TBC Paru.
             </p>
           </div>
 
@@ -41,7 +41,7 @@ export default function GisPage() {
             </button>
             <div className="flex items-center gap-2 text-xs font-mono bg-[#e7e9eb]/60 dark:bg-zinc-900 px-3 py-2 rounded-full text-[#171717] dark:text-zinc-200 border border-[#b8bcb3]/70 dark:border-zinc-700">
               <Database className="w-3.5 h-3.5 text-[#e03153]" />
-              <span>Faskes Induk: Puskesmas Jiwan</span>
+              <span>Faskes Induk: Puskesmas</span>
             </div>
           </div>
         </div>

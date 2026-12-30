@@ -211,7 +211,7 @@ export default function TatalaksanaPage() {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#e03153] mb-1">
-              Database Real • ASIK Puskesmas Jiwan
+              Database Real • ASIK Puskesmas
             </p>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
               Data Tatalaksana Individu &amp; Agregat Excel CKG
@@ -825,7 +825,7 @@ export default function TatalaksanaPage() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-[11px] leading-relaxed">
                 <p>
                   <strong>1. Sumber Data Resmi:</strong> Seluruh angka dihitung langsung dari rekapitulasi Excel{" "}
-                  <strong>SehatIndonesiaku (ASIK) Kemenkes RI</strong> di server Puskesmas Jiwan dan diverifikasi kode
+                  <strong>SehatIndonesiaku (ASIK) Kemenkes RI</strong> di server Puskesmas dan diverifikasi kode
                   anti-duplikasi <code>SHA-256</code>.
                 </p>
                 <p>

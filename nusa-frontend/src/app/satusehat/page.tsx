@@ -96,7 +96,7 @@ interface SatuSehatStatusResponse {
 
 const INITIAL_STATUS: SatuSehatStatusResponse = {
   connection: {
-    faskes: "Puskesmas Jiwan",
+    faskes: "Puskesmas",
     ihs_org_id: "1000122846",
     configured: false,
     mode: "UNCONFIGURED",
@@ -343,7 +343,7 @@ export default function SatuSehatPage() {
             Jembatan Sinkronisasi SATUSEHAT Kemenkes
           </h1>
           <p className="text-xs text-[#7a868c] dark:text-zinc-400 mt-1">
-            Pemantauan pertukaran data dua arah (GET riwayat &amp; PUSH hasil skrining) agar petugas Puskesmas Jiwan tidak input dobel.
+            Pemantauan pertukaran data dua arah (GET riwayat &amp; PUSH hasil skrining) agar petugas Puskesmas tidak input dobel.
           </p>
         </div>
 
@@ -450,7 +450,7 @@ export default function SatuSehatPage() {
         <div className="space-y-1">
           <h2 className="text-sm font-bold text-[#171717] dark:text-white flex items-center gap-2">
             <FolderSync className="w-4 h-4 text-[#e03153]" />
-            <span>Akses Sumber Data Puskesmas Jiwan (SehatIndonesiaku &amp; Google Drive)</span>
+            <span>Akses Sumber Data Puskesmas (SehatIndonesiaku &amp; Google Drive)</span>
           </h2>
           <p className="text-xs text-[#7a868c] dark:text-zinc-400">
             Unduh laporan CKG ke <code>Downloads</code> atau unggah ke folder <code>ASIK_NUSA_JIWAN</code>, lalu klik <strong>Jalankan Agent Sync</strong>.

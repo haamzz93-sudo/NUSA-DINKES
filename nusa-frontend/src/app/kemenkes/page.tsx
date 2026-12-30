@@ -45,7 +45,7 @@ export default function KemenkesPanelPage() {
             Monitoring Nasional Program CKG, TBC &amp; Interoperabilitas SATUSEHAT
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Wilayah Binaan: Kabupaten Madiun (Puskesmas Jiwan • IHS: 1000122846)
+            Wilayah Binaan: Indonesia (Puskesmas • IHS: 1000122846)
           </p>
         </div>
 
@@ -57,7 +57,7 @@ export default function KemenkesPanelPage() {
               <Activity className="w-5 h-5 text-white/90" />
             </div>
             <p className="text-3xl font-bold font-mono">449.035</p>
-            <p className="text-[11px] text-[#e7e9eb]">26 Puskesmas Kab. Madiun</p>
+            <p className="text-[11px] text-[#e7e9eb]">26 Puskesmas Nasional</p>
           </div>
 
           <div className="p-5 rounded-2xl bg-amber-500 text-white shadow-md space-y-1">
@@ -120,7 +120,7 @@ export default function KemenkesPanelPage() {
             <div className="p-3 rounded-xl bg-[#e7e9eb]/60 dark:bg-zinc-900/40 border border-[#b8bcb3] dark:border-zinc-700 text-[11px] flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 text-[#e03153] shrink-0 mt-0.5" />
               <span className="text-slate-700 dark:text-slate-300">
-                Data dipantau langsung oleh Verifikator Kemenkes RI untuk menurunkan kesenjangan tatalaksana (<em>care gap</em>) di Kabupaten Madiun.
+                Data dipantau langsung oleh Verifikator Kemenkes RI untuk menurunkan kesenjangan tatalaksana (<em>care gap</em>) di Indonesia.
               </span>
             </div>
           </div>

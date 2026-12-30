@@ -159,7 +159,7 @@ export default function PublicLandingPage() {
             </span>
             <h2 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2 mt-0.5">
               <MapPin className="w-5 h-5 text-[#e03153] dark:text-[#e03153]" />
-              Peta Sebaran Program Kesehatan Kabupaten Madiun
+              Peta Sebaran Program Kesehatan Indonesia
             </h2>
           </div>
 

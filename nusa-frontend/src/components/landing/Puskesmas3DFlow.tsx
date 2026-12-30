@@ -242,7 +242,7 @@ export function Puskesmas3DFlow({ steps }: { steps?: AlurStepItem[] }) {
         ctx.font = "bold 11px sans-serif";
         ctx.fillText("FHIR SYNCED", 404, 25);
 
-        // Left Panel: Peta GIS Kab. Madiun
+        // Left Panel: Peta GIS Kesehatan
         ctx.fillStyle = "#ffffff";
         ctx.beginPath();
         ctx.roundRect(14, 54, 240, 220, 12);
@@ -253,7 +253,7 @@ export function Puskesmas3DFlow({ steps }: { steps?: AlurStepItem[] }) {
 
         ctx.fillStyle = "#171717";
         ctx.font = "bold 12px sans-serif";
-        ctx.fillText("Peta GIS Kab. Madiun (15 Kec.)", 26, 76);
+        ctx.fillText("Peta GIS Kesehatan Wilayah", 26, 76);
 
         // Stylized polygon map clusters
         const polys: Array<[number[][], string]> = [

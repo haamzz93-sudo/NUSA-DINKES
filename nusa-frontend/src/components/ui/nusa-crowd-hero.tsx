@@ -192,7 +192,7 @@ const NUSA_SIGNALS: PatientSignal[] = [
     line: "Indikasi bercak apeks paru terdeteksi —",
     rtag: "Terverifikasi",
     rc: "route",
-    reply: "Masuk Poli DOTS & Peta GIS Kab. Madiun",
+    reply: "Masuk Poli DOTS & Peta GIS Kesehatan",
   },
   {
     tag: "e-KTP OCR",
@@ -874,7 +874,7 @@ export function NusaCrowdHero({
           </span>
         </h1>
         <p className="lead">
-          Layanan terpadu Dinas Kesehatan Kab. Madiun untuk{" "}
+          Layanan kesehatan terpadu untuk{" "}
           <strong>Cek Kesehatan Gratis (CKG)</strong>, skrining TBC mandiri &amp; pemeriksaan{" "}
           <strong>Foto Rontgen Paru</strong>, hingga pemetaan Peta GIS.
         </p>

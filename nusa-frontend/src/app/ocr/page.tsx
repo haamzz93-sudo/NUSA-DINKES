@@ -456,7 +456,7 @@ export default function OcrScannerPage() {
           : "Laki-laki",
       desa: village,
       rtRw: "001 / 001",
-      alamat: `Desa ${village}, Kec. Jiwan, Kab. Madiun`,
+      alamat: `Desa ${village}, Kec. Jiwan, Nasional`,
       queueId: item.id,
       asikMatch: {
         status: true,
@@ -544,7 +544,7 @@ export default function OcrScannerPage() {
         jenisKelamin: "Laki-laki",
         desa: parsed.desa || "Jiwan",
         rtRw: "001 / 001",
-        alamat: `Desa ${parsed.desa || "Jiwan"}, Kec. Jiwan, Kab. Madiun`,
+        alamat: `Desa ${parsed.desa || "Jiwan"}, Kec. Jiwan, Nasional`,
         asikMatch: {
           status: false,
           layananTerakhir: "-",
@@ -612,7 +612,7 @@ export default function OcrScannerPage() {
             jenisKelamin: "Laki-laki",
             desa: parsed.desa || "Jiwan",
             rtRw: "001 / 001",
-            alamat: `Desa ${parsed.desa || "Jiwan"}, Kec. Jiwan, Kab. Madiun`,
+            alamat: `Desa ${parsed.desa || "Jiwan"}, Kec. Jiwan, Nasional`,
             asikMatch: {
               status: false,
               layananTerakhir: "-",
@@ -914,10 +914,10 @@ export default function OcrScannerPage() {
               {/* Real ASIK Patients with Prior History */}
               <div className="space-y-2.5 pt-1">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-[#7a868c]">
-                  Sampel Pasien Terdaftar (Puskesmas Jiwan)
+                  Sampel Pasien Terdaftar (Puskesmas)
                 </p>
                 {loadingRealPatients ? (
-                  <p className="text-xs text-[#7a868c] py-2">Memuat daftar pasien Puskesmas Jiwan...</p>
+                  <p className="text-xs text-[#7a868c] py-2">Memuat daftar pasien Puskesmas...</p>
                 ) : realPatients.length > 0 ? (
                   <div className="grid grid-cols-1 gap-2 max-h-60 overflow-y-auto pr-1">
                     {realPatients.map((item) => {
@@ -1591,7 +1591,7 @@ export default function OcrScannerPage() {
                     </li>
                     <li>
                       <strong>Akurasi Pencocokan Pasien:</strong> Dievaluasi dengan <em>Precision</em>,{" "}
-                      <em>Recall</em>, dan <em>F1-Score</em> pada dataset pasien ASIK Puskesmas Jiwan.
+                      <em>Recall</em>, dan <em>F1-Score</em> pada dataset pasien ASIK Puskesmas.
                     </li>
                     <li>
                       <strong>Efisiensi &amp; Validitas Klinis:</strong> Perbandingan waktu registrasi manual vs OCR

@@ -531,7 +531,7 @@ export function TbcWorkflowDisclaimer() {
         <div className="p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-[#e7e9eb] dark:border-slate-800">
           <p className="font-bold text-slate-900 dark:text-white">3. Verifikasi Dokter &amp; Peta GIS</p>
           <p className="mt-0.5 leading-relaxed">
-            Hasil scan masuk ke antrean Dokter Spesialis Paru RS untuk diverifikasi (<em>Sesuai / Belum Sesuai</em>) sebelum dipetakan ke Peta Sebaran TBC Kab. Madiun.
+            Hasil scan masuk ke antrean Dokter Spesialis Paru RS untuk diverifikasi (<em>Sesuai / Belum Sesuai</em>) sebelum dipetakan ke Peta Sebaran TBC.
           </p>
         </div>
       </div>

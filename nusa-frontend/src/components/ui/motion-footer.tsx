@@ -195,7 +195,7 @@ const MarqueeItem = () => (
     <span>Cek Kesehatan Gratis (CKG)</span> <span className="text-[#7a868c]">✦</span>
     <span>Skrining Awal Foto Rontgen Paru</span> <span className="text-[#e03153]">✦</span>
     <span>Verifikasi Dokter Paru (Sp.P)</span> <span className="text-[#7a868c]">✦</span>
-    <span>Peta GIS Kab. Madiun</span> <span className="text-[#e03153]">✦</span>
+    <span>Peta GIS Kesehatan</span> <span className="text-[#e03153]">✦</span>
   </div>
 );
 
@@ -287,7 +287,7 @@ export function CinematicFooter() {
             Mulai Cek TBC &amp; Hadir Cek CKG.
           </h2>
           <p className="text-xs sm:text-sm text-[#4a5258] dark:text-zinc-400 text-center max-w-2xl mb-6">
-            Skrining TBC mandiri berbantuan AI serta Cek Kesehatan Gratis (CKG) di seluruh Puskesmas &amp; Mobil Rontgen Kabupaten Madiun.
+            Skrining TBC mandiri serta Cek Kesehatan Gratis (CKG) di seluruh Puskesmas &amp; Mobil Rontgen terintegrasi.
           </p>
 
           <div ref={linksRef} className="flex flex-col items-center gap-8 w-full">
@@ -319,7 +319,7 @@ export function CinematicFooter() {
                   <img src="/nusa-logo-light.png" alt="Logo NUSA Sehati" className="w-7 h-7 object-contain hidden dark:block" />
                   <div>
                     <p className="font-bold text-sm text-[#171717] dark:text-white leading-none">NUSA Sehati</p>
-                    <p className="text-[11px] text-[#7a868c] dark:text-zinc-400 mt-0.5">Dinas Kesehatan Kab. Madiun</p>
+                    <p className="text-[11px] text-[#7a868c] dark:text-zinc-400 mt-0.5">Platform Kesehatan Terpadu</p>
                   </div>
                 </div>
                 <p className="text-xs text-[#4a5258] dark:text-zinc-400 leading-relaxed">
@@ -366,11 +366,11 @@ export function CinematicFooter() {
                 <ul className="space-y-1.5 text-xs text-[#4a5258] dark:text-zinc-400">
                   <li>
                     <a
-                      href="mailto:dinkes@madiunkab.go.id"
+                      href="mailto:halo@nusasehati.id"
                       className="hover:text-[#e03153] transition-colors inline-flex items-center gap-1.5"
                     >
                       <Mail className="w-3.5 h-3.5 text-[#e03153] shrink-0" />
-                      <span>dinkes@madiunkab.go.id</span>
+                      <span>halo@nusasehati.id</span>
                     </a>
                   </li>
                   <li>
@@ -401,7 +401,7 @@ export function CinematicFooter() {
                 <div className="space-y-1.5 text-xs text-[#4a5258] dark:text-zinc-400">
                   <p className="inline-flex items-start gap-1.5">
                     <MapPin className="w-3.5 h-3.5 text-[#e03153] shrink-0 mt-0.5" />
-                    <span>Jl. Raya Madiun–Solo KM 4, Jiwan, Kabupaten Madiun, Jawa Timur</span>
+                    <span>Terintegrasi Puskesmas &amp; Dinas Kesehatan Seluruh Indonesia</span>
                   </p>
                   <p className="inline-flex items-start gap-1.5">
                     <Clock className="w-3.5 h-3.5 text-[#7a868c] shrink-0 mt-0.5" />
@@ -416,7 +416,7 @@ export function CinematicFooter() {
         {/* Bottom Credits */}
         <div className="relative z-20 w-full pt-4 px-6 md:px-12 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="text-[#4a5258] dark:text-zinc-400 text-[11px] font-semibold tracking-wider uppercase order-2 md:order-1">
-            © 2026 NUSA Sehati • Dinas Kesehatan Kab. Madiun
+            © 2026 NUSA Sehati • Platform Kesehatan Terpadu
           </div>
 
           <div className="footer-glass-pill px-5 py-2 rounded-full flex items-center gap-2 order-1 md:order-2 cursor-default">

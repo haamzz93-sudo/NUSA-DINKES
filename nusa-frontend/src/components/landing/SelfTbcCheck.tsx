@@ -170,7 +170,7 @@ export function SelfTbcCheck() {
 <body>
   <div class="header">
     <div>
-      <div class="brand">NUSA SEHATI • Dinas Kesehatan Kab. Madiun</div>
+      <div class="brand">NUSA SEHATI • Platform Kesehatan Terpadu</div>
       <div class="sub">Laporan Hasil Cek Mandiri Skrining TBC &amp; Foto Toraks (Hybrid AI)</div>
     </div>
     <div class="sub">Dicetak: ${printedAt}</div>
@@ -181,7 +181,7 @@ export function SelfTbcCheck() {
     <div class="grid">
       <div><strong>Nama Lengkap:</strong> ${safeName}</div>
       <div><strong>NIK:</strong> ${safeNik}</div>
-      <div><strong>Domisili:</strong> Kec. ${safeKec}, Kab. Madiun</div>
+      <div><strong>Domisili:</strong> Kec. ${safeKec}</div>
       <div><strong>Gejala:</strong> ${[batuk ? "Batuk ≥ 2 minggu" : "", demam ? "Demam/keringat malam" : "", bbTurun ? "BB turun" : ""].filter(Boolean).join(", ") || "Tidak ada gejala utama"}</div>
     </div>
   </div>
@@ -222,9 +222,9 @@ export function SelfTbcCheck() {
   <div class="alert">
     <strong>Tindak Lanjut Segera — Hubungi Tenaga Kesehatan &amp; Puskesmas Terdekat:</strong>
     <ul>
-      <li>Bawa hasil cetak PDF ini beserta e-KTP ke <strong>Puskesmas Kec. ${result.kecamatan}</strong> atau <strong>Puskesmas Jiwan Kab. Madiun</strong> untuk pemeriksaan dahak <strong>TCM (GeneXpert)</strong> gratis.</li>
+      <li>Bawa hasil cetak PDF ini beserta e-KTP ke <strong>Puskesmas Kec. ${result.kecamatan}</strong> atau <strong>Puskesmas terdekat</strong> untuk pemeriksaan dahak <strong>TCM (GeneXpert)</strong> gratis.</li>
       <li>Gunakan masker medis, jaga ventilasi ruangan, dan hindari kontak erat dengan anak/lansia sebelum konfirmasi dokter.</li>
-      <li>Layanan Darurat / Informasi Cepat: <strong>PSC 119 Kab. Madiun</strong> atau loket Poli Paru / DOTS Puskesmas setempat.</li>
+      <li>Layanan Darurat / Informasi Cepat: <strong>PSC 119</strong> atau loket Poli Paru / DOTS Puskesmas setempat.</li>
     </ul>
   </div>` : ""}
 
@@ -233,7 +233,7 @@ export function SelfTbcCheck() {
     <ul>
       <li>Hasil analisis AI ini merupakan <strong>alat bantu skrining awal</strong>, bukan diagnosis medis final.</li>
       <li>Kepastian diagnosis Tuberkulosis (TBC) dan pemberian Obat Anti Tuberkulosis (OAT) hanya ditetapkan oleh Dokter setelah pemeriksaan fisik dan tes dahak TCM (GeneXpert) di Puskesmas/RS.</li>
-      <li>Dokumen ini bersifat rahasia medis pribadi dan terhubung ke sistem surveilans Dinas Kesehatan Kab. Madiun.</li>
+      <li>Dokumen ini bersifat rahasia medis pribadi dan terhubung ke sistem surveilans layanan kesehatan terpadu.</li>
     </ul>
   </div>
   <script>window.onload = function() { setTimeout(function(){ window.print(); }, 250); };</script>
@@ -470,7 +470,7 @@ export function SelfTbcCheck() {
 <body>
   <div class="header">
     <div>
-      <div class="brand">NUSA SEHATI • Dinas Kesehatan Kab. Madiun</div>
+      <div class="brand">NUSA SEHATI • Platform Kesehatan Terpadu</div>
       <div class="sub">Laporan Hasil Cek Mandiri Skrining TBC &amp; Foto Toraks (Hybrid AI)</div>
     </div>
     <div class="sub">Dicetak: ${printedAt}</div>
@@ -481,7 +481,7 @@ export function SelfTbcCheck() {
     <div class="grid">
       <div><strong>Nama Lengkap:</strong> ${safeName}</div>
       <div><strong>NIK:</strong> ${safeNik}</div>
-      <div><strong>Domisili:</strong> Kec. ${safeKec}, Kab. Madiun</div>
+      <div><strong>Domisili:</strong> Kec. ${safeKec}</div>
       <div><strong>Gejala:</strong> ${[batuk ? "Batuk ≥ 2 minggu" : "", demam ? "Demam/keringat malam" : "", bbTurun ? "BB turun" : ""].filter(Boolean).join(", ") || "Tidak ada gejala utama"}</div>
     </div>
   </div>
@@ -522,9 +522,9 @@ export function SelfTbcCheck() {
   <div class="alert">
     <strong>Tindak Lanjut Segera — Hubungi Tenaga Kesehatan &amp; Puskesmas Terdekat:</strong>
     <ul>
-      <li>Bawa hasil cetak PDF ini beserta e-KTP ke <strong>Puskesmas Kec. ${result.kecamatan}</strong> atau <strong>Puskesmas Jiwan Kab. Madiun</strong> untuk pemeriksaan dahak <strong>TCM (GeneXpert)</strong> gratis.</li>
+      <li>Bawa hasil cetak PDF ini beserta e-KTP ke <strong>Puskesmas Kec. ${result.kecamatan}</strong> atau <strong>Puskesmas terdekat</strong> untuk pemeriksaan dahak <strong>TCM (GeneXpert)</strong> gratis.</li>
       <li>Gunakan masker medis, jaga ventilasi ruangan, dan hindari kontak erat dengan anak/lansia sebelum konfirmasi dokter.</li>
-      <li>Layanan Darurat / Informasi Cepat: <strong>PSC 119 Kab. Madiun</strong> atau loket Poli Paru / DOTS Puskesmas setempat.</li>
+      <li>Layanan Darurat / Informasi Cepat: <strong>PSC 119</strong> atau loket Poli Paru / DOTS Puskesmas setempat.</li>
     </ul>
   </div>` : ""}
 
@@ -533,7 +533,7 @@ export function SelfTbcCheck() {
     <ul>
       <li>Hasil analisis AI ini merupakan <strong>alat bantu skrining awal</strong>, bukan diagnosis medis final.</li>
       <li>Kepastian diagnosis Tuberkulosis (TBC) dan pemberian Obat Anti Tuberkulosis (OAT) hanya ditetapkan oleh Dokter setelah pemeriksaan fisik dan tes dahak TCM (GeneXpert) di Puskesmas/RS.</li>
-      <li>Dokumen ini bersifat rahasia medis pribadi dan terhubung ke sistem surveilans Dinas Kesehatan Kab. Madiun.</li>
+      <li>Dokumen ini bersifat rahasia medis pribadi dan terhubung ke sistem surveilans layanan kesehatan terpadu.</li>
     </ul>
   </div>
   <script>window.onload = function() { setTimeout(function(){ window.print(); }, 250); };</script>
@@ -872,7 +872,7 @@ export function SelfTbcCheck() {
                         </div>
                         <p className="text-[11px] text-[#4a5258] dark:text-zinc-300 leading-relaxed">
                           Bawa hasil PDF ini dan e-KTP ke <strong>Puskesmas Kec. {result.kecamatan}</strong> atau{" "}
-                          <strong>Puskesmas Jiwan Kab. Madiun</strong> untuk pemeriksaan dahak <strong>TCM (GeneXpert)</strong> gratis.
+                          <strong>Puskesmas terdekat</strong> untuk pemeriksaan dahak <strong>TCM (GeneXpert)</strong> gratis.
                         </p>
                         <div className="flex flex-wrap items-center gap-2 pt-0.5">
                           <a

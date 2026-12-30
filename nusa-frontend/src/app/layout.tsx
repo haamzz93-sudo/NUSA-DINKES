@@ -22,9 +22,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "NUSA Sehati - Dinas Kesehatan Kab. Madiun",
+  title: "NUSA Sehati — Platform Kesehatan Terpadu",
   description:
-    "Platform Kesehatan Terpadu Masyarakat & Tenaga Kesehatan Dinas Kesehatan Kab. Madiun terintegrasi SATUSEHAT",
+    "Platform Kesehatan Terpadu Masyarakat & Tenaga Kesehatan terintegrasi SATUSEHAT Kemenkes RI",
   icons: {
     icon: "/nusa-logo.jpg?v=2",
     shortcut: "/nusa-logo.jpg?v=2",

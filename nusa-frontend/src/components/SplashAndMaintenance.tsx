@@ -113,7 +113,7 @@ export function SplashAndMaintenance() {
                     NUSA Sehati
                   </span>
                   <span className="block text-xs font-semibold text-[#7a868c] dark:text-zinc-400">
-                    Dinas Kesehatan Kab. Madiun
+                    Platform Kesehatan Terpadu
                   </span>
                 </div>
               </div>
@@ -138,7 +138,7 @@ export function SplashAndMaintenance() {
               </svg>
 
               <p className="text-[11px] font-medium text-[#7a868c] dark:text-zinc-400 tracking-wide">
-                Skrining TBC Mandiri • CKG • Peta GIS Kab. Madiun
+                Skrining TBC Mandiri • CKG • Peta GIS Kesehatan
               </p>
               <span className="text-[10px] text-[#7a868c]/70 dark:text-zinc-500">
                 Ketuk di mana saja untuk melewati

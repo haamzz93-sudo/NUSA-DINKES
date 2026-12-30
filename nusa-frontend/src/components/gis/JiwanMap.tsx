@@ -12,7 +12,7 @@ const JiwanLeafletInner = dynamic(() => import("./JiwanLeafletInner"), {
   ssr: false,
   loading: () => (
     <div className="w-full h-full flex items-center justify-center bg-[#e7e9eb]/60 dark:bg-zinc-900/30 text-xs text-[#e03153] dark:text-green-300">
-      Memuat Peta Spasial Kab. Madiun...
+      Memuat Peta Spasial Wilayah...
     </div>
   ),
 });
@@ -92,7 +92,7 @@ export default function JiwanMap() {
   if (!mounted) {
     return (
       <div className="w-full h-[450px] sm:h-[560px] rounded-2xl bg-[#e7e9eb]/60 dark:bg-zinc-900/20 animate-pulse flex items-center justify-center text-[#e03153] dark:text-green-300 text-xs">
-        Memuat Peta GIS Kabupaten Madiun...
+        Memuat Peta GIS Kesehatan...
       </div>
     );
   }
@@ -115,7 +115,7 @@ export default function JiwanMap() {
                   : "text-slate-700 dark:text-slate-300 hover:bg-[#e7e9eb]/70 dark:hover:bg-sky-950/50"
               }`}
             >
-              Kab. Madiun (15 Kec.)
+              Cakupan Kecamatan (15)
             </button>
             <button
               onClick={() => handleSwitchScope("jiwan")}
@@ -204,7 +204,7 @@ export default function JiwanMap() {
         {/* Bottom-Left Legend */}
         <div className="absolute bottom-3 left-3 z-[1000] liquid-glass p-2.5 sm:p-3 rounded-2xl text-[10px] sm:text-[11px] shadow-lg">
           <p className="font-bold text-slate-800 dark:text-slate-200 mb-1">
-            Legenda ({mapScope === "madiun" ? "Poligon Kab. Madiun" : "Titik Klaster 14 Desa"})
+            Legenda ({mapScope === "madiun" ? "Poligon Kecamatan" : "Titik Klaster Desa"})
           </p>
           <div className="flex items-center gap-2 mb-0.5">
             <div className="w-2.5 h-2.5 rounded-full bg-rose-600" />
@@ -279,7 +279,7 @@ function RegionDetailCard({
       <div className="flex items-start justify-between border-b border-slate-200/70 dark:border-slate-700/70 pb-2 mb-3">
         <div>
           <span className="text-[10px] uppercase font-bold text-[#e03153] dark:text-[#e03153] tracking-wider">
-            {mapScope === "madiun" ? "Kecamatan Kab. Madiun" : "Desa Puskesmas Jiwan"}
+            {mapScope === "madiun" ? "Wilayah Kecamatan" : "Wilayah Desa"}
           </span>
           <h3 className="font-bold text-base text-slate-900 dark:text-white flex items-center gap-1.5">
             <MapPin className="w-4 h-4 text-green-600 dark:text-[#e03153]" />

@@ -37,7 +37,7 @@ export function HeroSlider({ cms, isLoggedIn }: HeroSliderProps) {
       title: "Skrining Foto Toraks &",
       highlight: "Pelacakan Kontak TB",
       description:
-        "Unggah foto rontgen toraks untuk pembacaan awal kondisi paru & penanda area fokus, langsung terhubung ke antrean Puskesmas Jiwan.",
+        "Unggah foto rontgen toraks untuk pembacaan awal kondisi paru & penanda area fokus, langsung terhubung ke antrean Puskesmas terdekat.",
       ctaLabel: "Cek Mandiri TBC Sekarang",
       ctaHref: "#cek-tbc",
       ctaIcon: ShieldCheck,
@@ -48,11 +48,11 @@ export function HeroSlider({ cms, isLoggedIn }: HeroSliderProps) {
     },
     {
       id: "ocr-triage",
-      badge: "Layanan Cepat Puskesmas Jiwan • Tanpa Antre Panjang",
+      badge: "Layanan Cepat Puskesmas • Tanpa Antre Panjang",
       title: "Pendaftaran e-KTP 2 Detik &",
       highlight: "Asisten Triase Kesehatan",
       description:
-        "Cukup bawa e-KTP asli saat datang ke Puskesmas Jiwan atau Posyandu. Riwayat skrining otomatis terbaca dan terhubung langsung ke SATUSEHAT Kemenkes.",
+        "Cukup bawa e-KTP asli saat datang ke Puskesmas atau Posyandu. Riwayat skrining otomatis terbaca dan terhubung langsung ke SATUSEHAT Kemenkes.",
       ctaLabel: "Lihat Alur Layanan",
       ctaHref: "#alur",
       ctaIcon: IdCard,

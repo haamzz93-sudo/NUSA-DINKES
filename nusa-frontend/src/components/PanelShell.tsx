@@ -59,7 +59,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
     { href: "/ocr", label: "Pendaftaran KTP (OCR)", icon: Scan, roles: ["admin", "nakes"] },
     { href: "/tbc", label: "TBC Scan Toraks", icon: Stethoscope, roles: ["admin", "nakes", "kemenkes", "dokter_paru"] },
     { href: "/medgemma", label: "MedGemma & Prompt TBC", icon: Bot, roles: ["admin", "nakes", "kemenkes", "dokter_paru"] },
-    { href: "/gis", label: "Peta GIS Kab. Madiun", icon: MapPin, roles: ["admin", "nakes", "kemenkes", "dokter_paru"] },
+    { href: "/gis", label: "Peta GIS Kesehatan", icon: MapPin, roles: ["admin", "nakes", "kemenkes", "dokter_paru"] },
     { href: "/tatalaksana", label: "Data Tatalaksana & Agregat", icon: FileText, roles: ["admin", "nakes", "kemenkes"] },
     { href: "/satusehat", label: "SATUSEHAT FHIR", icon: Database, roles: ["admin", "nakes", "kemenkes"] },
     { href: "/profile", label: "Profil & Ganti Sandi", icon: ShieldCheck, roles: ["admin", "nakes", "kemenkes", "dokter_paru"] },
@@ -101,7 +101,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
         <footer className="relative z-10 border-t border-[#e7e9eb] dark:border-zinc-800 px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#7a868c] dark:text-zinc-400 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-md">
-          <span>Copyright © 2026 NUSA Sehati • Dinas Kesehatan Kab. Madiun &amp; Kemenkes RI</span>
+          <span>Copyright © 2026 NUSA Sehati • Platform Kesehatan Terpadu &amp; Kemenkes RI</span>
           <span className="font-mono">Version 2.0 • IHS: 1000122846</span>
         </footer>
       </div>
@@ -281,7 +281,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
         </main>
 
         <footer className="border-t border-slate-200 dark:border-slate-800 px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 bg-white/70 dark:bg-slate-900/50">
-          <span>Copyright © 2026 NUSA Sehati • Dinas Kesehatan Kab. Madiun &amp; Kemenkes RI</span>
+          <span>Copyright © 2026 NUSA Sehati • Platform Kesehatan Terpadu &amp; Kemenkes RI</span>
           <span className="font-mono">Version 2.0 • IHS: 1000122846</span>
         </footer>
       </div>

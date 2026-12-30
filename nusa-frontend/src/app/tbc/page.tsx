@@ -298,7 +298,7 @@ export default function TbcScanToraksPage() {
         .slice(0, 5)
         .map((v) => `${v.name}: ${v.total_tb_burden} kasus (Toraks Suspek=${v.toraks_suspect}, ASIK TB Risiko=${v.tatalaksana_tb_risk}, Belum Tatalaksana=${v.tatalaksana_tb_belum})`)
         .join("; ");
-      const prompt = `Analisis epidemiologi Heatmap TBC Puskesmas Jiwan (14 Desa). Ringkasan: Total Scan Toraks=${summary?.total_scanned ?? 0}, Suspek/Aktif=${summary?.suspect_or_active ?? 0}, Faktor Risiko TB Mandiri ASIK=${summary?.tatalaksana_tb_risk ?? 0} (Belum Tatalaksana=${summary?.tatalaksana_tb_belum ?? 0}). Klaster tertinggi: ${topVillages || "Belum ada kasus"}. Berikan 3 rekomendasi prioritas pelacakan kontak & tatalaksana TB Kemenkes.`;
+      const prompt = `Analisis epidemiologi Heatmap TBC Puskesmas (14 Desa). Ringkasan: Total Scan Toraks=${summary?.total_scanned ?? 0}, Suspek/Aktif=${summary?.suspect_or_active ?? 0}, Faktor Risiko TB Mandiri ASIK=${summary?.tatalaksana_tb_risk ?? 0} (Belum Tatalaksana=${summary?.tatalaksana_tb_belum ?? 0}). Klaster tertinggi: ${topVillages || "Belum ada kasus"}. Berikan 3 rekomendasi prioritas pelacakan kontak & tatalaksana TB Kemenkes.`;
       const endpoint = engine === "gemini" ? "/tbc/analyze-cluster" : "/medgemma/analyze";
       const res = await fetchApi<{
         analysis?: string;
@@ -579,7 +579,7 @@ export default function TbcScanToraksPage() {
             Skrining TBC &amp; Scan Foto Toraks (X-Ray)
           </h1>
           <p className="text-xs text-[#7a868c] dark:text-zinc-400 mt-1 max-w-2xl">
-            Pembacaan radiologi Hybrid CNN DenseNet121 × MedGemma 2, verifikasi Dokter Spesialis Paru, dan pemetaan klaster GIS Kab. Madiun.
+            Pembacaan radiologi Hybrid CNN DenseNet121 × MedGemma 2, verifikasi Dokter Spesialis Paru, dan pemetaan klaster GIS Nasional.
           </p>
         </div>
 
@@ -980,7 +980,7 @@ export default function TbcScanToraksPage() {
             </div>
             <div>
               <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-                Kecamatan (Kab. Madiun)*
+                Kecamatan (Nasional)*
               </label>
               <CustomSelect
                 value={kecamatan}
@@ -1197,7 +1197,7 @@ export default function TbcScanToraksPage() {
                     <p className="text-slate-600 dark:text-slate-300">
                       {followUpAction ||
                         (latestResult.doctor_feedback === "sesuai" || latestResult.doctor_feedback === "setuju"
-                          ? "Sesuai AI — Diteruskan ke Poli DOTS / Terapi OAT & dipetakan aktif di Peta GIS Kab. Madiun."
+                          ? "Sesuai AI — Diteruskan ke Poli DOTS / Terapi OAT & dipetakan aktif di Peta GIS Kesehatan."
                           : latestResult.doctor_feedback === "belum_sesuai" || latestResult.doctor_feedback === "tidak_setuju"
                             ? "Belum Sesuai AI — Koreksi Dokter Paru disimpan; arahkan ke evaluasi ulang / TCM GeneXpert & sinkron ke Peta GIS."
                             : latestResult.doctor_feedback === "pendapat_kedua"
@@ -1454,7 +1454,7 @@ export default function TbcScanToraksPage() {
       {activeTbcTab === "riwayat" && (
       <div className="p-6 rounded-3xl backdrop-blur-2xl bg-white/78 dark:bg-zinc-900/75 border border-white/80 dark:border-zinc-800 shadow-[inset_0_1px_1px_rgba(255,255,255,0.85),0_18px_42px_-16px_rgba(23,23,23,0.14)] space-y-4">
         <h3 className="text-base font-bold text-slate-900 dark:text-white">
-          Riwayat Hasil Scan Toraks TBC (Kabupaten Madiun)
+          Riwayat Hasil Scan Toraks TBC (Indonesia)
         </h3>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">

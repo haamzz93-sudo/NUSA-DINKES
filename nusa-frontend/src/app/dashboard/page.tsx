@@ -117,7 +117,7 @@ export default function StaffDashboardPage() {
               </h1>
               <p className="text-sm text-[#4a5258] dark:text-zinc-300 leading-relaxed">
                 {isDokterParu
-                  ? "Tinjau antrean foto toraks pasien, periksa Heatmap Grad-CAM & 7 parameter paru, lalu verifikasi hasilnya ke Peta GIS Kab. Madiun."
+                  ? "Tinjau antrean foto toraks pasien, periksa Heatmap Grad-CAM & 7 parameter paru, lalu verifikasi hasilnya ke Peta GIS Kesehatan."
                   : "Kelola pendaftaran e-KTP 2 detik, layanan Cek Kesehatan Gratis (CKG), dan skrining foto toraks TBC dalam satu alur kerja yang rapi."}
               </p>
             </div>
@@ -171,7 +171,7 @@ export default function StaffDashboardPage() {
               </span>
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#e7e9eb]/90 dark:bg-zinc-800 text-[#171717] dark:text-zinc-200 border border-[#b8bcb3]/70 dark:border-zinc-700">
                 <ShieldCheck className="w-3 h-3 text-[#e03153]" />
-                Puskesmas Jiwan • Terhubung SATUSEHAT
+                Puskesmas • Terhubung SATUSEHAT
               </span>
             </div>
           </div>
@@ -188,7 +188,7 @@ export default function StaffDashboardPage() {
               449.035
             </p>
             <p className="text-[11px] text-[#7a868c]">
-              Kumulatif 15 Kec. Kab. Madiun
+              Kumulatif Wilayah Layanan
             </p>
           </div>
 
@@ -296,7 +296,7 @@ export default function StaffDashboardPage() {
                       <MapPin className="w-4 h-4 text-[#e03153]" />
                     </div>
                     <h2 className="text-base font-bold text-[#171717] dark:text-white">
-                      Peta GIS Kab. Madiun.
+                      Peta GIS Kesehatan.
                     </h2>
                     <p className="text-xs text-[#7a868c] dark:text-zinc-400">
                       Pantau sebaran klaster TBC, Diabetes, dan Hipertensi di 15 Kecamatan &amp; 14 Desa.
@@ -378,7 +378,7 @@ export default function StaffDashboardPage() {
                       <MapPin className="w-4 h-4 text-[#e03153]" />
                     </div>
                     <h2 className="text-base font-bold text-[#171717] dark:text-white">
-                      Peta GIS Kab. Madiun.
+                      Peta GIS Kesehatan.
                     </h2>
                     <p className="text-xs text-[#7a868c] dark:text-zinc-400">
                       Pantau klaster kasus TBC Paru terverifikasi di 15 Kecamatan &amp; 14 Desa Jiwan.
@@ -459,7 +459,7 @@ export default function StaffDashboardPage() {
                               {rec.patient_name}
                             </p>
                             <p className="text-[11px] text-[#7a868c] truncate">
-                              {rec.kecamatan || "Kab. Madiun"} •{" "}
+                              {rec.kecamatan || "Nasional"} •{" "}
                               {rec.toraks_result || "Skrining Toraks"}
                             </p>
                           </div>
@@ -558,7 +558,7 @@ export default function StaffDashboardPage() {
         <div className="p-6 rounded-2xl liquid-glass border border-[#b8bcb3]/60 dark:border-slate-800 shadow-sm space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <h3 className="font-bold text-base text-[#171717] dark:text-white">
-              Rekapitulasi 15 Kecamatan Kabupaten Madiun
+              Rekapitulasi Wilayah Layanan Terpadu
             </h3>
             <input
               type="text"

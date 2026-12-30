@@ -49,7 +49,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api/v
 
 const PRESET_PROMPTS = [
   "Cek data epidemiologi Desa Jiwan, lalu hitung risiko klinis pasien dengan TD 155/95 mmHg, GDS 220 mg/dL, batuk 2 minggu, dan berikan rekomendasi tatalaksana Kemenkes.",
-  "Cari riwayat antrean tatalaksana dan skrining TBC di Desa Sambirejo, lalu cek status koneksi SATUSEHAT Puskesmas Jiwan.",
+  "Cari riwayat antrean tatalaksana dan skrining TBC di Desa Sambirejo, lalu cek status koneksi SATUSEHAT Puskesmas.",
   "Analisis kondisi epidemiologi DM dan Hipertensi di Desa Kincang Wetan & Sukolilo, serta sarankan prioritas intervensi Klaster 3/4.",
 ];
 

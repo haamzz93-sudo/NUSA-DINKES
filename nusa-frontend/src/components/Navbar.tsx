@@ -54,7 +54,7 @@ const STAFF_NAV_ITEMS: {
   { href: "/ocr", label: "Daftar KTP (OCR)", icon: Scan, fx: "pop", roles: ["admin", "nakes"] },
   { href: "/tbc", label: "TBC Scan Toraks", icon: Stethoscope, fx: "drop", roles: ["admin", "nakes", "kemenkes", "dokter_paru"] },
   { href: "/medgemma", label: "MedGemma & Prompt TBC", icon: Bot, fx: "glow", roles: ["admin", "nakes", "kemenkes", "dokter_paru"] },
-  { href: "/gis", label: "Peta GIS Kab. Madiun", icon: MapPin, fx: "spin", roles: ["admin", "nakes", "kemenkes", "dokter_paru"] },
+  { href: "/gis", label: "Peta GIS Kesehatan", icon: MapPin, fx: "spin", roles: ["admin", "nakes", "kemenkes", "dokter_paru"] },
   { href: "/tatalaksana", label: "Tatalaksana & Agregat", icon: FileText, fx: "wave", roles: ["admin", "nakes", "kemenkes"] },
   { href: "/satusehat", label: "SATUSEHAT FHIR", icon: Database, fx: "plane", roles: ["admin", "nakes", "kemenkes"] },
   { href: "/profile", label: "Profil & Keamanan", icon: ShieldCheck, fx: "glow", roles: ["admin", "nakes", "kemenkes", "dokter_paru"] },
@@ -100,7 +100,7 @@ export function Navbar() {
           notifyIsland({
             status: "info",
             title: "Selamat Datang",
-            message: "Selamat datang di NUSA Sehati • Kab. Madiun",
+            message: "Selamat datang di NUSA Sehati • Layanan Kesehatan Terpadu",
             durationMs: 3600,
           });
         }, 450);

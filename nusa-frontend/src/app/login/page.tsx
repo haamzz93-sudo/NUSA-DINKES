@@ -172,7 +172,7 @@ export default function LoginPage() {
                 <div className="flex items-center justify-between text-xs">
                   <div>
                     <p className="font-bold text-[#171717] dark:text-white">
-                      Portal Klinis Puskesmas &amp; Dinkes Kab. Madiun
+                      Portal Klinis Puskesmas &amp; Dinas Kesehatan
                     </p>
                     <p className="text-[11px] text-[#7a868c] dark:text-zinc-400">
                       Fitur lengkap setelah masuk untuk Nakes, Dokter Paru, Admin &amp; Kemenkes:

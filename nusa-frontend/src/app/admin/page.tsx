@@ -97,7 +97,7 @@ export default function AdminPanelPage() {
   const [newPassword, setNewPassword] = useState("");
   const [newRole, setNewRole] = useState<"nakes" | "admin" | "kemenkes" | "dokter_paru">("nakes");
   const [newJabatan, setNewJabatan] = useState("Perawat / Bidan");
-  const [newFaskes, setNewFaskes] = useState("Puskesmas Jiwan");
+  const [newFaskes, setNewFaskes] = useState("Puskesmas");
   const [userNotice, setUserNotice] = useState("");
 
   // ASIK Excel Auto-Sync state
@@ -332,7 +332,7 @@ export default function AdminPanelPage() {
                 <label className="block font-semibold mb-1">SATUSEHAT_CLIENT_ID</label>
                 <input
                   type="text"
-                  placeholder="Masukkan Client ID resmi Puskesmas Jiwan..."
+                  placeholder="Masukkan Client ID resmi Puskesmas..."
                   value={envForm.SATUSEHAT_CLIENT_ID}
                   onChange={(e) => setEnvForm({ ...envForm, SATUSEHAT_CLIENT_ID: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
@@ -347,7 +347,7 @@ export default function AdminPanelPage() {
                 <div className="relative">
                   <input
                     type={showClientSecret ? "text" : "password"}
-                    placeholder="Masukkan Client Secret resmi Puskesmas Jiwan..."
+                    placeholder="Masukkan Client Secret resmi Puskesmas..."
                     value={envForm.SATUSEHAT_CLIENT_SECRET}
                     onChange={(e) => setEnvForm({ ...envForm, SATUSEHAT_CLIENT_SECRET: e.target.value })}
                     className="w-full px-3 py-2 pr-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
@@ -641,7 +641,7 @@ export default function AdminPanelPage() {
                               name: u.name,
                               email: u.email,
                               role: u.role,
-                              faskes: u.faskes || "Puskesmas Jiwan",
+                              faskes: u.faskes || "Puskesmas",
                               jabatan: u.jabatan || "Perawat / Bidan",
                               password: "",
                             })
